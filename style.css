@@ -592,9 +592,9 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
   inset: 0;
   container: calendar-art / size;
   pointer-events: none;
-  --illustration: url("december-desktop.webp");
-  --ends: url("december-desktop-ends.webp");
-  --sides: url("december-desktop-sides.webp");
+  --illustration: url("december-snowtown-desktop.webp");
+  --ends: url("december-snowtown-desktop-ends.webp");
+  --sides: url("december-snowtown-desktop-sides.webp");
 }
 .calendar-artwork::before {
   content: "";
@@ -611,9 +611,9 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
 }
 @media (max-width: 600px) {
   #calendar:has([data-month="12"]) .calendar-artwork {
-    --illustration: url("december-mobile.webp");
-    --ends: url("december-mobile-ends.webp");
-    --sides: url("december-mobile-sides.webp");
+    --illustration: url("december-snowtown-mobile.webp");
+    --ends: url("december-snowtown-mobile-ends.webp");
+    --sides: url("december-snowtown-mobile-sides.webp");
   }
   @container calendar-art (min-aspect-ratio: 3/4) {
     .calendar-artwork::before { background-image: var(--illustration), var(--sides); }
