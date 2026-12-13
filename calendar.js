@@ -372,9 +372,14 @@ export function createCalendar(db, openExam) {
 
   const frame = days.closest('.calendar-frame');
   const gridContent = days.closest('.calendar-grid-content');
+  const snow = frame.querySelector('.calendar-snow');
+  let snowfall = null;
   let reveal = null;
   function endReveal() {
     if (!reveal) return;
+    snowfall?.cancel();
+    snowfall = null;
+    frame.classList.remove('show-snowtown');
     reveal.cancel();
     reveal = null;
     frame.style.removeProperty('height');
@@ -383,7 +388,9 @@ export function createCalendar(db, openExam) {
 
   function navigateMonth(date) {
     const changed = firstOfMonth(date) !== month;
-    if (changed && byId('calendar').querySelector('.calendar-heading').dataset.month === '12'
+    const enteringDecember = new Date(date).getUTCMonth() === 11;
+    const winterTheme = byId('calendar').querySelector('.calendar-heading').dataset.month === '12';
+    if (changed && (enteringDecember || winterTheme)
         && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const height = frame.getBoundingClientRect().height;
       endReveal();
@@ -393,6 +400,16 @@ export function createCalendar(db, openExam) {
         { opacity: 1 }, { opacity: 0, offset: .12 },
         { opacity: 0, offset: .82 }, { opacity: 1 },
       ], { duration: 850, easing: 'linear' });
+      if (enteringDecember) {
+        frame.classList.add('show-snowtown');
+        // Snow is visible only during the fully transparent part of the grid animation.
+        snowfall = snow.animate([
+          { opacity: 0, transform: 'translateY(-12px)' },
+          { opacity: .75, offset: .2 },
+          { opacity: .65, offset: .8 },
+          { opacity: 0, transform: 'translate(3px, 8px)' },
+        ], { delay: 102, duration: 595, easing: 'linear' });
+      }
       reveal = animation;
       animation.onfinish = () => { if (reveal === animation) endReveal(); };
     }

@@ -586,7 +586,8 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
 
 
 .calendar-artwork { display: none; }
-#calendar:has([data-month="12"]) .calendar-artwork {
+#calendar:has([data-month="12"]) .calendar-artwork,
+.calendar-frame.show-snowtown .calendar-artwork {
   display: block;
   position: absolute;
   inset: 0;
@@ -610,7 +611,8 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
   }
 }
 @media (max-width: 600px) {
-  #calendar:has([data-month="12"]) .calendar-artwork {
+  #calendar:has([data-month="12"]) .calendar-artwork,
+.calendar-frame.show-snowtown .calendar-artwork {
     --illustration: url("december-snowtown-mobile.webp");
     --ends: url("december-snowtown-mobile-ends.webp");
     --sides: url("december-snowtown-mobile-sides.webp");
@@ -618,4 +620,19 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
   @container calendar-art (min-aspect-ratio: 3/4) {
     .calendar-artwork::before { background-image: var(--illustration), var(--sides); }
   }
+}
+
+.calendar-frame.show-snowtown { position: relative; overflow: hidden; }
+.show-snowtown .calendar-grid-content { position: relative; }
+.calendar-snow {
+  position: absolute;
+  inset: -10px;
+  opacity: 0;
+  background-image: radial-gradient(circle at 18px 15px, #fff 1.3px, transparent 2px),
+                    radial-gradient(circle at 71px 47px, #fffe 1px, transparent 1.8px),
+                    radial-gradient(circle at 33px 68px, #fff9 .8px, transparent 1.5px);
+  background-size: 117px 89px, 153px 113px, 83px 103px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .calendar-snow { display: none; }
 }
