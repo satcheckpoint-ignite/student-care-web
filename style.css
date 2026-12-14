@@ -751,3 +751,17 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
 }
 .class-resources a:hover { text-decoration: underline; }
 .class-resources small { color: #604b43; }
+
+.exam-review { color: #302321; }
+.exam-review h3 { margin: 1rem 0 .6rem; color: var(--navy); }
+.exam-review thead { background: #faf1e3; }
+.exam-review :is(th, td) { text-align: center; }
+.exam-review td { overflow-wrap: anywhere; }
+.exam-review td span { display: inline-block; border-radius: 1rem; padding: .12rem .6rem; font-weight: 700; }
+.review-right { background: #e6f4ea; color: #185335; }
+.review-wrong { background: #fce9e6; color: #8d1e24; }
+@media (max-width: 480px) {
+  .exam-review table { font-size: .85rem; }
+  .exam-review :is(th, td) { padding: .4rem .18rem; }
+  .exam-review td span { padding-inline: .35rem; white-space: nowrap; }
+}

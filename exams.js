@@ -1,4 +1,4 @@
-import { t, dateFormatter } from './student-language.js?v=9';
+import { t, dateFormatter } from './student-language.js?v=10';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=16';
 
 const byId = id => document.getElementById(id);
@@ -621,6 +621,36 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     return Math.floor(seconds / 60) + t(' นาที ') + String(seconds % 60).padStart(2, '0') + t(' วินาที');
   }
 
+  function answerLabel(answer, question) {
+    if (answer == null) return '—';
+    return question.kind === 'grid' ? String(answer) : labels[Number(answer)] || '—';
+  }
+
+  function showExamReview(summary, review) {
+    const panel = document.createElement('section');
+    panel.className = 'exam-timing exam-review';
+    summary.before(panel);
+    const score = review.filter(item => item.is_correct).length;
+    const title = add(panel, 'h3', t('ตอบถูก') + ' ' + score + ' / ' + review.length + t(' ข้อ'));
+    title.setAttribute('role', 'status');
+    const table = add(panel, 'table');
+    table.setAttribute('aria-label', t('ผลตรวจรายข้อ'));
+    const header = add(add(table, 'thead'), 'tr');
+    for (const text of ['ข้อ', 'คำตอบของคุณ', 'คำตอบที่ถูก', 'ผลตรวจ']) {
+      add(header, 'th', t(text)).scope = 'col';
+    }
+    const rows = add(table, 'tbody');
+    review.forEach((item, i) => {
+      const row = add(rows, 'tr');
+      add(row, 'th', String(i + 1)).scope = 'row';
+      add(row, 'td', answerLabel(item.answer, item));
+      add(row, 'td', answerLabel(item.key, item));
+      const result = add(row, 'td');
+      add(result, 'span', t(item.is_correct ? 'ตอบถูก' : 'ตอบผิด')).className =
+        item.is_correct ? 'review-right' : 'review-wrong';
+    });
+  }
+
   async function showTiming(slot, request, admin = false) {
     const summary = add(body, 'section');
     summary.className = 'exam-timing';
@@ -632,6 +662,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       note.textContent = t('โหลดสถิติเวลาไม่สำเร็จ');
       return;
     }
+    if (!admin && data.review?.length) showExamReview(summary, data.review);
     note.textContent = data.average_ms ? '' : t('ค่าเฉลี่ยจะแสดงเมื่อรอบนี้ปิดรับคำตอบ');
     if (!note.textContent) note.remove();
     const table = add(summary, 'table');
@@ -931,6 +962,7 @@ desmos.href = 'https://www.desmos.com/calculator';
       stopAttempt();
       try { localStorage.removeItem(storageKey); } catch { /* Storage is optional. */ }
       form.remove();
+      dialog.scrollTop = 0;
       status.textContent = t('ส่งคำตอบแล้ว');
       void showTiming(slot, request);
     });
@@ -941,10 +973,6 @@ desmos.href = 'https://www.desmos.com/calculator';
     if (!data.submissions.length) {
       add(container, 'p', 'ยังไม่มีผู้ส่งคำตอบ');
       return;
-    }
-    function answerLabel(answer, question) {
-      if (answer == null) return '—';
-      return question.kind === 'grid' ? String(answer) : labels[Number(answer)] || '—';
     }
     for (const record of data.submissions) {
       const detail = add(container, 'details');

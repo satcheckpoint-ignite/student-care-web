@@ -1,4 +1,6 @@
 const english = {
+  "ผลตรวจรายข้อ": "Results by question",
+  "ผลตรวจ": "Result",
   "ข้อสอบและข้อมูลเข้าเรียน": "Exam and class details",
   "ข้อมูลเข้าเรียน": "Class details",
   "สถานที่เรียน": "Location",
