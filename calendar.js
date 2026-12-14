@@ -212,6 +212,67 @@ export function createCalendar(db, openExam) {
     });
   }
 
+  async function loadSlotDetails(range) {
+    const result = await db.rpc('admin_slot_details', range);
+    if (result.error?.code !== 'PGRST202') return result;
+    // Keep the existing owner editor available until the migration is applied.
+    return { ...await db.rpc('admin_slot_owners', range), legacy: true };
+  }
+
+  function slotEditor(item, slot) {
+    const panel = add(item, 'form');
+    panel.className = 'slot-settings';
+    function field(title, value, limit) {
+      const label = add(panel, 'label', title);
+      const input = add(label, 'input');
+      input.maxLength = limit;
+      input.value = value;
+      return input;
+    }
+    const names = field('ตั้งผู้รับผิดชอบ', slot.owners.join(', '), 300);
+    const link = field('ลิงก์นัดหมาย Online', slot.online_url || '', 2048);
+    link.type = 'url';
+    link.placeholder = 'https://';
+    link.pattern = 'https?://.+';
+    link.title = 'กรอกลิงก์ที่ขึ้นต้นด้วย https:// หรือ http://';
+    const place = field('สถานที่ Onsite', slot.onsite_location || '', 300);
+    link.disabled = place.disabled = slot.legacy;
+    const actions = add(panel, 'div');
+    const submit = add(actions, 'button', slot.legacy ? 'บันทึกผู้รับผิดชอบ' : 'บันทึกข้อมูล');
+    submit.type = 'submit';
+    const feedback = add(actions, 'span', '');
+    feedback.setAttribute('role', 'status');
+    if (slot.legacy) feedback.textContent = 'รัน SQL เพื่อเปิดใช้ลิงก์และสถานที่';
+    panel.addEventListener('input', () => { feedback.textContent = ''; });
+    panel.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      const params = { p_slot: slot.id, p_names: names.value.trim() };
+      if (!slot.legacy) Object.assign(params, {
+        p_online_url: link.value.trim(), p_onsite_location: place.value.trim(),
+      });
+      submit.disabled = names.readOnly = link.readOnly = place.readOnly = true;
+      feedback.textContent = 'กำลังบันทึก…';
+      try {
+        const result = await db.rpc(slot.legacy ? 'admin_save_slot_owners' : 'admin_save_slot_details', params);
+        if (result.error || !result.data) {
+          feedback.textContent = 'บันทึกไม่สำเร็จ กรุณาตรวจสอบข้อมูลอีกครั้ง';
+          return;
+        }
+        slot.owners = [...new Set(params.p_names.split(',').map(name => name.trim()).filter(Boolean))];
+        names.value = slot.owners.join(', ');
+        slot.online_url = link.value.trim();
+        slot.onsite_location = place.value.trim();
+        if (panel.isConnected) renderMonth(firstOfMonth(month, 1));
+        feedback.textContent = 'บันทึกแล้ว';
+      } catch {
+        feedback.textContent = 'บันทึกไม่สำเร็จ กรุณาลองใหม่';
+      } finally {
+        submit.disabled = names.readOnly = link.readOnly = place.readOnly = false;
+      }
+    });
+  }
+
   async function load() {
     const version = ++request;
     days.replaceChildren();
@@ -227,7 +288,7 @@ export function createCalendar(db, openExam) {
         p_end: new Date(Math.min(start + 7 * DAY, monthEnd) - BANGKOK_OFFSET).toISOString(),
       }));
     }
-    const ownersRequest = user.role === 'admin' ? db.rpc('admin_slot_owners', {
+    const ownersRequest = user.role === 'admin' ? loadSlotDetails({
       p_start: new Date(month - BANGKOK_OFFSET).toISOString(),
       p_end: new Date(monthEnd - BANGKOK_OFFSET).toISOString(),
     }) : null;
@@ -253,7 +314,7 @@ export function createCalendar(db, openExam) {
       return;
     }
     status.textContent = owners?.error ? 'โหลดผู้รับผิดชอบไม่สำเร็จ' : '';
-    const ownerNames = new Map((owners?.data || []).map(row => [row.slot_id, row.names]));
+    const settings = new Map((owners?.data || []).map(row => [row.slot_id, row]));
     slotsByDay = new Map();
     const rounds = new Map(results.flatMap(result => result.data).map(slot => [slot.id, slot]));
     for (const row of published?.data || []) {
@@ -263,13 +324,16 @@ export function createCalendar(db, openExam) {
     for (const slot of Array.from(rounds.values()).sort((a,b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))) {
       const key = Date.parse(localInput(slot.starts_at).slice(0, 10));
       if (!slotsByDay.has(key)) slotsByDay.set(key, []);
-      slotsByDay.get(key).push({ ...slot, deletable: unusedIds.has(slot.id), cancellationAvailable: cancellationBySlot.has(slot.id), cancelled: !!cancellationBySlot.get(slot.id), owners: ownerNames.get(slot.id) || [], ownersLoaded: !owners?.error });
+      slotsByDay.get(key).push({ ...slot, deletable: unusedIds.has(slot.id), cancellationAvailable: cancellationBySlot.has(slot.id), cancelled: !!cancellationBySlot.get(slot.id), owners: settings.get(slot.id)?.names || [], ownersLoaded: !owners?.error,
+        legacy: !!owners?.legacy, online_url: settings.get(slot.id)?.online_url,
+        onsite_location: settings.get(slot.id)?.onsite_location });
     }
     renderMonth(monthEnd);
     renderDay();
   }
 
   function renderMonth(monthEnd) {
+    days.replaceChildren();
     const today = Date.parse(localInput(Date.now()).slice(0, 10));
     for (let date = month; date < monthEnd; date += DAY) {
       const column = weekdayIndex(date);
@@ -368,28 +432,9 @@ export function createCalendar(db, openExam) {
         continue;
       }
       if (user.role === 'admin') {
-        if (slot.ownersLoaded) {
-          const ownerEditor = add(item, 'details', '');
-          add(ownerEditor, 'summary', slot.owners.length ? 'ผู้รับผิดชอบ · ' + slot.owners.join(', ') : 'ตั้งผู้รับผิดชอบ');
-          const ownerForm = add(ownerEditor, 'form', '');
-          const label = add(ownerForm, 'label', 'ชื่อผู้รับผิดชอบ (คั่นด้วยจุลภาค)');
-          const input = add(label, 'input', '');
-          input.maxLength = 300;
-          input.value = slot.owners.join(', ');
-          const save = add(ownerForm, 'button', 'บันทึกผู้รับผิดชอบ');
-          const feedback = add(ownerForm, 'p', '');
-          feedback.setAttribute('role', 'status');
-          ownerForm.addEventListener('submit', async event => {
-            event.preventDefault();
-            save.disabled = true;
-            const result = await db.rpc('admin_save_slot_owners', { p_slot: slot.id, p_names: input.value });
-            save.disabled = false;
-            if (result.error || !result.data) feedback.textContent = 'บันทึกไม่สำเร็จ กรุณาลองใหม่';
-            else if (ownerForm.isConnected) await load();
-          });
-        }
+        if (slot.ownersLoaded) slotEditor(item, slot);
         if (!slot.is_open) add(item, 'p', 'ปิดช่วงเวลา').className = 'muted';
-        const control = add(item, 'button', 'แก้ไข');
+        const control = add(lesson, 'button', 'แก้ไข');
         control.type = 'button';
         control.className = 'secondary calendar-edit';
         control.setAttribute('aria-label', 'แก้ไข ' + slot.lesson_title + ' ' + heading.textContent);
