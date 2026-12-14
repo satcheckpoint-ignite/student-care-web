@@ -1,5 +1,6 @@
 const english = {
   "ดูเฉลย": "View answers",
+  "ดูวิธีทำ": "Show solution",
   "เฉลยแบบฝึกหัดเสริม": "Practice answer review",
   "ตอบถูก": "Correct",
   "ตอบผิด": "Incorrect",

@@ -375,7 +375,12 @@ main:has(#exam-sets:not([hidden])) { max-width: 1600px; }
 .exam-image-usage li + li { margin-top: .35rem; }
 .exam-image-usage li { overflow-wrap: anywhere; }
 
-.practice-review-prompt { color: #000; }
+.question-tags { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .6rem; }
+.question-tags label { min-width: 0; }
+.practice-review-prompt, .practice-steps { color: #000; }
+.practice-steps { margin: .8rem 0 1.5rem; padding: .75rem 1rem; background: #fff9ef; border-radius: .6rem; }
+.practice-steps summary { cursor: pointer; font-weight: 700; color: #78191c; }
+.practice-steps > div { overflow-x: auto; margin-top: .6rem; line-height: 1.8; }
 
 .exam-attempt .exam-question-text,
 .exam-attempt .exam-choice-content {

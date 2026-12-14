@@ -1,4 +1,4 @@
-import { t, dateFormatter } from './student-language.js?v=4';
+import { t, dateFormatter } from './student-language.js?v=5';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=16';
 
 const byId = id => document.getElementById(id);
@@ -25,6 +25,52 @@ function selectOption(select, label, value) {
   select.add(new Option(label, value));
 }
 
+const subjects = new Map([
+  ['Algebra', ['Linear Equations in One Variable', 'Linear Equations in Two Variables',
+    'Linear Functions', 'Systems of Linear Equations', 'Linear Inequalities']],
+  ['Advanced Math', ['Equivalent Expressions', 'Quadratic Equations', 'Nonlinear Equations',
+    'Nonlinear Functions', 'Absolute Value Equations', 'Rational Equations']],
+  ['Problem-Solving and Data Analysis', ['Ratios, Rates and Proportions', 'Percentages',
+    'One-Variable Data', 'Two-Variable Data', 'Probability', 'Statistical Inference', 'Study Design']],
+  ['Geometry and Trigonometry', ['Area and Volume', 'Lines, Angles and Triangles',
+    'Right Triangles and Trigonometry', 'Circles']],
+]);
+
+function questionTags(editor) {
+  const group = add(editor, 'div');
+  group.className = 'question-tags';
+  const domain = control(group, 'Domain', 'select');
+  const subject = control(group, 'Subject', 'select');
+  domain.required = subject.required = false;
+  selectOption(domain, 'เลือก Domain', '');
+  for (const name of subjects.keys()) selectOption(domain, name, name);
+  function populate(value = '') {
+    subject.replaceChildren();
+    selectOption(subject, 'เลือก Subject', '');
+    const options = subjects.get(domain.value) || [];
+    for (const name of options) selectOption(subject, name, name);
+    if (value && !options.includes(value)) selectOption(subject, value, value);
+    subject.value = value;
+    subject.disabled = !domain.value;
+  }
+  let original = [];
+  function load(tags) {
+    original = tags;
+    const [first = '', second = ''] = tags;
+    if (first && !subjects.has(first)) selectOption(domain, first, first);
+    domain.value = first;
+    populate(second);
+  }
+  domain.addEventListener('change', () => populate());
+  populate();
+  function read() {
+    const values = [domain.value, subject.value].filter(Boolean);
+    // Preserve additional legacy tags until the classification is edited.
+    return original.length > 2 && values[0] === original[0] && values[1] === original[1] ? original : values;
+  }
+  return { load, read };
+}
+
 export function createExams(db) {
   const dialog = byId('exam-dialog');
   const body = byId('exam-dialog-body');
@@ -47,6 +93,17 @@ export function createExams(db) {
   const mode = byId('exam-author-mode');
   const message = byId('exam-list-status');
   let selectedExam = null;
+  let loadedQuestions = [];
+
+  function annotations() {
+    return draft.map(entry => ({ tags: entry.tags.read(), solution: entry.solution.value.trim() }));
+  }
+
+  function annotationsChanged() {
+    return annotations().some(({ tags, solution }, i) =>
+      solution !== (loadedQuestions[i]?.solution || '') ||
+      JSON.stringify(tags) !== JSON.stringify(loadedQuestions[i]?.tags || []));
+  }
   let loadVersion = 0;
   let user = null;
   let dialogRequest = 0;
@@ -81,9 +138,7 @@ export function createExams(db) {
     const kind = control(editor, 'รูปแบบคำตอบ', 'select');
     selectOption(kind, 'เลือกตอบ A–D', 'choice');
     selectOption(kind, 'Grid-in (กรอกตัวเลข)', 'grid');
-    const tags = control(editor, 'แท็กบทเรียน (คั่นด้วยจุลภาค)', 'input', 609);
-    tags.required = false;
-    tags.placeholder = 'Algebra, Quadratic Equations';
+    const tags = questionTags(editor);
     const prompt = control(editor, 'โจทย์', 'textarea', 8000);
     prompt.rows = 9;
     prompt.placeholder = 'พิมพ์โจทย์ หรือใช้ปุ่มช่วยแทรกสมการ รูป และตาราง';
@@ -102,6 +157,10 @@ export function createExams(db) {
     remove.className = 'secondary';
     const grid = control(editor, 'เฉลย Grid-in', 'input', 32);
     grid.placeholder = 'เช่น -3, 0.5 หรือ 1/2';
+    const solution = control(editor, 'วิธีทำ (แสดงหลังส่งแบบฝึกหัดเสริม)', 'textarea', 8000);
+    solution.required = false;
+    solution.rows = 5;
+    solution.placeholder = 'อธิบายทีละขั้น ใช้ $...$ สำหรับสูตรในบรรทัด หรือ $$...$$ สำหรับสมการกลางบรรทัด';
     const preview = add(editor, 'button', 'ดูตัวอย่างแบบนักเรียน');
     preview.type = 'button';
     preview.className = 'secondary';
@@ -113,7 +172,7 @@ export function createExams(db) {
     output.className = 'exam-attempt';
     const images = new Map();
     let updateTimer;
-    const entry = { row, legend, kind, tags, prompt, choices, correct, grid, remove, refresh, updatePreview };
+    const entry = { row, legend, kind, tags, solution, prompt, choices, correct, grid, remove, refresh, updatePreview };
     function updatePreview() {
       const index = draft.indexOf(entry);
       if (index === -1 || row.hidden) return;
@@ -121,6 +180,10 @@ export function createExams(db) {
       const question = readQuestion(entry);
       const key = question.kind === 'grid' ? grid.value.trim() : correct.value;
       showQuestion(output, question, index, draft.length, null, () => {}, { key, images });
+      if (question.solution) {
+        add(output, 'strong', 'วิธีทำ');
+        renderExamContent(add(output, 'div'), question.solution, db);
+      }
     }
     editor.addEventListener('input', () => {
       clearTimeout(updateTimer);
@@ -167,7 +230,8 @@ export function createExams(db) {
     const kind = entry.kind.value;
     return {
       kind,
-      tags: [...new Set(entry.tags.value.split(',').map(tag => tag.trim()).filter(Boolean))],
+      tags: entry.tags.read(),
+      solution: entry.solution.value.trim(),
       prompt: entry.prompt.value.trim(),
       choices: kind === 'grid' ? [] : entry.choices.map(choice => choice.value.trim()),
       correct: kind === 'grid' ? entry.grid.value.trim() : Number(entry.correct.value),
@@ -210,6 +274,7 @@ export function createExams(db) {
   function resetDraft() {
     loadVersion++;
     selectedExam = null;
+    loadedQuestions = [];
     mode.textContent = 'สร้างชุดข้อสอบ';
     saveButton.textContent = 'บันทึกชุดข้อสอบ';
     resetButton.hidden = true;
@@ -409,9 +474,9 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
 
   function hasUnsavedChanges() {
     const minutes = author.elements.exam_minutes.value;
-    if (selectedExam) return minutes !== String(selectedExam.duration_minutes ?? '');
+    if (selectedExam) return annotationsChanged() || minutes !== String(selectedExam.duration_minutes ?? '');
     return Boolean(minutes || author.elements.title.value.trim() || draft.some(q =>
-      q.prompt.value.trim() || q.tags.value.trim() || q.grid.value.trim() || q.kind.value === 'grid' || q.choices.some(c => c.value.trim()) || q.correct.value !== ''));
+      q.prompt.value.trim() || q.tags.read().length || q.solution.value.trim() || q.grid.value.trim() || q.kind.value === 'grid' || q.choices.some(c => c.value.trim()) || q.correct.value !== ''));
   }
 
   async function loadSet(exam, isCopy, button) {
@@ -433,8 +498,8 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       const entry = draft.at(-1);
       entry.kind.value = question.kind === 'grid' ? 'grid' : 'choice';
       entry.kind.disabled = !isCopy;
-      entry.tags.value = (question.tags || []).join(', ');
-      entry.tags.readOnly = !isCopy;
+      entry.tags.load(question.tags || []);
+      entry.solution.value = question.solution || '';
       entry.grid.value = question.kind === 'grid' ? String(question.correct) : '';
       entry.grid.readOnly = !isCopy;
       entry.prompt.value = question.prompt;
@@ -449,6 +514,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       entry.refresh();
     }
 
+    loadedQuestions = data;
     selectedExam = isCopy ? null : exam;
     const title = author.elements.title;
     title.value = isCopy ? ('สำเนา ' + exam.title).slice(0, title.maxLength) : exam.title;
@@ -457,7 +523,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     mode.textContent = isCopy ? 'สร้างสำเนาชุดข้อสอบ' : 'ดูชุดข้อสอบ';
     showAuthorQuestion(0);
     resetButton.hidden = false;
-    saveButton.textContent = isCopy ? 'บันทึกชุดข้อสอบ' : 'บันทึกเวลา';
+    saveButton.textContent = isCopy ? 'บันทึกชุดข้อสอบ' : 'บันทึกเวลา แท็ก และวิธีทำ';
     message.textContent = '';
     title.focus();
     if (isCopy) title.select();
@@ -490,15 +556,22 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       const exam = selectedExam;
       button.disabled = true;
       try {
-        const { data, error } = await db.rpc('admin_set_exam_set_duration', { p_exam_id: exam.id, p_minutes: value });
+        const changes = annotationsChanged() ? annotations() : null;
+        const params = { p_exam_id: exam.id, p_minutes: value };
+        const { data, error } = changes
+          ? await db.rpc('admin_save_exam_notes', { ...params, p_original: loadedQuestions, p_notes: changes })
+          : await db.rpc('admin_set_exam_set_duration', params);
         if (owner !== user) return;
         if (error || data !== 'saved') {
-          message.textContent = 'บันทึกเวลาทำข้อสอบไม่สำเร็จ';
+          message.textContent = data === 'conflict'
+            ? 'ชุดนี้มีการแก้ไขแล้ว กรุณาเปิดชุดข้อสอบใหม่'
+            : 'บันทึกไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อและการติดตั้ง SQL วิธีทำ';
           return;
         }
+        if (changes) loadedQuestions = loadedQuestions.map((q, i) => ({ ...q, ...changes[i] }));
         exam.duration_minutes = value;
         await showSets();
-        if (owner === user && !message.textContent) message.textContent = 'บันทึกเวลาทำข้อสอบแล้ว';
+        if (owner === user && !message.textContent) message.textContent = 'บันทึกข้อมูลชุดข้อสอบแล้ว';
       } finally {
         button.disabled = false;
       }
@@ -514,14 +587,12 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     for (const [index, q] of values.entries()) {
       const entry = draft[index];
       const invalid = !q.prompt ? entry.prompt
-        : q.tags.length > 10 || q.tags.some(tag => tag.length > 60) ? entry.tags
         : q.kind === 'grid' ? (!validGridAnswer(q.correct) ? entry.grid : null)
         : entry.choices.find(choice => !choice.value.trim()) || (!entry.correct.value ? entry.correct : null);
       if (!invalid) continue;
       showAuthorQuestion(index);
       invalid.focus();
-      message.textContent = invalid === entry.tags ? 'ใส่ได้ไม่เกิน 10 แท็กต่อข้อ และแท็กละไม่เกิน 60 ตัวอักษร'
-        : invalid === entry.grid ? 'กรุณากรอกเฉลย Grid-in เป็นจำนวนเต็ม ทศนิยม หรือเศษส่วน'
+      message.textContent = invalid === entry.grid ? 'กรุณากรอกเฉลย Grid-in เป็นจำนวนเต็ม ทศนิยม หรือเศษส่วน'
         : 'กรุณากรอกโจทย์ ตัวเลือก และเฉลยให้ครบ';
       return;
     }
@@ -1053,6 +1124,12 @@ desmos.href = 'https://www.desmos.com/calculator';
           add(line, 'span', labels[value] + '. ');
           renderExamContent(add(line, 'div'), question.choices[value], db);
         }
+      }
+      if (task.submitted_at && question.solution) {
+        const steps = add(section, 'details');
+        steps.className = 'practice-steps';
+        add(steps, 'summary', t('ดูวิธีทำ'));
+        renderExamContent(add(steps, 'div'), question.solution, db);
       }
     });
     if (!dialog.open) dialog.showModal();
