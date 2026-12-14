@@ -1,3 +1,4 @@
+import { privacy } from './privacy.js?v=1';
 import { createAvatarPicker } from './profile-avatar.js';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=10';
 import { projectUrl, publishableKey } from './config.js';
@@ -269,6 +270,8 @@ const accessibleLabels = [...document.querySelectorAll('[data-en-label]')].map(e
 function applyLanguage(student) {
   const lang = student && preference === 'en' ? 'en' : 'th';
   setLanguage(lang);
+  privacy.language(student ? lang : preference);
+  byId('privacy-profile').hidden = !student;
   languagePicker.parentElement.hidden = !student;
   languagePicker.value = lang;
   for (const { node, original } of labels) node.nodeValue = t(original.trim()) + (original.endsWith(' ') ? ' ' : '');
@@ -291,6 +294,7 @@ languagePicker.addEventListener('change', () => {
 let viewVersion = 0;
 async function showSession(authUser) {
   const version = ++viewVersion;
+  privacy.reset();
   stopCancellationNotices();
   stopCancellationNotices = () => {};
   avatar.setUser(null);
@@ -317,6 +321,14 @@ async function showSession(authUser) {
   let { data, error } = await db.from('profiles')
     .select('id,display_name,role').eq('id', userId).maybeSingle();
   if (version !== viewVersion) return;
+  if (error) {
+    notify('ตรวจบัญชีไม่สำเร็จ กรุณาโหลดหน้าใหม่ / Unable to check account. Please reload.');
+    return;
+  }
+  if (data?.role !== 'admin') {
+    const ok = await privacy.require(db, userId);
+    if (!ok || version !== viewVersion) return;
+  }
   if (!error && !data && authUser.user_metadata?.student_code) {
     const claim = await db.rpc('claim_student_access', { p_student_code: authUser.user_metadata.student_code });
     if (claim.data === true) {
@@ -447,7 +459,7 @@ registerForm.addEventListener('submit', async (event) => {
       email: values.get('email').trim(),
       password: values.get('password'),
       options: {
-        data: { student_code: values.get('student_code').trim(), display_name: displayName },
+        data: { student_code: values.get('student_code').trim(), display_name: displayName, ...privacy.signup() },
         emailRedirectTo: new URL('.', window.location.href).href,
       },
     });
@@ -485,7 +497,8 @@ byId('claim-form').addEventListener('submit', async (event) => {
   await showSession(user);
 });
 
-byId('logout').addEventListener('click', async () => {
+byId('logout').addEventListener('click', logout);
+async function logout() {
   const { error } = await db.auth.signOut({ scope: 'local' });
   if (error) {
     notify('ออกจากระบบไม่สำเร็จ กรุณาลองอีกครั้ง');
@@ -493,7 +506,8 @@ byId('logout').addEventListener('click', async () => {
   }
   notify('');
   await showSession(null);
-});
+}
+privacy.onLogout = logout;
 
 async function start() {
   if (!projectUrl || !publishableKey) {
@@ -509,6 +523,9 @@ async function start() {
   calendar = createCalendar(db, slot => exams.open(slot));
     db.auth.onAuthStateChange((event, session) => {
       if (event === 'USER_UPDATED' && session?.user.id === currentUser?.id) signedInUser = session.user;
+      if (event === 'SIGNED_IN' && signedInUser && session?.user.id !== signedInUser.id) {
+        setTimeout(() => showSession(session.user), 0);
+      }
       if (event === 'SIGNED_OUT' && signedInUser) {
         setTimeout(() => showSession(null), 0);
       }

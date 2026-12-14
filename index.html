@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=86">
+  <link rel="stylesheet" href="style.css?v=87">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
 </head>
@@ -37,15 +37,36 @@
           <button type="submit">เข้าสู่ระบบ</button>
         </form>
         <form id="register-form" hidden>
+          <div class="privacy-summary">
+            <button type="button" id="privacy-read">ประกาศความเป็นส่วนตัว / Privacy Notice</button>
+            <p id="privacy-summary"></p>
+          </div>
           <label>ชื่อหรือชื่อเล่นที่แสดงบนโปรไฟล์<input name="display_name" type="text" autocomplete="nickname" maxlength="100" required></label>
           <label>รหัสนักเรียน<input name="student_code" autocomplete="off" maxlength="100" required></label>
           <label>อีเมลที่ลงทะเบียนเรียน<input name="email" type="email" autocomplete="username" required></label>
           <label>ตั้งรหัสผ่าน<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
           <label>ยืนยันรหัสผ่าน<input name="confirm_password" type="password" autocomplete="new-password" required></label>
+          <label class="remember privacy-check"><input type="checkbox" id="privacy-check" required><span id="privacy-label"></span></label>
           <button type="submit">สมัครบัญชี</button>
         </form>
       </div>
     </section>
+    <dialog id="privacy-dialog" aria-labelledby="privacy-title">
+      <header>
+        <h2 id="privacy-title" tabindex="-1" autofocus></h2>
+        <select id="privacy-lang" aria-label="ภาษา / Language">
+          <option value="th">TH · ไทย</option><option value="en">EN · English</option>
+        </select>
+      </header>
+      <article tabindex="0" id="privacy-body"></article>
+      <footer>
+        <p role="alert" id="privacy-error"></p>
+        <div class="actions">
+          <button type="button" class="secondary" id="privacy-back"></button>
+          <button type="button" id="privacy-accept"></button>
+        </div>
+      </footer>
+    </dialog>
     <section id="claim" class="card" hidden>
       <h2>ยืนยันรหัสนักเรียน</h2>
       <form id="claim-form">
@@ -68,6 +89,7 @@
         <div class="actions"><button type="button" class="secondary" id="avatar-cancel"></button><button type="button" id="avatar-save"></button></div>
       </dialog>
       
+      <button type="button" id="privacy-profile" hidden></button>
       <p id="access-expiry" class="muted access-expiry" hidden></p>
       <nav class="checkpoint-tabs" aria-label="เมนูการเรียน" data-en-label="Student menu">
         <button id="show-bookings" type="button" aria-controls="calendar student-appointments exam-practice" aria-pressed="true"><span id="booking-label">จองนัด</span> <span id="booking-badge" class="practice-badge" hidden></span></button>
@@ -207,6 +229,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=84"></script>
+  <script type="module" src="app.js?v=85"></script>
 </body>
 </html>
