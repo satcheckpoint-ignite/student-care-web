@@ -1,4 +1,7 @@
 const english = {
+  "เวลาสูงสุด ": "Time limit · ",
+  "เวลาที่เหลือ ": "Time left ",
+  "เหลือเวลาน้อยกว่าเวลาประจำชุด กรุณาส่งก่อน ": "Less than the full test time remains. Submit before ",
   "ดูเฉลย": "View answers",
   "ยืนยันนัดแล้ว": "Appointment confirmed",
   "กรุณาตอบรับนัดวันนี้ก่อนเริ่มเรียน": "Please respond before today's class starts.",

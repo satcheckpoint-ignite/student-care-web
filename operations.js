@@ -45,7 +45,7 @@ export function createOperations(db) {
     if (round.owners.length) add(section, 'p', 'ผู้รับผิดชอบ · ' + round.owners.join(', '));
     add(section, 'p', round.exam_title ? 'ชุดข้อสอบ · ' + round.exam_title : 'รอบนี้ยังไม่ได้ผูกชุดข้อสอบ');
     const cohort = round.students.filter(student => student.before_cutoff && student.correct?.length);
-    add(section, 'p', 'จอง ' + round.students.length + ' คน · ส่งก่อน 16:30 น. ' + cohort.length + ' คน');
+    add(section, 'p', 'จอง ' + round.students.length + ' คน · ส่งก่อน 16:00 น. ' + cohort.length + ' คน');
     const cancelled = round.cancelled_students || [];
     if (!round.students.length && !cancelled.length) return;
 
@@ -133,7 +133,7 @@ export function createOperations(db) {
       }
     }
     if (round.questions && cohort.length) {
-      wrongAnswers(section, 'ข้อที่นักเรียนตอบผิดจากคำตอบที่ส่งก่อน 16:30 น.', cohort, round.questions);
+      wrongAnswers(section, 'ข้อที่นักเรียนตอบผิดจากคำตอบที่ส่งก่อน 16:00 น.', cohort, round.questions);
     }
   }
 

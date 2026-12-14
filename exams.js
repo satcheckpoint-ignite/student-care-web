@@ -1,4 +1,4 @@
-import { t, dateFormatter } from './student-language.js?v=7';
+import { t, dateFormatter } from './student-language.js?v=8';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=16';
 
 const byId = id => document.getElementById(id);
@@ -663,10 +663,31 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     if (data.opens_at && data.status !== 'open') add(body, 'p', t('เปิด ') + thaiTime().format(new Date(data.opens_at)) +
       t(' · ปิด ') + thaiTime().format(new Date(data.closes_at)) + t(' เวลาไทย'));
     if (data.status === 'ready') {
-      status.textContent = t('มีเวลาทำข้อสอบ ') + data.duration_minutes + t(' นาที');
+      status.textContent = t('เวลาสูงสุด ') + data.duration_minutes + t(' นาที');
+      const limit = Date.parse(data.closes_at);
+      const offset = Date.parse(data.server_now) - Date.now();
+      const notice = add(body, 'strong');
+      function updateLimit() {
+        const left = limit - (Date.now() + offset);
+        if (left <= 0) {
+          stopAttempt();
+          start.disabled = true;
+          status.textContent = t('ปิดรับคำตอบแล้ว');
+          notice.textContent = '';
+          return;
+        }
+        notice.textContent = left < data.duration_minutes * 60000
+          ? t('เหลือเวลาน้อยกว่าเวลาประจำชุด กรุณาส่งก่อน ') + thaiTime().format(new Date(limit)) + t(' เวลาไทย') : '';
+      }
       add(body, 'p', t('เมื่อเริ่มแล้ว เวลาจะเดินต่อแม้ปิดหน้าข้อสอบหรือรีเฟรช'));
       const start = add(body, 'button', t('เริ่มทำข้อสอบ'));
       start.type = 'button';
+      const readyTimer = window.setInterval(updateLimit, 1000);
+      stopAttempt = () => {
+        window.clearInterval(readyTimer);
+        stopAttempt = () => {};
+      };
+      updateLimit();
       start.addEventListener('click', async () => {
         start.disabled = true;
         const result = await db.rpc('start_slot_exam', { p_slot_id: slot.id });
@@ -676,6 +697,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
           start.disabled = false;
           return;
         }
+        stopAttempt();
         body.replaceChildren();
         status.textContent = '';
         showStudent(slot, result.data, request);
@@ -690,7 +712,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
 
     const count = data.questions.length;
     const storageKey = 'checkpoint-exam:' + user.id + ':' + slot.id;
-    const closes = Date.parse(data.deadline || data.closes_at);
+    const closes = Math.min(Date.parse(data.deadline || data.closes_at), Date.parse(data.closes_at));
     const serverTime = Date.parse(data.server_now);
     const timeOffset = Number.isFinite(serverTime) ? serverTime - Date.now() : 0;
     const examNow = () => Date.now() + timeOffset;
@@ -712,6 +734,12 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
         toolbar.className = 'exam-attempt-header';
     const overview = add(toolbar, 'div');
     add(overview, 'h3', data.title || t('ข้อสอบ'));
+    const remaining = add(overview, 'strong');
+    function updateRemaining() {
+      const seconds = Math.max(0, Math.ceil((closes - examNow()) / 1000));
+      remaining.textContent = t('เวลาที่เหลือ ') + Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    }
+    updateRemaining();
     const progressLabel = add(overview, 'p');
     const progress = add(overview, 'progress');
     progress.max = count;
@@ -814,6 +842,7 @@ desmos.href = 'https://www.desmos.com/calculator';
     const removalTimer = window.setInterval(() => void checkRemoval(), 3000);
     document.addEventListener('visibilitychange', checkRemoval);
     const timer = window.setInterval(() => {
+      updateRemaining();
       checkpoint();
       if (examNow() >= closes && !pending) {
         stopAttempt();
@@ -999,7 +1028,8 @@ desmos.href = 'https://www.desmos.com/calculator';
   }
 
   function showAdmin(slot, data, sets, request) {
-    add(body, 'p', 'ข้อสอบเปิด ' + thaiTime().format(new Date(data.opens_at)) + t(' เวลาไทย'));
+    add(body, 'p', 'ข้อสอบเปิด ' + thaiTime().format(new Date(data.opens_at)) +
+      (data.closes_at ? ' · ปิด ' + thaiTime().format(new Date(data.closes_at)) : '') + t(' เวลาไทย'));
     const form = add(body, 'form');
     const picker = control(form, 'ชุดข้อสอบของรอบนี้', 'select');
     picker.required = false;
@@ -1030,7 +1060,7 @@ desmos.href = 'https://www.desmos.com/calculator';
       const selected = sets.find(exam => exam.id === picker.value);
       duration.textContent = !selected ? '' : selected.duration_minutes
         ? 'เวลาตามชุดข้อสอบ ' + selected.duration_minutes + t(' นาที')
-        : 'ชุดนี้ใช้เวลาได้จนถึงเวลาเริ่มเรียน';
+        : 'ชุดนี้ใช้เวลาได้จนถึงเวลาปิดรับคำตอบ';
     }
     picker.addEventListener('change', describeDuration);
     describeDuration();

@@ -1,9 +1,9 @@
 import { createAvatarPicker } from './profile-avatar.js';
-import { t, dateFormatter, setLanguage } from './student-language.js?v=7';
+import { t, dateFormatter, setLanguage } from './student-language.js?v=8';
 import { projectUrl, publishableKey } from './config.js';
-import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=30';
-import { createOperations } from './operations.js?v=5';
-import { createExams } from './exams.js?v=54';
+import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=31';
+import { createOperations } from './operations.js?v=6';
+import { createExams } from './exams.js?v=55';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
