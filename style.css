@@ -373,6 +373,8 @@ main:has(#exam-sets:not([hidden])) { max-width: 1600px; }
 .exam-image-usage li + li { margin-top: .35rem; }
 .exam-image-usage li { overflow-wrap: anywhere; }
 
+.practice-review-prompt { color: #000; }
+
 .exam-attempt .exam-question-text,
 .exam-attempt .exam-choice-content {
   font-family: Arial, "Noto Sans Thai", system-ui, sans-serif;

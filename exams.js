@@ -1042,7 +1042,9 @@ desmos.href = 'https://www.desmos.com/calculator';
     task.questions.forEach((question, index) => {
       const section = add(body, 'section');
       add(section, 'h4', t('อ้างอิงข้อ ') + task.source_numbers[index] + ' · ' + t(question.is_correct ? 'ตอบถูก' : 'ตอบผิด'));
-      renderExamContent(add(section, 'div'), question.prompt, db);
+      const prompt = add(section, 'div');
+      prompt.className = 'practice-review-prompt';
+      renderExamContent(prompt, question.prompt, db);
       for (const [label, value] of [['คำตอบของคุณ', question.answer], ['คำตอบที่ถูก', question.key]]) {
         const line = add(section, 'div');
         add(line, 'strong', t(label) + ' · ');
