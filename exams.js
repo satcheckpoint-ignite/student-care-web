@@ -369,18 +369,13 @@ export function createExams(db) {
       row.className = 'exam-set-row';
       add(row, 'span', exam.title + ' · ' + exam.question_count + ' ข้อ · ' +
         (exam.duration_minutes ? exam.duration_minutes + t(' นาที ') : 'ยังไม่ได้กำหนดเวลา '));
-      for (const label of ['ดูโจทย์', 'แก้ไข', 'ทำสำเนา']) {
-        if (linked && label === 'ทำสำเนา') continue;
+      for (const [label, isCopy] of [['ดูโจทย์', false], ['ทำสำเนา', true]]) {
+        if (linked && isCopy) continue;
         const button = add(row, 'button', label);
         button.type = 'button';
         button.className = 'secondary';
         button.setAttribute('aria-label', label + ' ' + exam.title);
-        if (label === 'ดูโจทย์') {
-          button.setAttribute('aria-haspopup', 'dialog');
-          button.addEventListener('click', () => viewSet(exam, button));
-        } else {
-          button.addEventListener('click', () => loadSet(exam, label === 'ทำสำเนา', button));
-        }
+        button.addEventListener('click', () => loadSet(exam, isCopy, button));
       }
             if (!linked) {
         const label = targets.has(exam.id) ? 'แก้ไขการผูกชุดฝึก' : 'ผูกชุดแบบฝึกหัดเสริม';
@@ -409,43 +404,6 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
         await showSets();
         if (owner === user) message.textContent = 'ลบชุดข้อสอบแล้ว';
       });
-    }
-  }
-
-  async function viewSet(exam, trigger) {
-    const owner = user;
-    const request = ++dialogRequest;
-    body.replaceChildren();
-    byId('exam-dialog-title').textContent = exam.title;
-    status.textContent = 'กำลังโหลดโจทย์…';
-    dialog.showModal();
-    const { data, error } = await db.rpc('admin_exam_copy_source', { p_exam_id: exam.id });
-    if (owner !== user || request !== dialogRequest || !dialog.open) return;
-    if (error || !Array.isArray(data)) {
-      status.textContent = 'โหลดชุดข้อสอบไม่สำเร็จ';
-      return;
-    }
-    status.textContent = data.length + ' ข้อ · ' + (exam.duration_minutes ? exam.duration_minutes + ' นาที' : 'ยังไม่ได้กำหนดเวลา');
-    const edit = add(body, 'button', 'แก้ไขเวลาทำข้อสอบ');
-    edit.type = 'button';
-    edit.className = 'secondary';
-    edit.addEventListener('click', () => {
-      dialog.close();
-      loadSet(exam, false, trigger);
-    });
-    for (const [index, question] of data.entries()) {
-      const section = add(body, 'section');
-      add(section, 'h3', 'ข้อ ' + (index + 1));
-      if (question.tags?.length) add(section, 'p', question.tags.join(', ')).className = 'muted';
-      renderExamContent(add(section, 'div'), question.prompt, db);
-      if (question.kind !== 'grid') {
-        for (const [i, choice] of question.choices.entries()) {
-          const option = add(section, 'div');
-          add(option, 'strong', labels[i] + '.');
-          renderExamContent(option, choice, db);
-        }
-      }
-      add(section, 'p', 'เฉลย · ' + (question.kind === 'grid' ? question.correct : labels[question.correct]));
     }
   }
 
@@ -496,15 +454,13 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     title.value = isCopy ? ('สำเนา ' + exam.title).slice(0, title.maxLength) : exam.title;
     title.readOnly = !isCopy;
     author.elements.exam_minutes.value = exam.duration_minutes ?? '';
-    mode.textContent = isCopy ? 'สร้างสำเนาชุดข้อสอบ' : 'แก้ไขเวลาทำข้อสอบ';
+    mode.textContent = isCopy ? 'สร้างสำเนาชุดข้อสอบ' : 'ดูชุดข้อสอบ';
     showAuthorQuestion(0);
     resetButton.hidden = false;
     saveButton.textContent = isCopy ? 'บันทึกชุดข้อสอบ' : 'บันทึกเวลา';
     message.textContent = '';
-    if (isCopy) {
-      title.focus();
-      title.select();
-    } else author.elements.exam_minutes.focus();
+    title.focus();
+    if (isCopy) title.select();
   }
 
   resetButton.addEventListener('click', () => {
