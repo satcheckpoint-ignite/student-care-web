@@ -213,10 +213,9 @@ export function createCalendar(db, openExam) {
   }
 
   async function loadSlotDetails(range) {
-    const result = await db.rpc('admin_slot_details', range);
+    const result = await db.rpc('admin_slot_resources', range);
     if (result.error?.code !== 'PGRST202') return result;
-    // Keep the existing owner editor available until the migration is applied.
-    return { ...await db.rpc('admin_slot_owners', range), legacy: true };
+    return { ...await db.rpc('admin_slot_details', range), legacy: true };
   }
 
   function slotEditor(item, slot) {
@@ -230,31 +229,37 @@ export function createCalendar(db, openExam) {
       return input;
     }
     const names = field('ตั้งผู้รับผิดชอบ', slot.owners.join(', '), 300);
-    const link = field('ลิงก์นัดหมาย Online', slot.online_url || '', 2048);
-    link.type = 'url';
-    link.placeholder = 'https://';
-    link.pattern = 'https?://.+';
-    link.title = 'กรอกลิงก์ที่ขึ้นต้นด้วย https:// หรือ http://';
+    function urlField(title, value) {
+      const input = field(title, value || '', 2048);
+      input.type = 'url';
+      input.placeholder = 'https://';
+      input.pattern = 'https?://.+';
+      input.title = 'กรอกลิงก์ที่ขึ้นต้นด้วย https:// หรือ http://';
+      return input;
+    }
+    const link = urlField('ลิงก์นัดหมาย Online', slot.online_url);
     const place = field('สถานที่ Onsite', slot.onsite_location || '', 300);
-    link.disabled = place.disabled = slot.legacy;
+    const handout = urlField('ลิงก์เอกสารแจก', slot.handout_url);
+    handout.disabled = slot.legacy;
     const actions = add(panel, 'div');
-    const submit = add(actions, 'button', slot.legacy ? 'บันทึกผู้รับผิดชอบ' : 'บันทึกข้อมูล');
+    const submit = add(actions, 'button', 'บันทึกข้อมูล');
     submit.type = 'submit';
     const feedback = add(actions, 'span', '');
     feedback.setAttribute('role', 'status');
-    if (slot.legacy) feedback.textContent = 'รัน SQL เพื่อเปิดใช้ลิงก์และสถานที่';
+    if (slot.legacy) feedback.textContent = 'รัน SQL เพื่อเปิดใช้ลิงก์เอกสารแจก';
     panel.addEventListener('input', () => { feedback.textContent = ''; });
     panel.addEventListener('submit', async event => {
       event.preventDefault();
       if (submit.disabled) return;
-      const params = { p_slot: slot.id, p_names: names.value.trim() };
-      if (!slot.legacy) Object.assign(params, {
+      const params = {
+        p_slot: slot.id, p_names: names.value.trim(),
         p_online_url: link.value.trim(), p_onsite_location: place.value.trim(),
-      });
-      submit.disabled = names.readOnly = link.readOnly = place.readOnly = true;
+      };
+      if (!slot.legacy) params.p_handout_url = handout.value.trim();
+      submit.disabled = names.readOnly = link.readOnly = handout.readOnly = place.readOnly = true;
       feedback.textContent = 'กำลังบันทึก…';
       try {
-        const result = await db.rpc(slot.legacy ? 'admin_save_slot_owners' : 'admin_save_slot_details', params);
+        const result = await db.rpc(slot.legacy ? 'admin_save_slot_details' : 'admin_save_slot_resources', params);
         if (result.error || !result.data) {
           feedback.textContent = 'บันทึกไม่สำเร็จ กรุณาตรวจสอบข้อมูลอีกครั้ง';
           return;
@@ -262,13 +267,14 @@ export function createCalendar(db, openExam) {
         slot.owners = [...new Set(params.p_names.split(',').map(name => name.trim()).filter(Boolean))];
         names.value = slot.owners.join(', ');
         slot.online_url = link.value.trim();
+        slot.handout_url = handout.value.trim();
         slot.onsite_location = place.value.trim();
         if (panel.isConnected) renderMonth(firstOfMonth(month, 1));
         feedback.textContent = 'บันทึกแล้ว';
       } catch {
         feedback.textContent = 'บันทึกไม่สำเร็จ กรุณาลองใหม่';
       } finally {
-        submit.disabled = names.readOnly = link.readOnly = place.readOnly = false;
+        submit.disabled = names.readOnly = link.readOnly = handout.readOnly = place.readOnly = false;
       }
     });
   }
@@ -326,7 +332,7 @@ export function createCalendar(db, openExam) {
       if (!slotsByDay.has(key)) slotsByDay.set(key, []);
       slotsByDay.get(key).push({ ...slot, deletable: unusedIds.has(slot.id), cancellationAvailable: cancellationBySlot.has(slot.id), cancelled: !!cancellationBySlot.get(slot.id), owners: settings.get(slot.id)?.names || [], ownersLoaded: !owners?.error,
         legacy: !!owners?.legacy, online_url: settings.get(slot.id)?.online_url,
-        onsite_location: settings.get(slot.id)?.onsite_location });
+        handout_url: settings.get(slot.id)?.handout_url, onsite_location: settings.get(slot.id)?.onsite_location });
     }
     renderMonth(monthEnd);
     renderDay();

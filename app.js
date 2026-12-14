@@ -1,7 +1,7 @@
 import { createAvatarPicker } from './profile-avatar.js';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=8';
 import { projectUrl, publishableKey } from './config.js';
-import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=32';
+import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=33';
 import { createOperations } from './operations.js?v=7';
 import { createExams } from './exams.js?v=55';
 
