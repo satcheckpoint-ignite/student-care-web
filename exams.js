@@ -1,4 +1,4 @@
-import { t, dateFormatter } from './student-language.js?v=8';
+import { t, dateFormatter } from './student-language.js?v=9';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=16';
 
 const byId = id => document.getElementById(id);
@@ -649,6 +649,39 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     }
   }
 
+  function showClassResources(slot, data) {
+    const info = data.resources;
+    if (!info || data.status === 'early' || data.status === 'denied') return;
+    const panel = add(body, 'section');
+    panel.className = 'class-resources';
+    const mode = { online: 'Online', onsite: 'Onsite' }[info.mode];
+    add(panel, 'strong', t('ข้อมูลเข้าเรียน') + (mode ? ' · ' + mode : ''));
+    add(panel, 'div', slot.lesson_title + ' · ' + thaiTime().formatRange(
+      new Date(slot.starts_at), new Date(slot.ends_at)) + t(' เวลาไทย'));
+    const actions = add(panel, 'div');
+    actions.className = 'actions';
+    function resourceLink(value, title) {
+      if (!value) return false;
+      let url;
+      try { url = new URL(value); } catch { return false; }
+      if (!['https:', 'http:'].includes(url.protocol)) return false;
+      const link = add(actions, 'a', title + ' ↗');
+      link.href = url.href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      return true;
+    }
+    if (info.mode === 'online' && !resourceLink(info.online_url, t('เข้าห้องเรียน Online'))) {
+      add(actions, 'span', t('ยังไม่ได้ระบุลิงก์เข้าเรียน'));
+    }
+    if (info.mode === 'onsite') {
+      add(actions, 'span', info.onsite_location
+        ? t('สถานที่เรียน') + ' · ' + info.onsite_location : t('ยังไม่ได้ระบุสถานที่เรียน'));
+    }
+    resourceLink(info.handout_url, t('เปิดเอกสารแจก'));
+    if (data.status === 'ready') add(panel, 'small', t('เปิดลิงก์ได้โดยยังไม่เริ่มจับเวลา'));
+  }
+
   function showStudent(slot, data, request) {
     const messages = {
       early: t('ข้อสอบจะเปิดตามเวลาที่แสดงด้านบน'),
@@ -662,6 +695,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     if (data.title && data.status !== 'open') add(body, 'h3', data.title);
     if (data.opens_at && data.status !== 'open') add(body, 'p', t('เปิด ') + thaiTime().format(new Date(data.opens_at)) +
       t(' · ปิด ') + thaiTime().format(new Date(data.closes_at)) + t(' เวลาไทย'));
+    showClassResources(slot, data);
     if (data.status === 'ready') {
       status.textContent = t('เวลาสูงสุด ') + data.duration_minutes + t(' นาที');
       const limit = Date.parse(data.closes_at);

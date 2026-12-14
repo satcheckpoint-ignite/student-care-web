@@ -722,3 +722,32 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
   font-size: .875rem;
   overflow-wrap: anywhere;
 }
+
+.class-resources {
+  display: grid;
+  gap: .4rem;
+  margin: .85rem 0;
+  padding: .9rem 1rem;
+  color: #39241d;
+  background: #fff8eb;
+  border: 1px solid #ead5b4;
+  border-left: 4px solid #d29711;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.class-resources strong { color: var(--navy); }
+.class-resources .actions { margin: .2rem 0; align-items: center; }
+.class-resources a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .45rem .8rem;
+  color: var(--navy);
+  font-weight: 700;
+  background: white;
+  border: 1px solid #dbbca2;
+  border-radius: 9px;
+  text-decoration: none;
+}
+.class-resources a:hover { text-decoration: underline; }
+.class-resources small { color: #604b43; }

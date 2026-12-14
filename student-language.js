@@ -1,4 +1,12 @@
 const english = {
+  "ข้อสอบและข้อมูลเข้าเรียน": "Exam and class details",
+  "ข้อมูลเข้าเรียน": "Class details",
+  "สถานที่เรียน": "Location",
+  "เข้าห้องเรียน Online": "Join online class",
+  "เปิดเอกสารแจก": "Open handout",
+  "ยังไม่ได้ระบุลิงก์เข้าเรียน": "The class link has not been added yet.",
+  "ยังไม่ได้ระบุสถานที่เรียน": "The location has not been added yet.",
+  "เปิดลิงก์ได้โดยยังไม่เริ่มจับเวลา": "Opening these links does not start the exam timer.",
   "เวลาสูงสุด ": "Time limit · ",
   "เวลาที่เหลือ ": "Time left ",
   "เหลือเวลาน้อยกว่าเวลาประจำชุด กรุณาส่งก่อน ": "Less than the full test time remains. Submit before ",

@@ -1,4 +1,4 @@
-import { t, dateFormatter } from './student-language.js?v=8';
+import { t, dateFormatter } from './student-language.js?v=9';
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const BANGKOK_OFFSET = 7 * HOUR;
@@ -534,7 +534,7 @@ export function createCalendar(db, openExam) {
         add(item, 'p', t('คุณจองอีกช่วงของวันนี้แล้ว'));
       }
       if (user.role === 'admin' || slot.booked_by_me) {
-        const exam = add(item, 'button', user.role === 'admin' ? 'จัดการข้อสอบของรอบ' : t('ข้อสอบ'));
+        const exam = add(item, 'button', user.role === 'admin' ? 'จัดการข้อสอบของรอบ' : t('ข้อสอบและข้อมูลเข้าเรียน'));
         exam.type = 'button';
         exam.className = 'secondary calendar-exam';
         exam.addEventListener('click', () => openExam(slot));
