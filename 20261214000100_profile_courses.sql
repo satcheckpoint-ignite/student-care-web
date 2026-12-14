@@ -1,5 +1,5 @@
 begin;
-alter table student_care_private.student_access add column course_names text[];
+alter table student_care_private.student_access add column if not exists course_names text[];
 create or replace function public.sync_checkpoint_access(p_rows jsonb, p_links jsonb)
 returns integer language plpgsql security definer set search_path = ''
 as $$
