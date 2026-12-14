@@ -74,8 +74,8 @@
         <button id="show-papers" type="button" aria-controls="past-papers" aria-pressed="false" data-student-label>ข้อสอบเก่า</button>
         <button id="show-courses" type="button" aria-controls="course-panel" aria-pressed="false" hidden data-student-label>คอร์สที่ซื้อ</button>
         <button id="show-exams" type="button" aria-controls="exam-sets" aria-pressed="false" hidden>ชุดข้อสอบ</button>
-        <button id="show-operations" type="button" aria-controls="operations" aria-pressed="false" hidden>Operation วันนี้</button>
-        <button id="show-reports" type="button" aria-controls="exam-reports" aria-pressed="false" hidden>ผลสอบรวม</button>
+        <button id="show-operations" type="button" aria-controls="operations" aria-pressed="false" hidden>การดำเนินงานวันนี้</button>
+        <button id="show-reports" type="button" aria-controls="exam-reports" aria-pressed="false" hidden>ผลคะแนนย้อนหลัง</button>
       </nav>
       <nav id="booking-subnav" class="checkpoint-tabs booking-subnav" aria-label="เมนูนัดจอง" data-en-label="Booking menu" hidden>
         <button id="show-calendar" type="button" aria-controls="calendar" aria-pressed="true" data-student-label>ปฏิทิน</button>
@@ -153,14 +153,14 @@
       </section>
       <section id="operations" class="card" hidden>
         <div class="operation-header">
-          <h2>Operation วันนี้</h2>
+          <h2>การดำเนินงานวันนี้</h2>
           <button type="button" class="secondary">โหลดข้อมูลล่าสุด</button>
         </div>
         <p role="status"></p>
         <div class="operation-content"></div>
       </section>
       <section id="exam-reports" class="card" hidden>
-        <h2>ผลสอบรวม</h2>
+        <h2>ผลคะแนนย้อนหลัง</h2>
         <div class="exam-report-filters">
           <label>รอบเรียน<select id="report-round"></select></label>
           <label>ชุดข้อสอบ<select id="report-exam"></select></label>
