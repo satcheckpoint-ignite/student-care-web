@@ -46,9 +46,10 @@ export function createOperations(db) {
     add(section, 'p', round.exam_title ? 'ชุดข้อสอบ · ' + round.exam_title : 'รอบนี้ยังไม่ได้ผูกชุดข้อสอบ');
     const cohort = round.students.filter(student => student.before_cutoff && student.correct?.length);
     add(section, 'p', 'จอง ' + round.students.length + ' คน · ส่งก่อน 16:30 น. ' + cohort.length + ' คน');
-    if (!round.students.length) return;
+    const cancelled = round.cancelled_students || [];
+    if (!round.students.length && !cancelled.length) return;
 
-    const roster = table(section, 'รายชื่อนักเรียนที่จอง', ['นักเรียน', 'รูปแบบ', 'ส่งข้อสอบ', 'คะแนน', 'ข้อที่ผิด', 'เช็คชื่อ', 'รับทราบ']);
+    const roster = table(section, 'รายชื่อนักเรียนที่จอง', ['นักเรียน', 'รูปแบบ', 'ส่งข้อสอบ', 'คะแนน', 'Confirm ไหม', 'เช็คชื่อ', 'รับทราบ']);
     roster.className = 'operation-roster';
     for (const student of round.students) {
       const row = add(roster, 'tr');
@@ -59,8 +60,11 @@ export function createOperations(db) {
         ? time.format(new Date(student.submitted_at)) + (student.before_cutoff ? '' : ' · หลังเวลาสรุป')
         : 'ยังไม่ส่ง');
       add(row, 'td', wrong ? (student.correct.length - wrong.length) + '/' + student.correct.length : '—');
-      add(row, 'td', wrong ? wrong.length + ' ข้อ · ' + percent.format(wrong.length / student.correct.length)
-        + (wrong.length ? ' (ข้อ ' + wrong.join(', ') + ')' : '') : '—');
+      const response = add(row, 'td', 'confirmed_at' in student ? 'รอตอบ' : '—');
+      if (student.confirmed_at) {
+        response.textContent = 'ยืนยันแล้ว · ' + time.format(new Date(student.confirmed_at));
+        response.className = 'attendance-confirmed';
+      }
       const check = add(add(row, 'td'), 'button', student.checked_in ? 'เช็คชื่อแล้ว' : 'เช็คชื่อ');
       check.type = 'button';
       check.className = 'secondary';
@@ -109,6 +113,16 @@ export function createOperations(db) {
           }
         });
       }
+    }
+    for (const student of cancelled) {
+      const row = add(roster, 'tr');
+      add(row, 'th', student.name).scope = 'row';
+      add(row, 'td', { onsite: 'Onsite', online: 'Online' }[student.mode] || '—');
+      add(row, 'td', '—');
+      add(row, 'td', '—');
+      add(row, 'td', 'ยกเลิกแล้ว · ' + time.format(new Date(student.cancelled_at))).className = 'attendance-cancelled';
+      add(row, 'td', '—');
+      add(row, 'td', '—');
     }
     const present = round.students.filter(student => student.checked_in);
     add(section, 'h4', 'นักเรียนที่เช็คชื่อแล้ว · ' + present.length + ' คน');

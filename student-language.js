@@ -1,5 +1,13 @@
 const english = {
   "ดูเฉลย": "View answers",
+  "ยืนยันนัดแล้ว": "Appointment confirmed",
+  "กรุณาตอบรับนัดวันนี้ก่อนเริ่มเรียน": "Please respond before today's class starts.",
+  "ยืนยันนัดวันนี้": "Confirm today's appointment",
+  "ยกเลิกนัดวันนี้": "Cancel today's appointment",
+  "ยกเลิกนัดวันนี้และคืนที่นั่งใช่ไหม": "Cancel today's appointment and release your seat?",
+  "บันทึกไม่สำเร็จ กรุณาลองใหม่": "Could not save. Please try again.",
+  "ยกเลิกนัดและคืนที่นั่งแล้ว": "Appointment cancelled and seat released.",
+  "สถานะนัดเปลี่ยนไปหรือเลยเวลาแล้ว กรุณาตรวจสอบอีกครั้ง": "The booking changed or the deadline passed. Please check again.",
   "ดูวิธีทำ": "Show solution",
   "เฉลยแบบฝึกหัดเสริม": "Practice answer review",
   "ตอบถูก": "Correct",

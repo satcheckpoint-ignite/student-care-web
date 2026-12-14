@@ -1,9 +1,9 @@
 import { createAvatarPicker } from './profile-avatar.js';
-import { t, dateFormatter, setLanguage } from './student-language.js?v=5';
+import { t, dateFormatter, setLanguage } from './student-language.js?v=6';
 import { projectUrl, publishableKey } from './config.js';
-import { createCalendar } from './calendar.js?v=28';
-import { createOperations } from './operations.js?v=4';
-import { createExams } from './exams.js?v=52';
+import { createCalendar } from './calendar.js?v=29';
+import { createOperations } from './operations.js?v=5';
+import { createExams } from './exams.js?v=53';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
@@ -69,6 +69,53 @@ function watchCancellationNotices(user) {
 }
 
 let appointmentLoad = 0;
+
+function addAppointmentResponse(item, row) {
+  const query = new URLSearchParams(location.search);
+  const selected = query.get('slot') === row.slot_id ? query.get('response') : null;
+  const confirmed = !!row.confirmed_at;
+  const message = addText(item, 'p', t(confirmed ? 'ยืนยันนัดแล้ว' : 'กรุณาตอบรับนัดวันนี้ก่อนเริ่มเรียน'));
+  message.setAttribute('role', 'status');
+  if (confirmed) message.className = 'attendance-confirmed';
+  const actions = addText(item, 'div', '');
+  actions.className = 'actions appointment-actions';
+  const yes = addText(actions, 'button', t('ยืนยันนัดวันนี้'));
+  const no = addText(actions, 'button', t('ยกเลิกนัดวันนี้'));
+  yes.type = no.type = 'button';
+  yes.hidden = confirmed;
+  no.className = 'secondary';
+  if (selected === 'cancel' || (selected === 'confirm' && !confirmed)) {
+    const choice = selected === 'cancel' ? no : yes;
+    choice.classList.add('response-selected');
+    item.scrollIntoView({ block: 'nearest' });
+  }
+  async function respond(accept) {
+    if (yes.disabled || no.disabled) return;
+    if (!accept && !window.confirm(t('ยกเลิกนัดวันนี้และคืนที่นั่งใช่ไหม') + ' · ' + row.title)) return;
+    const owner = currentUser;
+    yes.disabled = no.disabled = true;
+    const { data, error } = await db.rpc('respond_today', {
+      p_slot: row.slot_id, p_booked_at: row.booked_at, p_confirm: accept,
+    });
+    if (owner !== currentUser) return;
+    if (error) {
+      message.textContent = t('บันทึกไม่สำเร็จ กรุณาลองใหม่');
+      yes.disabled = no.disabled = false;
+      return;
+    }
+    if (data === 'cancelled') calendar.refresh();
+    if (activeSection !== 'appointments') return;
+    await loadAppointments();
+    if (owner !== currentUser || activeSection !== 'appointments') return;
+    if (!byId('appointment-status').textContent) {
+      byId('appointment-status').textContent = t(data === 'confirmed' ? 'ยืนยันนัดแล้ว'
+        : data === 'cancelled' ? 'ยกเลิกนัดและคืนที่นั่งแล้ว' : 'สถานะนัดเปลี่ยนไปหรือเลยเวลาแล้ว กรุณาตรวจสอบอีกครั้ง');
+    }
+  }
+  yes.addEventListener('click', () => respond(true));
+  no.addEventListener('click', () => respond(false));
+}
+
 async function loadAppointments() {
   const user = currentUser;
   const request = ++appointmentLoad;
@@ -76,7 +123,8 @@ async function loadAppointments() {
   upcoming.replaceChildren();
   history.replaceChildren();
   state.textContent = t('กำลังโหลดนัดหมาย…');
-  const { data, error } = await db.rpc('my_appointments');
+  let { data, error } = await db.rpc('my_appointments_with_response');
+  if (error?.code === 'PGRST202') ({ data, error } = await db.rpc('my_appointments'));
   if (currentUser !== user || request !== appointmentLoad || activeSection !== 'appointments') return;
   state.textContent = error ? t('โหลดนัดหมายไม่สำเร็จ กรุณาเปิดแท็บนี้อีกครั้ง') : '';
   if (error) return;
@@ -99,6 +147,7 @@ async function loadAppointments() {
       addText(item, 'p', date);
       const mode = { onsite: 'Onsite', online: 'Online' }[row.attendance_mode];
       if (mode || row.location) addText(item, 'p', mode || row.location);
+      if (row.can_respond) addAppointmentResponse(item, row);
       if (row.cancelled) addText(item, 'p', t('ยกเลิกแล้ว'));
       else if (target === upcoming && start.getTime() <= now) addText(item, 'p', t('กำลังเรียน'));
     }

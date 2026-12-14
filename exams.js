@@ -1,4 +1,4 @@
-import { t, dateFormatter } from './student-language.js?v=5';
+import { t, dateFormatter } from './student-language.js?v=6';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=16';
 
 const byId = id => document.getElementById(id);

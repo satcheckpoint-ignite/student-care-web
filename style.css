@@ -100,6 +100,10 @@ button:disabled { opacity: .6; cursor: wait; }
 .appointment-list li { padding: 1rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .appointment-list p { margin: .35rem 0; white-space: pre-line; }
 #calendar, #student-appointments { margin-top: 1rem; }
+.attendance-confirmed { color: #24623e; font-weight: 700; }
+.attendance-cancelled { color: #8b1d24; font-weight: 700; }
+.appointment-actions { margin-top: .7rem; flex-wrap: wrap; }
+.appointment-actions .response-selected { outline: 3px solid #efb926; outline-offset: 2px; }
 #appointment-status:empty { display: none; }
 .appointment-list + h2 { margin-top: 1.75rem; }
 .checkpoint-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin: .9rem 0 1rem; }

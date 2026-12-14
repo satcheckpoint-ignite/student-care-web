@@ -1,4 +1,4 @@
-import { t, dateFormatter } from './student-language.js?v=5';
+import { t, dateFormatter } from './student-language.js?v=6';
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const BANGKOK_OFFSET = 7 * HOUR;

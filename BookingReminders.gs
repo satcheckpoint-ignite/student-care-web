@@ -16,15 +16,26 @@ function bookingReminderMessage(booking, test) {
   const endTime = Utilities.formatDate(end, REMINDER_TIMEZONE, 'HH:mm');
   const mode = { onsite: 'Onsite (เรียนที่ศูนย์)', online: 'Online (เรียนออนไลน์)' }[booking.attendance_mode]
     || 'ดูรายละเอียดใน Check Point';
+  const link = action => test ? REMINDER_LINK : REMINDER_LINK.replace('#appointments',
+    '?slot=' + encodeURIComponent(booking.slot_id) + '&response=' + action + '#appointments');
+  const confirmUrl = link('confirm');
+  const cancelUrl = link('cancel');
+  const details = 'รอบเรียน ' + booking.lesson_title + '\nวันที่ ' + day + ' เวลา ' +
+    startTime + '–' + endTime + ' น. (เวลาไทย)\nรูปแบบ ' + mode;
+  const intro = test ? 'อีเมลทดสอบ ข้อมูลนัดด้านล่างเป็นตัวอย่าง' : 'วันนี้คุณมีนัดเรียน Check Point';
+  const instruction = 'กรุณาเลือกหนึ่งรายการ แล้วกดตอบในเว็บด้วยบัญชีที่จองก่อนเริ่มเรียน';
+  const escape = value => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const button = (url, label, color) => '<a href="' + escape(url) + '" style="display:inline-block;margin:4px 8px 4px 0;padding:12px 18px;border-radius:8px;background:' +
+    color + ';color:white;text-decoration:none;font-weight:bold">' + label + '</a>';
   return {
     to: booking.email,
     name: 'SAT Checkpoint',
     subject: (test ? '[ทดสอบ] ' : '') + 'เตือนนัด Check Point วันนี้ · ' + booking.lesson_title,
-    body: (test ? 'อีเมลทดสอบ ข้อมูลนัดด้านล่างเป็นตัวอย่าง\n\n' : '') +
-      'สวัสดีครับ\n\nขอแจ้งเตือนนัดเรียน Check Point ของคุณ\n' +
-      'รอบเรียน ' + booking.lesson_title + '\n' +
-      'วันที่ ' + day + ' เวลา ' + startTime + '–' + endTime + ' น. (เวลาไทย)\n' +
-      'รูปแบบ ' + mode + '\n\nดูนัดหมายใน Check Point\n' + REMINDER_LINK,
+    body: intro + '\n\n' + details + '\n\n' + instruction +
+      '\nยืนยันนัดวันนี้ ' + confirmUrl + '\nยกเลิกนัดวันนี้ ' + cancelUrl,
+    htmlBody: '<div style="font:16px/1.6 sans-serif"><h2>' + intro + '</h2><p>' +
+      escape(details).replace(/\n/g, '<br>') + '</p><p>' + instruction + '</p>' +
+      button(confirmUrl, 'ยืนยันนัดวันนี้', '#23603e') + button(cancelUrl, 'ยกเลิกนัดวันนี้', '#78191c') + '</div>',
   };
 }
 
@@ -56,12 +67,15 @@ function bookingReminderRpc(name, parameters) {
 function sendBookingReminders() {
   assertReminderSender();
   if (PropertiesService.getScriptProperties().getProperty('BOOKING_REMINDERS_ENABLED') !== 'true') return;
+  const noon = () => Utilities.formatDate(new Date(), REMINDER_TIMEZONE, 'HH') === '12';
+  if (!noon()) return;
   const queue = bookingReminderRpc('booking_reminder_queue');
   const remaining = MailApp.getRemainingDailyQuota();
   for (const entry of queue.slice(0, remaining)) {
+    if (!noon()) break;
     const params = { p_student: entry.student_id, p_day: entry.booking_day };
     const booking = bookingReminderRpc('claim_booking_reminder', params);
-    if (!booking) continue;
+    if (!booking || !noon() || new Date(booking.starts_at) <= new Date()) continue;
     MailApp.sendEmail(bookingReminderMessage(booking, false));
     bookingReminderRpc('confirm_booking_reminder', params);
   }
@@ -73,7 +87,14 @@ function installBookingReminderTrigger() {
   if (PropertiesService.getScriptProperties().getProperty('BOOKING_REMINDERS_ENABLED') !== 'true') {
     throw new Error('The production switch is off.');
   }
-  if (ScriptApp.getProjectTriggers().some(trigger => trigger.getHandlerFunction() === 'sendBookingReminders')) return;
-  ScriptApp.newTrigger('sendBookingReminders').timeBased().atHour(8).everyDays(1)
-    .inTimezone(REMINDER_TIMEZONE).create();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const old = ScriptApp.getProjectTriggers().filter(trigger => trigger.getHandlerFunction() === 'sendBookingReminders');
+    ScriptApp.newTrigger('sendBookingReminders').timeBased().atHour(12).nearMinute(15)
+      .everyDays(1).inTimezone(REMINDER_TIMEZONE).create();
+    old.forEach(trigger => ScriptApp.deleteTrigger(trigger));
+  } finally {
+    lock.releaseLock();
+  }
 }
