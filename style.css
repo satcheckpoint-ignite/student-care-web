@@ -644,3 +644,23 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
 @media (prefers-reduced-motion: reduce) {
   .calendar-snow { display: none; }
 }
+
+.operation-roster :is(td, th) { vertical-align: top; }
+.operation-roster button {
+  display: block;
+  width: 7rem;
+  min-height: 2.75rem;
+  padding: .4rem .65rem;
+  white-space: nowrap;
+}
+.operation-roster button[aria-pressed="true"] {
+  color: #28543a;
+  background: #e8f2e9;
+  border-color: #90af95;
+}
+.operation-roster .practice-note {
+  max-width: 32ch;
+  margin: .35rem 0 0;
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}

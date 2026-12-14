@@ -49,6 +49,7 @@ export function createOperations(db) {
     if (!round.students.length) return;
 
     const roster = table(section, 'รายชื่อนักเรียนที่จอง', ['นักเรียน', 'รูปแบบ', 'ส่งข้อสอบ', 'คะแนน', 'ข้อที่ผิด', 'เช็คชื่อ', 'รับทราบ']);
+    roster.className = 'operation-roster';
     for (const student of round.students) {
       const row = add(roster, 'tr');
       const wrong = student.correct?.flatMap((correct, i) => correct ? [] : [i + 1]);
@@ -62,6 +63,7 @@ export function createOperations(db) {
         + (wrong.length ? ' (ข้อ ' + wrong.join(', ') + ')' : '') : '—');
       const check = add(add(row, 'td'), 'button', student.checked_in ? 'เช็คชื่อแล้ว' : 'เช็คชื่อ');
       check.type = 'button';
+      check.className = 'secondary';
       check.setAttribute('aria-pressed', String(!!student.checked_in));
       check.setAttribute('aria-label', (student.checked_in ? 'ยกเลิกการเช็คชื่อ ' : 'เช็คชื่อ ') + student.name);
       check.disabled = typeof student.checked_in !== 'boolean';
@@ -89,9 +91,9 @@ export function createOperations(db) {
           action.textContent = 'กรุณาผูกชุดฝึกก่อน';
           continue;
         }
-        if (wrong?.length) add(action, 'p', 'แบบฝึกข้อ ' + wrong.join(', ') + ' จาก ' + round.practice_title);
         const button = add(action, 'button', 'รับทราบ');
         button.type = 'button';
+        if (wrong?.length) add(action, 'p', 'แบบฝึกข้อ ' + wrong.join(', ') + ' จาก ' + round.practice_title).className = 'practice-note';
         button.setAttribute('aria-label', 'รับทราบผลสอบของ ' + student.name);
         button.addEventListener('click', async () => {
           button.disabled = true;
