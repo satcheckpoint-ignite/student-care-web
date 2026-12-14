@@ -1,9 +1,9 @@
 import { createAvatarPicker } from './profile-avatar.js';
-import { t, dateFormatter, setLanguage } from './student-language.js?v=2';
+import { t, dateFormatter, setLanguage } from './student-language.js?v=3';
 import { projectUrl, publishableKey } from './config.js';
-import { createCalendar } from './calendar.js?v=22';
+import { createCalendar } from './calendar.js?v=23';
 import { createOperations } from './operations.js?v=2';
-import { createExams } from './exams.js?v=48';
+import { createExams } from './exams.js?v=49';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
@@ -155,7 +155,7 @@ function showStudentAccess(access) {
   }
   expiry.replaceChildren();
   const permissions = [
-    [t('จองนัดและแบบฝึกแก้ข้อผิด'), access.booking, access.booking_end],
+    [t('จองนัดและแบบฝึกหัดเสริม'), access.booking, access.booking_end],
     [t('ข้อสอบเก่า'), access.papers, access.website_end],
   ];
   for (const [label, active, end] of permissions) {

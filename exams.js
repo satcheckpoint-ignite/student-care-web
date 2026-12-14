@@ -1,4 +1,4 @@
-import { t, dateFormatter } from './student-language.js';
+import { t, dateFormatter } from './student-language.js?v=3';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=16';
 
 const byId = id => document.getElementById(id);
@@ -238,8 +238,8 @@ export function createExams(db) {
 
     const picker = add(document.body, 'dialog');
     picker.className = 'exam-library exam-practice-picker';
-    picker.setAttribute('aria-label', 'ผูกชุดฝึกแก้ข้อผิด');
-    add(picker, 'h2', 'ผูกชุดฝึกแก้ข้อผิด');
+    picker.setAttribute('aria-label', 'ผูกชุดแบบฝึกหัดเสริม');
+    add(picker, 'h2', 'ผูกชุดแบบฝึกหัดเสริม');
     add(picker, 'p', 'ชุดต้นฉบับ · ' + source.title);
     const form = add(picker, 'form');
     const label = add(form, 'label', 'ชุดฝึก');
@@ -378,7 +378,7 @@ export function createExams(db) {
         button.addEventListener('click', () => loadSet(exam, isCopy, button));
       }
             if (!linked) {
-        const label = targets.has(exam.id) ? 'แก้ไขการผูกชุดฝึก' : 'ผูกชุดฝึกแก้ข้อผิด';
+        const label = targets.has(exam.id) ? 'แก้ไขการผูกชุดฝึก' : 'ผูกชุดแบบฝึกหัดเสริม';
         const practice = add(row, 'button', label);
         practice.type = 'button';
         practice.className = 'secondary';
@@ -1031,7 +1031,7 @@ desmos.href = 'https://www.desmos.com/calculator';
     const request = ++dialogRequest;
     stopAttempt();
     const title = byId('exam-dialog-title');
-    title.textContent = t('แบบฝึกแก้ข้อผิด');
+    title.textContent = t('แบบฝึกหัดเสริม');
     status.textContent = '';
     body.replaceChildren();
     add(body, 'h3', task.practice_title);
