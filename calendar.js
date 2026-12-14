@@ -210,7 +210,11 @@ export function createCalendar(db, openExam) {
       p_start: new Date(month - BANGKOK_OFFSET).toISOString(),
       p_end: new Date(monthEnd - BANGKOK_OFFSET).toISOString(),
     }) : null;
-    const [results, owners] = await Promise.all([Promise.all(requests), ownersRequest]);
+    const cancellationRequest = user.role === 'admin' ? db.from('calendar_slots').select('id,cancelled_at')
+      .gte('starts_at', new Date(month - BANGKOK_OFFSET).toISOString())
+      .lt('starts_at', new Date(monthEnd - BANGKOK_OFFSET).toISOString()) : null;
+    const [results, owners, cancellation] = await Promise.all([Promise.all(requests), ownersRequest, cancellationRequest]);
+    const cancellationBySlot = new Map((cancellation?.data || []).map(s => [s.id, s.cancelled_at]));
     if (version !== request) return;
     if (results.some(result => result.error)) {
       status.textContent = t('โหลดปฏิทินไม่สำเร็จ กรุณาลองใหม่');
@@ -222,7 +226,7 @@ export function createCalendar(db, openExam) {
     for (const slot of results.flatMap(result => result.data)) {
       const key = Date.parse(localInput(slot.starts_at).slice(0, 10));
       if (!slotsByDay.has(key)) slotsByDay.set(key, []);
-      slotsByDay.get(key).push({ ...slot, owners: ownerNames.get(slot.id) || [], ownersLoaded: !owners?.error });
+      slotsByDay.get(key).push({ ...slot, cancellationAvailable: cancellationBySlot.has(slot.id), cancelled: !!cancellationBySlot.get(slot.id), owners: ownerNames.get(slot.id) || [], ownersLoaded: !owners?.error });
     }
     renderMonth(monthEnd);
     renderDay();
@@ -306,6 +310,10 @@ export function createCalendar(db, openExam) {
       add(lesson, 'span', starts.slice(11) + '–' + endLabel).className = 'calendar-time';
       if (slot === summary) add(item, 'p', summary.day_count + t('/20 จองแล้ว')).className = 'calendar-quota';
       if (slot.lesson_details) add(item, 'p', slot.lesson_details).className = 'calendar-details';
+      if (slot.cancelled) {
+        add(item, 'p', 'ยกเลิกรอบเรียนแล้ว');
+        continue;
+      }
       if (user.role === 'admin') {
         if (slot.ownersLoaded) {
           const ownerEditor = add(item, 'details', '');
@@ -333,6 +341,35 @@ export function createCalendar(db, openExam) {
         control.className = 'secondary calendar-edit';
         control.setAttribute('aria-label', 'แก้ไข ' + slot.lesson_title + ' ' + heading.textContent);
         control.addEventListener('click', () => edit(slot));
+        if (slot.cancellationAvailable && Date.parse(slot.ends_at) > Date.now()) {
+          const panel = add(item, 'details', '');
+          add(panel, 'summary', 'ยกเลิกรอบและแจ้งนักเรียน');
+          const cancelForm = add(panel, 'form', '');
+          const label = add(cancelForm, 'label', 'เหตุผลที่จะแจ้งให้นักเรียนทราบ');
+          const reason = add(label, 'textarea', '');
+          reason.required = true;
+          reason.maxLength = 300;
+          const submit = add(cancelForm, 'button', 'ยืนยันยกเลิกรอบและแจ้งนักเรียน');
+          cancelForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            const explanation = reason.value.trim();
+            if (!explanation || submit.disabled) return;
+            if (!window.confirm('ยกเลิก ' + slot.lesson_title + ' ' + heading.textContent + ' เวลา ' + starts.slice(11,16) +
+              ' และแจ้งนักเรียนทุกคนที่จองรอบนี้?')) return;
+            submit.disabled = true;
+            const owner = user;
+            const { data, error } = await db.rpc('admin_cancel_class', {p_slot: slot.id, p_reason: explanation});
+            if (owner !== user) return;
+            if (error) {
+              status.textContent = 'ยืนยันผลการยกเลิกไม่ได้ กรุณาโหลดปฏิทินอีกครั้งเพื่อตรวจสถานะ';
+              submit.disabled = false;
+              return;
+            }
+            await load();
+            if (owner === user) status.textContent = data.already ? 'รอบนี้ถูกยกเลิกแล้ว' :
+              'ยกเลิกรอบแล้ว · สร้างประกาศสำหรับนักเรียนที่จอง ' + data.count + ' คน';
+          });
+        }
       } else if (slot.booked_by_me) {
         const mode = modeLabels[slot.my_mode];
         add(item, 'p', t('คุณจองรอบนี้แล้ว') + (mode ? ' · ' + mode : '')).className = 'calendar-quota';

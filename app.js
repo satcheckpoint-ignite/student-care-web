@@ -1,7 +1,7 @@
 import { createAvatarPicker } from './profile-avatar.js';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=4';
 import { projectUrl, publishableKey } from './config.js';
-import { createCalendar } from './calendar.js?v=24';
+import { createCalendar } from './calendar.js?v=25';
 import { createOperations } from './operations.js?v=4';
 import { createExams } from './exams.js?v=51';
 
@@ -31,6 +31,41 @@ function addText(parent, tag, value) {
   element.textContent = value;
   parent.append(element);
   return element;
+}
+
+let stopCancellationNotices = () => {};
+function watchCancellationNotices(user) {
+  const area = byId('class-cancellations');
+  let version = 0;
+  async function refresh() {
+    const serial = ++version;
+    const since = new Date(Date.now() - 7 * 86400000).toISOString();
+    const {data,error} = await db.from('class_cancellation_notices')
+      .select('lesson_title,starts_at,ends_at,reason').eq('student_id',user.id)
+      .or('ends_at.gte.' + new Date().toISOString() + ',created_at.gte.' + since).order('starts_at');
+    if (error || currentUser !== user || serial !== version) return;
+    area.replaceChildren();
+    area.hidden = !data.length;
+    for (const row of data) {
+      const box = addText(area,'article','');
+      addText(box,'strong',(document.documentElement.lang === 'en' ? 'Class cancelled · ' : 'ประกาศยกเลิกนัด · ') + row.lesson_title);
+      addText(box,'p',dateFormat().formatRange(new Date(row.starts_at),new Date(row.ends_at)) + ' · ' + row.reason);
+    }
+  }
+  const channel = db.channel('class-cancellations-' + user.id)
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'class_cancellation_notices',filter:'student_id=eq.' + user.id},() => {
+      refresh();
+      if (activeSection === 'appointments') loadAppointments();
+      if (activeSection === 'booking') calendar.refresh();
+    }).subscribe(state => { if (state === 'SUBSCRIBED') refresh(); });
+  refresh();
+  window.addEventListener('focus',refresh);
+  stopCancellationNotices = () => {
+    db.removeChannel(channel);
+    window.removeEventListener('focus',refresh);
+    area.replaceChildren();
+    area.hidden = true;
+  };
 }
 
 let appointmentLoad = 0;
@@ -204,6 +239,8 @@ languagePicker.addEventListener('change', () => {
 let viewVersion = 0;
 async function showSession(authUser) {
   const version = ++viewVersion;
+  stopCancellationNotices();
+  stopCancellationNotices = () => {};
   avatar.setUser(null);
   signedInUser = authUser || null;
   const userId = authUser?.id;
@@ -258,6 +295,7 @@ async function showSession(authUser) {
     ? nickname.trim().slice(0, 100) : data.display_name;
   currentUser = { ...data, display_name: displayName, ...rights, courses: !admin, exams: admin, reports: admin, operations: admin, practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
   applyLanguage(!admin);
+  if (!admin) watchCancellationNotices(currentUser);
   exams.setUser(currentUser);
   byId('title').textContent = admin ? 'จัดการ Check Point' : 'Checkpoint';
   byId('identity').classList.toggle('student-name', !admin);
