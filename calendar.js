@@ -103,6 +103,7 @@ export function createCalendar(db, openExam) {
   let slotsByDay = new Map();
   let editing = null;
   let request = 0;
+  let cancellationChannel;
 
   function resetEditor() {
     editing = null;
@@ -213,7 +214,13 @@ export function createCalendar(db, openExam) {
     const cancellationRequest = user.role === 'admin' ? db.from('calendar_slots').select('id,cancelled_at')
       .gte('starts_at', new Date(month - BANGKOK_OFFSET).toISOString())
       .lt('starts_at', new Date(monthEnd - BANGKOK_OFFSET).toISOString()) : null;
-    const [results, owners, cancellation] = await Promise.all([Promise.all(requests), ownersRequest, cancellationRequest]);
+    const studentCancelled = user.role === 'student' ? db.from('calendar_cancelled_rounds')
+      .select('id,starts_at,ends_at,lesson_title')
+      .gte('starts_at', new Date(month - BANGKOK_OFFSET).toISOString())
+      .lt('starts_at', new Date(monthEnd - BANGKOK_OFFSET).toISOString()) : null;
+    const [results, owners, cancellation, published] = await Promise.all([
+      Promise.all(requests), ownersRequest, cancellationRequest, studentCancelled
+    ]);
     const cancellationBySlot = new Map((cancellation?.data || []).map(s => [s.id, s.cancelled_at]));
     if (version !== request) return;
     if (results.some(result => result.error)) {
@@ -223,7 +230,12 @@ export function createCalendar(db, openExam) {
     status.textContent = owners?.error ? 'โหลดผู้รับผิดชอบไม่สำเร็จ' : '';
     const ownerNames = new Map((owners?.data || []).map(row => [row.slot_id, row.names]));
     slotsByDay = new Map();
-    for (const slot of results.flatMap(result => result.data)) {
+    const rounds = new Map(results.flatMap(result => result.data).map(slot => [slot.id, slot]));
+    for (const row of published?.data || []) {
+      rounds.set(row.id, { ...row, is_open: false, can_book: false, booked_by_me: false, day_count: 0, day_bookings: [] });
+      cancellationBySlot.set(row.id, true);
+    }
+    for (const slot of Array.from(rounds.values()).sort((a,b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))) {
       const key = Date.parse(localInput(slot.starts_at).slice(0, 10));
       if (!slotsByDay.has(key)) slotsByDay.set(key, []);
       slotsByDay.get(key).push({ ...slot, cancellationAvailable: cancellationBySlot.has(slot.id), cancelled: !!cancellationBySlot.get(slot.id), owners: ownerNames.get(slot.id) || [], ownersLoaded: !owners?.error });
@@ -238,18 +250,30 @@ export function createCalendar(db, openExam) {
       const column = weekdayIndex(date);
       if (column >= 5) continue;
       const iso = new Date(date).toISOString().slice(0, 10);
-      const cell = add(days, 'button', String(new Date(date).getUTCDate()));
+      const cell = add(days, 'button', '');
+      const dayNumber = add(cell, 'span', String(new Date(date).getUTCDate()));
       cell.className = 'calendar-cell';
       cell.style.gridColumnStart = String(column + 1);
       const slots = slotsByDay.get(date);
       cell.type = 'button';
-      const titles = slots ? [...new Set(slots.map(slot => slot.lesson_title))] : [];
+      const cancelledLabel = document.documentElement.lang === 'en' ? 'Cancelled' : 'ยกเลิกแล้ว';
+      const titles = slots?.map(slot => slot.lesson_title + (slot.cancelled ? ' · ' + cancelledLabel : '')) || [];
       cell.setAttribute('aria-label', dayLabel().format(date)
         + (titles.length ? ' ' + titles.join(', ') : ''));
       cell.setAttribute('aria-pressed', String(date === selectedDay));
       if (date === today) cell.setAttribute('aria-current', 'date');
       if (slots) {
-        add(cell, 'span', titles.join(' · ')).className = 'calendar-cell-title';
+        if (slots.every(slot => slot.cancelled)) {
+          dayNumber.classList.add('cancelled-date');
+          cell.disabled = user.role !== 'admin';
+        }
+        for (const slot of slots) {
+          const label = add(cell, 'span', '');
+          label.className = 'calendar-cell-title';
+          add(label, slot.cancelled ? 'del' : 'span', slot.lesson_title);
+          if (slot.cancelled) add(label, 'small', ' · ' + cancelledLabel);
+          if (slot.booked_by_me) label.classList.add('booked-round');
+        }
         if (user.role === 'admin') {
           const names = [...new Set(slots.filter(slot => slot.is_open).flatMap(slot => slot.owners))];
           for (const name of names) add(cell, 'span', name).className = 'calendar-owner-tag';
@@ -308,10 +332,11 @@ export function createCalendar(db, openExam) {
       lesson.className = 'calendar-lesson';
       add(lesson, 'strong', slot.lesson_title);
       add(lesson, 'span', starts.slice(11) + '–' + endLabel).className = 'calendar-time';
-      if (slot === summary) add(item, 'p', summary.day_count + t('/20 จองแล้ว')).className = 'calendar-quota';
+      if (slot === summary && !slot.cancelled) add(item, 'p', summary.day_count + t('/20 จองแล้ว')).className = 'calendar-quota';
       if (slot.lesson_details) add(item, 'p', slot.lesson_details).className = 'calendar-details';
       if (slot.cancelled) {
-        add(item, 'p', 'ยกเลิกรอบเรียนแล้ว');
+        lesson.classList.add('cancelled-date');
+        add(item, 'p', document.documentElement.lang === 'en' ? 'Class cancelled' : 'ยกเลิกรอบเรียนแล้ว');
         continue;
       }
       if (user.role === 'admin') {
@@ -511,7 +536,15 @@ export function createCalendar(db, openExam) {
     refresh() { return goTo(selectedDay); },
     showFor(profile) {
       endReveal();
+      if (cancellationChannel) db.removeChannel(cancellationChannel);
+      cancellationChannel = null;
       user = profile;
+      if (profile?.role === 'student') {
+        cancellationChannel = db.channel('calendar-cancellations-' + profile.id)
+          .on('postgres_changes', {event: 'INSERT', schema: 'public', table: 'calendar_cancelled_rounds'}, () => {
+            if (user === profile) load();
+          }).subscribe(state => { if (state === 'SUBSCRIBED' && user === profile) load(); });
+      }
       editor.hidden = profile?.role !== 'admin';
       editor.open = false;
       selectedDay = today();

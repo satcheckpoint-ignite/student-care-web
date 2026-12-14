@@ -120,7 +120,9 @@ button:disabled { opacity: .6; cursor: wait; }
 .calendar-cell[aria-current="date"] { border-color: #4467d0; }
 .calendar-cell[aria-pressed="true"] { background: #284aab; color: white; }
 .calendar-cell-title { display: block; margin-top: .3rem; font-size: clamp(.67rem, 1.5vw, .86rem); overflow-wrap: anywhere; }
-.calendar-booked .calendar-cell-title::before { content: "✓ "; }
+.cancelled-date { text-decoration: line-through; }
+.calendar-cell:disabled { cursor: not-allowed; opacity: .8; }
+.calendar-cell-title.booked-round::before { content: "✓ "; }
 #calendar-day-details { margin-top: 1rem; padding: .85rem 1rem; background: #f3f4f8; border-radius: 12px; }
 #calendar-day-details h4 { margin: 0 0 .35rem; font-size: 1rem; }
 #calendar-day-details p { margin: .35rem 0; }
