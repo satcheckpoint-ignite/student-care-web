@@ -25,6 +25,19 @@ export function createOperations(db) {
     return add(table, 'tbody');
   }
 
+  function wrongAnswers(section, caption, students, questions) {
+    const summary = table(section, caption, ['ข้อ', 'ตอบผิด / ผู้ส่ง', 'นักเรียนที่ตอบผิด', 'ร้อยละ']);
+    for (let i = 0; i < questions; i++) {
+      const row = add(summary, 'tr');
+      const answers = students.filter(student => typeof student.correct?.[i] === 'boolean');
+      const wrong = answers.filter(student => !student.correct[i]);
+      add(row, 'th', String(i + 1)).scope = 'row';
+      add(row, 'td', wrong.length + '/' + answers.length);
+      add(row, 'td', wrong.map(student => student.name).join(', ') || '—');
+      add(row, 'td', answers.length ? percent.format(wrong.length / answers.length) : '—');
+    }
+  }
+
   function renderRound(round) {
     const section = add(content, 'section');
     section.className = 'operation-round';
@@ -35,7 +48,7 @@ export function createOperations(db) {
     add(section, 'p', 'จอง ' + round.students.length + ' คน · ส่งก่อน 16:30 น. ' + cohort.length + ' คน');
     if (!round.students.length) return;
 
-    const roster = table(section, 'รายชื่อนักเรียนที่จอง', ['นักเรียน', 'รูปแบบ', 'ส่งข้อสอบ', 'คะแนน', 'ข้อที่ผิด', 'รับทราบ']);
+    const roster = table(section, 'รายชื่อนักเรียนที่จอง', ['นักเรียน', 'รูปแบบ', 'ส่งข้อสอบ', 'คะแนน', 'ข้อที่ผิด', 'เช็คชื่อ', 'รับทราบ']);
     for (const student of round.students) {
       const row = add(roster, 'tr');
       const wrong = student.correct?.flatMap((correct, i) => correct ? [] : [i + 1]);
@@ -47,6 +60,22 @@ export function createOperations(db) {
       add(row, 'td', wrong ? (student.correct.length - wrong.length) + '/' + student.correct.length : '—');
       add(row, 'td', wrong ? wrong.length + ' ข้อ · ' + percent.format(wrong.length / student.correct.length)
         + (wrong.length ? ' (ข้อ ' + wrong.join(', ') + ')' : '') : '—');
+      const check = add(add(row, 'td'), 'button', student.checked_in ? 'เช็คชื่อแล้ว' : 'เช็คชื่อ');
+      check.type = 'button';
+      check.setAttribute('aria-pressed', String(!!student.checked_in));
+      check.setAttribute('aria-label', (student.checked_in ? 'ยกเลิกการเช็คชื่อ ' : 'เช็คชื่อ ') + student.name);
+      check.disabled = typeof student.checked_in !== 'boolean';
+      if (check.disabled) check.title = 'รอเปิดใช้ระบบเช็คชื่อ';
+      check.addEventListener('click', async () => {
+        check.disabled = true;
+        const { data, error } = await db.rpc('admin_set_check_in', {
+          p_slot: round.id, p_student: student.id, p_present: !student.checked_in,
+        });
+        if (!check.isConnected) return;
+        if (!error && data === true) return load();
+        check.disabled = false;
+        status.textContent = 'บันทึกการเช็คชื่อไม่สำเร็จ กรุณาโหลดข้อมูลใหม่';
+      });
       const action = add(row, 'td');
       if (!student.submitted_at) {
         action.textContent = '—';
@@ -60,7 +89,7 @@ export function createOperations(db) {
           action.textContent = 'กรุณาผูกชุดฝึกก่อน';
           continue;
         }
-        if (wrong?.length) add(action, 'p', 'แบบฝึกข้อ ' + wrong.join(', ') + ' จากชุดเดิม');
+        if (wrong?.length) add(action, 'p', 'แบบฝึกข้อ ' + wrong.join(', ') + ' จาก ' + round.practice_title);
         const button = add(action, 'button', 'รับทราบ');
         button.type = 'button';
         button.setAttribute('aria-label', 'รับทราบผลสอบของ ' + student.name);
@@ -79,14 +108,16 @@ export function createOperations(db) {
         });
       }
     }
-if (!round.questions || !cohort.length) return;
-    const summary = table(section, 'ข้อที่นักเรียนตอบผิดจากคำตอบที่ส่งก่อน 16:30 น.', ['ข้อ', 'ตอบผิด / ผู้ส่ง', 'ร้อยละ']);
-    for (let i = 0; i < round.questions; i++) {
-      const row = add(summary, 'tr');
-      const wrong = cohort.filter(student => student.correct[i] === false).length;
-      add(row, 'th', String(i + 1)).scope = 'row';
-      add(row, 'td', wrong + '/' + cohort.length);
-      add(row, 'td', percent.format(wrong / cohort.length));
+    const present = round.students.filter(student => student.checked_in);
+    add(section, 'h4', 'นักเรียนที่เช็คชื่อแล้ว · ' + present.length + ' คน');
+    if (present.length) {
+      add(section, 'p', present.map(student => student.name + (student.submitted_at ? '' : ' (ยังไม่ส่งข้อสอบ)')).join(', '));
+      if (round.questions && present.some(student => student.correct?.length)) {
+        wrongAnswers(section, 'ข้อที่ผู้มาเรียนตอบผิด', present, round.questions);
+      }
+    }
+    if (round.questions && cohort.length) {
+      wrongAnswers(section, 'ข้อที่นักเรียนตอบผิดจากคำตอบที่ส่งก่อน 16:30 น.', cohort, round.questions);
     }
   }
 

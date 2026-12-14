@@ -2,7 +2,7 @@ import { createAvatarPicker } from './profile-avatar.js';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=3';
 import { projectUrl, publishableKey } from './config.js';
 import { createCalendar } from './calendar.js?v=23';
-import { createOperations } from './operations.js?v=2';
+import { createOperations } from './operations.js?v=3';
 import { createExams } from './exams.js?v=49';
 
 const byId = (id) => document.getElementById(id);
