@@ -1,6 +1,6 @@
 const REMINDER_SENDER = 'satmathcheckpoint@gmail.com';
 const REMINDER_TIMEZONE = 'Asia/Bangkok';
-const REMINDER_LINK = 'https://satmathcheckpoint-ignite.github.io/student-care-web/#appointments';
+const REMINDER_LINK = 'https://satcheckpoint-ignite.github.io/student-care-web/#appointments';
 
 function assertReminderSender() {
   if (Session.getEffectiveUser().getEmail().toLowerCase() !== REMINDER_SENDER) {
