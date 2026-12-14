@@ -218,9 +218,14 @@ export function createCalendar(db, openExam) {
       .select('id,starts_at,ends_at,lesson_title')
       .gte('starts_at', new Date(month - BANGKOK_OFFSET).toISOString())
       .lt('starts_at', new Date(monthEnd - BANGKOK_OFFSET).toISOString()) : null;
-    const [results, owners, cancellation, published] = await Promise.all([
-      Promise.all(requests), ownersRequest, cancellationRequest, studentCancelled
+    const eligibleForDelete = user.role === 'admin' ? db.rpc('admin_deletable_rounds', {
+      p_start: new Date(month - BANGKOK_OFFSET).toISOString(),
+      p_end: new Date(monthEnd - BANGKOK_OFFSET).toISOString(),
+    }) : null;
+    const [results, owners, cancellation, published, deletable] = await Promise.all([
+      Promise.all(requests), ownersRequest, cancellationRequest, studentCancelled, eligibleForDelete
     ]);
+    const unusedIds = new Set((deletable?.data || []).map(row => row.id));
     const cancellationBySlot = new Map((cancellation?.data || []).map(s => [s.id, s.cancelled_at]));
     if (version !== request) return;
     if (results.some(result => result.error)) {
@@ -238,7 +243,7 @@ export function createCalendar(db, openExam) {
     for (const slot of Array.from(rounds.values()).sort((a,b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))) {
       const key = Date.parse(localInput(slot.starts_at).slice(0, 10));
       if (!slotsByDay.has(key)) slotsByDay.set(key, []);
-      slotsByDay.get(key).push({ ...slot, cancellationAvailable: cancellationBySlot.has(slot.id), cancelled: !!cancellationBySlot.get(slot.id), owners: ownerNames.get(slot.id) || [], ownersLoaded: !owners?.error });
+      slotsByDay.get(key).push({ ...slot, deletable: unusedIds.has(slot.id), cancellationAvailable: cancellationBySlot.has(slot.id), cancelled: !!cancellationBySlot.get(slot.id), owners: ownerNames.get(slot.id) || [], ownersLoaded: !owners?.error });
     }
     renderMonth(monthEnd);
     renderDay();
@@ -366,6 +371,28 @@ export function createCalendar(db, openExam) {
         control.className = 'secondary calendar-edit';
         control.setAttribute('aria-label', 'แก้ไข ' + slot.lesson_title + ' ' + heading.textContent);
         control.addEventListener('click', () => edit(slot));
+        if (slot.deletable) {
+          const remove = add(item, 'button', 'ลบรอบเรียน');
+          remove.type = 'button';
+          remove.className = 'secondary';
+          remove.addEventListener('click', async () => {
+            if (remove.disabled || !window.confirm('ลบรอบ ' + slot.lesson_title + ' ' + heading.textContent +
+              ' เวลา ' + starts.slice(11,16) + ' ออกจากปฏิทินหรือไม่?')) return;
+            const owner = user;
+            remove.disabled = true;
+            const {data,error} = await db.rpc('admin_delete_unused_round', {p_slot: slot.id});
+            if (user !== owner) return;
+            if (editing === slot.id && data === 'deleted') resetEditor();
+            await load();
+            if (user !== owner) return;
+            const messages = {
+              deleted: 'ลบรอบเรียนแล้ว',
+              missing: 'รอบเรียนนี้ถูกลบไปแล้ว',
+              protected: 'รอบนี้มีประวัติการจอง การสอบ หรือการยกเลิก จึงลบไม่ได้',
+            };
+            status.textContent = error ? 'ตรวจผลการลบไม่สำเร็จ กรุณาตรวจปฏิทินอีกครั้ง' : messages[data];
+          });
+        }
         if (slot.cancellationAvailable && Date.parse(slot.ends_at) > Date.now()) {
           const panel = add(item, 'details', '');
           add(panel, 'summary', 'ยกเลิกรอบและแจ้งนักเรียน');
