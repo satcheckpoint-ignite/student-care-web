@@ -25,16 +25,74 @@ export function createOperations(db) {
     return add(table, 'tbody');
   }
 
+  function questionResult(students, i) {
+    const answers = students.filter(student => typeof student.correct?.[i] === 'boolean');
+    const wrong = answers.filter(student => !student.correct[i]);
+    return {
+      number: i + 1, count: wrong.length, total: answers.length,
+      names: wrong.map(student => student.name).join(', '),
+      rate: answers.length ? percent.format(wrong.length / answers.length) : '—',
+    };
+  }
+
+  function attendanceChart(section, students, questions) {
+    const results = Array.from({ length: questions }, (_, i) => questionResult(students, i));
+    const peak = Math.max(1, ...results.map(r => r.count));
+    const step = Math.ceil(peak / 5);
+    const top = Math.ceil(peak / step) * step;
+    const figure = add(section, 'figure');
+    figure.className = 'wrong-chart';
+    add(figure, 'figcaption', 'ข้อที่ผู้มาเรียนตอบผิด');
+    add(figure, 'div', 'จำนวนนักเรียนที่ตอบผิด (คน)').className = 'wrong-unit';
+    const frame = add(figure, 'div');
+    frame.className = 'wrong-frame';
+    const axis = add(frame, 'div');
+    axis.className = 'wrong-axis';
+    axis.setAttribute('aria-hidden', 'true');
+    const viewport = add(frame, 'div');
+    viewport.className = 'wrong-scroll';
+    const plot = add(viewport, 'div');
+    plot.className = 'wrong-plot';
+    plot.style.minWidth = questions * 44 + 'px';
+    for (let n = 0; n <= top; n += step) {
+      const position = n / top * 100 + '%';
+      add(axis, 'span', String(n)).style.bottom = position;
+      add(plot, 'i').style.bottom = position;
+    }
+    add(figure, 'div', 'เลขข้อ').className = 'wrong-x';
+    const detail = add(figure, 'div', 'เลือกแท่งหรือเลขข้อเพื่อดูรายชื่อและร้อยละ');
+    detail.className = 'wrong-detail';
+    detail.setAttribute('role', 'status');
+    let selected;
+    for (const r of results) {
+      const button = add(plot, 'button');
+      button.type = 'button';
+      const label = 'ข้อ ' + r.number + ' · ' + (r.total
+        ? 'ตอบผิด ' + r.count + ' จาก ' + r.total + ' คน (' + r.rate + ')' : 'ยังไม่มีคำตอบ');
+      button.setAttribute('aria-label', label);
+      button.setAttribute('aria-pressed', 'false');
+      const bar = add(button, 'span');
+      bar.style.height = r.count / top * 100 + '%';
+      add(bar, 'b', r.total ? String(r.count) : '—');
+      add(button, 'strong', String(r.number));
+      button.addEventListener('click', () => {
+        selected?.setAttribute('aria-pressed', 'false');
+        selected = button;
+        button.setAttribute('aria-pressed', 'true');
+        detail.textContent = label + (r.names ? ' · ' + r.names : '');
+      });
+    }
+  }
+
   function wrongAnswers(section, caption, students, questions) {
     const summary = table(section, caption, ['ข้อ', 'ตอบผิด / ผู้ส่ง', 'นักเรียนที่ตอบผิด', 'ร้อยละ']);
     for (let i = 0; i < questions; i++) {
       const row = add(summary, 'tr');
-      const answers = students.filter(student => typeof student.correct?.[i] === 'boolean');
-      const wrong = answers.filter(student => !student.correct[i]);
-      add(row, 'th', String(i + 1)).scope = 'row';
-      add(row, 'td', wrong.length + '/' + answers.length);
-      add(row, 'td', wrong.map(student => student.name).join(', ') || '—');
-      add(row, 'td', answers.length ? percent.format(wrong.length / answers.length) : '—');
+      const result = questionResult(students, i);
+      add(row, 'th', String(result.number)).scope = 'row';
+      add(row, 'td', result.count + '/' + result.total);
+      add(row, 'td', result.names || '—');
+      add(row, 'td', result.rate);
     }
   }
 
@@ -129,7 +187,7 @@ export function createOperations(db) {
     if (present.length) {
       add(section, 'p', present.map(student => student.name + (student.submitted_at ? '' : ' (ยังไม่ส่งข้อสอบ)')).join(', '));
       if (round.questions && present.some(student => student.correct?.length)) {
-        wrongAnswers(section, 'ข้อที่ผู้มาเรียนตอบผิด', present, round.questions);
+        attendanceChart(section, present, round.questions);
       }
     }
     if (round.questions && cohort.length) {

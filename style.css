@@ -442,6 +442,26 @@ body:has(#dashboard:not([hidden])) .brand-icon { color: #2c1716; }
 .operation-round { padding: .85rem; border: 1px solid var(--line); border-radius: 12px; }
 .operation-round + .operation-round { margin-top: .8rem; }
 .operation-round h3 { margin: 0; color: var(--navy); }
+.wrong-chart { margin: 1rem 0 1.5rem; padding: 1rem; background: white; border: 1px solid #ecd8c5; border-radius: 14px; }
+.wrong-chart figcaption { font-weight: 700; font-size: 1.1rem; }
+.wrong-unit, .wrong-x, .wrong-axis { color: #6d5953; font-size: .875rem; }
+.wrong-frame { display: grid; grid-template-columns: 2rem minmax(0, 1fr); }
+.wrong-scroll { overflow-x: auto; }
+.wrong-axis, .wrong-plot { position: relative; height: 180px; margin: 2rem 0 2.4rem; }
+.wrong-axis span { position: absolute; right: .6rem; transform: translateY(50%); }
+.wrong-plot { display: flex; border-left: 1px solid #dbc8b7; }
+.wrong-plot i { position: absolute; width: 100%; border-top: 1px dashed #eadfd5; }
+.wrong-plot i:first-child { border-top: 1px solid #c7ae96; }
+.wrong-plot button { flex: 1; position: relative; display: flex; justify-content: center; align-items: end; padding: 0; border: 0; background: transparent; color: var(--navy); border-radius: 6px 6px 0 0; }
+.wrong-plot button:focus-visible { outline-offset: -2px; }
+.wrong-plot button span { position: relative; width: min(58%, 42px); border-radius: 6px 6px 0 0; background: linear-gradient(#a03039, var(--navy)); }
+.wrong-plot button b, .wrong-plot button strong { position: absolute; left: 50%; transform: translateX(-50%); font-size: .9rem; }
+.wrong-plot button b { bottom: calc(100% + .2rem); }
+.wrong-plot button strong { top: calc(100% + .32rem); border-radius: 6px; min-width: 2rem; line-height: 1.65rem; color: #392e2c; }
+.wrong-plot button:is(:hover, [aria-pressed=true]) { background: #ffc6291a; }
+.wrong-plot button[aria-pressed=true] strong { background: var(--lime); }
+.wrong-x { text-align: center; padding-left: 2rem; }
+.wrong-detail { margin-top: .65rem; padding: .65rem .85rem; border-radius: 8px; background: #faf4e9; color: #592529; font-size: .95rem; overflow-wrap: anywhere; }
 .operation-table { overflow-x: auto; margin-top: .85rem; }
 .operation-table table { width: 100%; border-collapse: collapse; }
 .operation-table caption { text-align: start; font-weight: 700; margin-bottom: .4rem; }
