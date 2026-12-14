@@ -1,4 +1,4 @@
-import { t, dateFormatter } from './student-language.js?v=6';
+import { t, dateFormatter } from './student-language.js?v=7';
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const BANGKOK_OFFSET = 7 * HOUR;
@@ -70,6 +70,22 @@ function localInput(instant) {
   return new Date(new Date(instant).getTime() + BANGKOK_OFFSET).toISOString().slice(0, 19);
 }
 
+export function bookingWindow(start, instant = Date.now()) {
+  const local = localInput(instant);
+  if (local.slice(0, 10) !== localInput(start).slice(0, 10)) return 'regular';
+  const minute = local.slice(11, 16);
+  return minute >= '15:31' ? 'cutoff' : minute >= '13:00' ? 'late' : 'regular';
+}
+
+export function showDeadline(start, bookedAt, now = Date.now()) {
+  return bookedAt && bookingWindow(start, bookedAt) === 'late'
+    && localInput(now).slice(0, 10) === localInput(start).slice(0, 10)
+    && localInput(now).slice(11, 16) < '16:00';
+}
+
+export const examDeadline = () => t('กรุณาทำและส่งข้อสอบให้เสร็จก่อน 16:00 น. วันนี้');
+const cutoffMessage = () => t('ปิดรับจองสำหรับวันนี้แล้ว เวลาเปิดรับจองถึง 15:30 น. เพื่อให้ทีมงานเตรียมข้อมูล');
+
 function dateText(isoDate) {
   return isoDate.slice(0, 10).split('-').reverse().join('/');
 }
@@ -128,13 +144,17 @@ export function createCalendar(db, openExam) {
     editor.scrollIntoView({ block: 'nearest' });
   }
 
+  let recentLateSlot;
   async function book(slot, mode, control) {
     const owner = user;
     control.disabled = true;
     const { data, error } = await db.rpc('book_calendar_slot', { p_slot_id: slot.id, p_mode: mode });
     if (owner !== user) return;
+    if (data === 'booked_late') recentLateSlot = slot.id;
     const message = {
-      booked: t('จองที่นั่งสำเร็จ'),
+      booked: t('จองที่นั่งสำเร็จ') + (bookingWindow(slot.starts_at) === 'late' ? ' · ' + examDeadline() : ''),
+      booked_late: t('จองและยืนยันนัดแล้ว') + ' · ' + examDeadline(),
+      cutoff: cutoffMessage(),
       already_booked: t('คุณจองรอบเรียนในวันนี้แล้ว'),
       full: t('ที่นั่งของวันนี้เต็มแล้ว'),
       closed: t('รอบนี้ปิดรับจองแล้ว'),
@@ -303,7 +323,10 @@ export function createCalendar(db, openExam) {
     }
   }
 
+  let bookingTimer;
   function renderDay() {
+    clearTimeout(bookingTimer);
+    const updates = [];
     const date = selectedDay;
     const dateKey = new Date(date).toISOString().slice(0, 10);
     details.replaceChildren();
@@ -425,8 +448,16 @@ export function createCalendar(db, openExam) {
       } else if (slot.booked_by_me) {
         const mode = modeLabels[slot.my_mode];
         add(item, 'p', t('คุณจองรอบนี้แล้ว') + (mode ? ' · ' + mode : '')).className = 'calendar-quota';
+        if (recentLateSlot === slot.id && localInput(Date.now()).slice(11, 16) < '16:00') {
+          add(item, 'strong', examDeadline());
+        }
         if (Date.parse(slot.starts_at) > Date.now()) cancellationControl(item, slot);
+      } else if (!slot.day_booked_by_me && slot.is_open && bookingWindow(slot.starts_at) === 'cutoff') {
+        add(item, 'p', cutoffMessage());
       } else if (slot.can_book && !slot.day_booked_by_me && slot.day_count < 20) {
+        const notice = add(item, 'p', '');
+        notice.className = 'calendar-quota';
+        notice.setAttribute('role', 'status');
         const bookingForm = add(item, 'form', '');
         bookingForm.className = 'booking-mode-form';
         const label = add(bookingForm, 'label', t('รูปแบบการเรียน'));
@@ -436,9 +467,17 @@ export function createCalendar(db, openExam) {
         for (const [value, text] of Object.entries(modeLabels)) mode.add(new Option(text, value));
         const control = add(bookingForm, 'button', t('จองที่นั่ง'));
         control.type = 'submit';
+        function updateWindow() {
+          const phase = bookingWindow(slot.starts_at);
+          notice.hidden = phase === 'regular';
+          notice.textContent = phase === 'cutoff' ? cutoffMessage() : phase === 'late' ? examDeadline() : '';
+          if (phase === 'cutoff') bookingForm.remove();
+          return phase !== 'cutoff';
+        }
+        updates.push(updateWindow);
         bookingForm.addEventListener('submit', (event) => {
           event.preventDefault();
-          book(slot, mode.value, control);
+          if (updateWindow()) book(slot, mode.value, control);
         });
       } else if (slot.day_booked_by_me) {
         add(item, 'p', t('คุณจองอีกช่วงของวันนี้แล้ว'));
@@ -450,6 +489,12 @@ export function createCalendar(db, openExam) {
         exam.addEventListener('click', () => openExam(slot));
       }
     }
+    function refreshBookingForms() {
+      if (updates.map(update => update()).includes(true)) {
+        bookingTimer = setTimeout(refreshBookingForms, 60000 - Date.now() % 60000);
+      }
+    }
+    refreshBookingForms();
   }
 
   function goTo(date) {
@@ -562,6 +607,8 @@ export function createCalendar(db, openExam) {
   return {
     refresh() { return goTo(selectedDay); },
     showFor(profile) {
+      recentLateSlot = null;
+      clearTimeout(bookingTimer);
       endReveal();
       if (cancellationChannel) db.removeChannel(cancellationChannel);
       cancellationChannel = null;

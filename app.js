@@ -1,9 +1,9 @@
 import { createAvatarPicker } from './profile-avatar.js';
-import { t, dateFormatter, setLanguage } from './student-language.js?v=6';
+import { t, dateFormatter, setLanguage } from './student-language.js?v=7';
 import { projectUrl, publishableKey } from './config.js';
-import { createCalendar } from './calendar.js?v=29';
+import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=30';
 import { createOperations } from './operations.js?v=5';
-import { createExams } from './exams.js?v=53';
+import { createExams } from './exams.js?v=54';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
@@ -147,6 +147,9 @@ async function loadAppointments() {
       addText(item, 'p', date);
       const mode = { onsite: 'Onsite', online: 'Online' }[row.attendance_mode];
       if (mode || row.location) addText(item, 'p', mode || row.location);
+      if (row.can_respond && showDeadline(row.starts_at, row.booked_at, now)) {
+        addText(item, 'strong', examDeadline());
+      }
       if (row.can_respond) addAppointmentResponse(item, row);
       if (row.cancelled) addText(item, 'p', t('ยกเลิกแล้ว'));
       else if (target === upcoming && start.getTime() <= now) addText(item, 'p', t('กำลังเรียน'));
