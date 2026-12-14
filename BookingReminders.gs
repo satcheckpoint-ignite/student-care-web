@@ -25,29 +25,18 @@ function bookingReminderMessage(booking, test) {
   const intro = test ? 'อีเมลทดสอบ ข้อมูลนัดด้านล่างเป็นตัวอย่าง' : 'วันนี้คุณมีนัดเรียน Check Point';
   const instruction = 'กรุณาเลือกหนึ่งรายการ แล้วกดตอบในเว็บด้วยบัญชีที่จองก่อนเริ่มเรียน';
   const escape = value => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const resources = [];
-  const addLink = (label, url) => {
-    if (url && /^https?:\/\/[^\s"<>]+$/i.test(url)) {
-      resources.push({ text: label + ' ' + url, html: '<a href="' + escape(url) + '">' + label + '</a>' });
-    }
-  };
-  if (booking.attendance_mode === 'online') {
-    addLink('เข้าห้องเรียน Online', booking.online_url);
-  } else if (booking.attendance_mode === 'onsite' && booking.onsite_location) {
-    const venue = 'สถานที่เรียน Onsite · ' + booking.onsite_location;
-    resources.push({ text: venue, html: escape(venue) });
-  }
-  addLink('เปิดเอกสารแจก', booking.handout_url);
+  const venue = booking.attendance_mode === 'onsite' && booking.onsite_location
+    ? '\nสถานที่เรียน Onsite · ' + booking.onsite_location : '';
   const button = (url, label, color) => '<a href="' + escape(url) + '" style="display:inline-block;margin:4px 8px 4px 0;padding:12px 18px;border-radius:8px;background:' +
     color + ';color:white;text-decoration:none;font-weight:bold">' + label + '</a>';
   return {
     to: booking.email,
     name: 'SAT Checkpoint',
     subject: (test ? '[ทดสอบ] ' : '') + 'เตือนนัด Check Point วันนี้ · ' + booking.lesson_title,
-    body: intro + '\n\n' + details + resources.map(item => '\n' + item.text).join('') + '\n\n' + instruction +
+    body: intro + '\n\n' + details + venue + '\n\n' + instruction +
       '\nยืนยันนัดวันนี้ ' + confirmUrl + '\nยกเลิกนัดวันนี้ ' + cancelUrl,
     htmlBody: '<div style="font:16px/1.6 sans-serif"><h2>' + intro + '</h2><p>' +
-      escape(details).replace(/\n/g, '<br>') + resources.map(item => '<br>' + item.html).join('') + '</p><p>' + instruction + '</p>' +
+      escape(details + venue).replace(/\n/g, '<br>') + '</p><p>' + instruction + '</p>' +
       button(confirmUrl, 'ยืนยันนัดวันนี้', '#23603e') + button(cancelUrl, 'ยกเลิกนัดวันนี้', '#78191c') + '</div>',
   };
 }

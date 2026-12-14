@@ -765,3 +765,9 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
   .exam-review :is(th, td) { padding: .4rem .18rem; }
   .exam-review td span { padding-inline: .35rem; white-space: nowrap; }
 }
+
+.review-scroll { overflow-x: auto; }
+.review-scroll table { min-width: 38rem; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.review-scroll th:first-child { position: sticky; left: 0; background: #faf1e3; }
+.review-scroll td:nth-last-child(-n+2) { white-space: nowrap; }
+.review-scroll thead th { line-height: 1.4; }

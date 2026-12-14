@@ -626,17 +626,19 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     return question.kind === 'grid' ? String(answer) : labels[Number(answer)] || '—';
   }
 
-  function showExamReview(summary, review) {
-    const panel = document.createElement('section');
-    panel.className = 'exam-timing exam-review';
-    summary.before(panel);
+  function showExamReview(panel, { review, own_ms, average_ms }) {
+    panel.replaceChildren();
+    panel.classList.add('exam-review');
     const score = review.filter(item => item.is_correct).length;
     const title = add(panel, 'h3', t('ตอบถูก') + ' ' + score + ' / ' + review.length + t(' ข้อ'));
     title.setAttribute('role', 'status');
-    const table = add(panel, 'table');
+    if (!average_ms) add(panel, 'p', t('ค่าเฉลี่ยจะแสดงเมื่อรอบนี้ปิดรับคำตอบ'));
+    const scroller = add(panel, 'div');
+    scroller.className = 'review-scroll';
+    const table = add(scroller, 'table');
     table.setAttribute('aria-label', t('ผลตรวจรายข้อ'));
     const header = add(add(table, 'thead'), 'tr');
-    for (const text of ['ข้อ', 'คำตอบของคุณ', 'คำตอบที่ถูก', 'ผลตรวจ']) {
+    for (const text of ['ข้อ', 'คำตอบของคุณ', 'คำตอบที่ถูก', 'ผลตรวจ', 'เวลาที่คุณใช้', 'เฉลี่ยของคนที่ตอบถูก']) {
       add(header, 'th', t(text)).scope = 'col';
     }
     const rows = add(table, 'tbody');
@@ -648,6 +650,8 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       const result = add(row, 'td');
       add(result, 'span', t(item.is_correct ? 'ตอบถูก' : 'ตอบผิด')).className =
         item.is_correct ? 'review-right' : 'review-wrong';
+      add(row, 'td', formatTime(own_ms?.[i]));
+      add(row, 'td', average_ms ? formatTime(average_ms[i]) : '—');
     });
   }
 
@@ -662,7 +666,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       note.textContent = t('โหลดสถิติเวลาไม่สำเร็จ');
       return;
     }
-    if (!admin && data.review?.length) showExamReview(summary, data.review);
+    if (!admin && data.review?.length) return showExamReview(summary, data);
     note.textContent = data.average_ms ? '' : t('ค่าเฉลี่ยจะแสดงเมื่อรอบนี้ปิดรับคำตอบ');
     if (!note.textContent) note.remove();
     const table = add(summary, 'table');

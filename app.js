@@ -3,7 +3,7 @@ import { t, dateFormatter, setLanguage } from './student-language.js?v=10';
 import { projectUrl, publishableKey } from './config.js';
 import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=35';
 import { createOperations } from './operations.js?v=7';
-import { createExams } from './exams.js?v=57';
+import { createExams } from './exams.js?v=58';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
