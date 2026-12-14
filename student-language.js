@@ -1,4 +1,11 @@
 const english = {
+  "ดูเฉลย": "View answers",
+  "เฉลยแบบฝึกหัดเสริม": "Practice answer review",
+  "ตอบถูก": "Correct",
+  "ตอบผิด": "Incorrect",
+  "คำตอบของคุณ": "Your answer",
+  "คำตอบที่ถูก": "Correct answer",
+  "ยังโหลดเฉลยไม่ได้": "Answer review is currently unavailable",
   "คอร์สที่ซื้อ": "Purchased courses",
   "ยังไม่มีรายชื่อคอร์สในชีต": "No courses listed yet",
   "ออกจากระบบ": "Sign out",

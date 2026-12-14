@@ -1,4 +1,4 @@
-import { t, dateFormatter } from './student-language.js?v=3';
+import { t, dateFormatter } from './student-language.js?v=4';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=16';
 
 const byId = id => document.getElementById(id);
@@ -1019,12 +1019,41 @@ desmos.href = 'https://www.desmos.com/calculator';
       add(card, 'p', t('ข้อเดิมที่ฝึกแก้ · ') + task.source_numbers.join(', '));
       if (task.submitted_at) {
         add(card, 'p', t('ส่งแล้ว · ') + task.score + '/' + task.source_numbers.length + t(' คะแนน'));
+        if (Array.isArray(task.questions)) {
+          const review = add(card, 'button', t('ดูเฉลย'));
+          review.type = 'button';
+          review.addEventListener('click', () => showPracticeReview(task));
+        }
       } else {
         const start = add(card, 'button', t('เปิดแบบฝึก'));
         start.type = 'button';
         start.addEventListener('click', () => openPractice(task));
       }
     }
+    return data;
+  }
+
+  function showPracticeReview(task) {
+    byId('exam-dialog-title').textContent = t('เฉลยแบบฝึกหัดเสริม');
+    body.replaceChildren();
+    status.textContent = '';
+    add(body, 'h3', task.practice_title);
+    add(body, 'p', t('ส่งแล้ว · ') + task.score + '/' + task.questions.length + t(' คะแนน'));
+    task.questions.forEach((question, index) => {
+      const section = add(body, 'section');
+      add(section, 'h4', t('อ้างอิงข้อ ') + task.source_numbers[index] + ' · ' + t(question.is_correct ? 'ตอบถูก' : 'ตอบผิด'));
+      renderExamContent(add(section, 'div'), question.prompt, db);
+      for (const [label, value] of [['คำตอบของคุณ', question.answer], ['คำตอบที่ถูก', question.key]]) {
+        const line = add(section, 'div');
+        add(line, 'strong', t(label) + ' · ');
+        if (question.kind === 'grid') add(line, 'span', String(value));
+        else {
+          add(line, 'span', labels[value] + '. ');
+          renderExamContent(add(line, 'div'), question.choices[value], db);
+        }
+      }
+    });
+    if (!dialog.open) dialog.showModal();
   }
 
   function openPractice(task) {
@@ -1091,7 +1120,11 @@ desmos.href = 'https://www.desmos.com/calculator';
       }
       form.remove();
       status.textContent = t('ส่งแบบฝึกแล้ว');
-      void showPractice();
+      const tasks = await showPractice();
+      if (request !== dialogRequest) return;
+      const saved = tasks?.find(item => item.slot_id === task.slot_id && item.submitted_at);
+      if (Array.isArray(saved?.questions)) showPracticeReview(saved);
+      else status.textContent = t('ส่งแบบฝึกแล้ว') + ' · ' + t('ยังโหลดเฉลยไม่ได้');
     });
 
     render();
