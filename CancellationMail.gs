@@ -31,7 +31,7 @@ function retryCancellationMail() {
 
 function installCancellationMail() {
   assertReminderSender();
-  const url = ScriptApp.getService().getUrl();
+  const url = 'https://script.google.com/macros/s/AKfycbzXzK6kUh2P_IVqX4HVjtZEkioD7s6jSOH2ep3PzMaDH9mWPly-XQj4_yb1IXgBR349jA/exec';
   if (!url || !url.endsWith('/exec')) throw new Error('Deploy the web app before installing delivery.');
   bookingReminderRpc('configure_cancellation_delivery', {p_url: url});
   if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'retryCancellationMail')) {
