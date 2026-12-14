@@ -66,11 +66,12 @@
         <p id="avatar-notice" role="status"></p>
         <div class="actions"><button type="button" class="secondary" id="avatar-cancel"></button><button type="button" id="avatar-save"></button></div>
       </dialog>
-      <div id="profile-courses" hidden></div>
+      
       <p id="access-expiry" class="muted access-expiry" hidden></p>
       <nav class="checkpoint-tabs" aria-label="เมนูการเรียน" data-en-label="Student menu">
         <button id="show-bookings" type="button" aria-controls="calendar student-appointments exam-practice" aria-pressed="true"><span id="booking-label">จองนัด</span> <span id="booking-badge" class="practice-badge" hidden></span></button>
         <button id="show-papers" type="button" aria-controls="past-papers" aria-pressed="false" data-student-label>ข้อสอบเก่า</button>
+        <button id="show-courses" type="button" aria-controls="course-panel" aria-pressed="false" hidden data-student-label>คอร์สที่ซื้อ</button>
         <button id="show-exams" type="button" aria-controls="exam-sets" aria-pressed="false" hidden>ชุดข้อสอบ</button>
         <button id="show-operations" type="button" aria-controls="operations" aria-pressed="false" hidden>Operation วันนี้</button>
         <button id="show-reports" type="button" aria-controls="exam-reports" aria-pressed="false" hidden>ผลสอบรวม</button>
@@ -80,6 +81,10 @@
         <button id="show-appointments" type="button" aria-controls="student-appointments" aria-pressed="false" hidden data-student-label>นัดหมาย</button>
         <button id="show-practice" type="button" aria-controls="exam-practice" aria-pressed="false" hidden data-student-label>แบบฝึกแก้ข้อผิด <span id="practice-badge" class="practice-badge" hidden></span></button>
       </nav>
+      <section id="course-panel" class="card" aria-labelledby="course-heading" hidden>
+        <h2 id="course-heading" data-student-label>คอร์สที่ซื้อ</h2>
+        <div id="profile-courses"></div>
+      </section>
       <section id="calendar" class="card">
         <div class="calendar-heading">
           <div>
@@ -201,6 +206,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=65"></script>
+  <script type="module" src="app.js?v=66"></script>
 </body>
 </html>

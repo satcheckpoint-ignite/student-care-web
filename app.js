@@ -74,6 +74,8 @@ async function selectSection(section) {
   const user = currentUser;
   if (!user?.[section]) return;
   activeSection = section;
+  byId('course-panel').hidden = section !== 'courses';
+  byId('show-courses').setAttribute('aria-pressed', String(section === 'courses'));
   byId('exam-practice').hidden = section !== 'practice';
   byId('show-practice').setAttribute('aria-pressed', String(section === 'practice'));
   byId('operations').hidden = section !== 'operations';
@@ -127,6 +129,7 @@ async function selectSection(section) {
 }
 
 byId('show-bookings').addEventListener('click', () => selectSection('booking'));
+byId('show-courses').addEventListener('click', () => selectSection('courses'));
 byId('show-calendar').addEventListener('click', () => selectSection('booking'));
 byId('show-appointments').addEventListener('click', () => selectSection('appointments'));
 byId('show-practice').addEventListener('click', () => selectSection('practice'));
@@ -141,7 +144,7 @@ function showStudentAccess(access) {
   courses.replaceChildren();
   courses.hidden = !Array.isArray(access.course_names);
   if (!courses.hidden) {
-    addText(courses, 'strong', t('คอร์สที่ซื้อ'));
+
     if (access.course_names.length) {
       const list = document.createElement('ul');
       for (const name of access.course_names) addText(list, 'li', name);
@@ -215,7 +218,9 @@ async function showSession(authUser) {
   byId('student-appointments').hidden = true;
   byId('dashboard').hidden = true;
   byId('access-expiry').hidden = true;
-  byId('profile-courses').hidden = true;
+  byId('profile-courses').replaceChildren();
+  byId('course-panel').hidden = true;
+  byId('show-courses').hidden = true;
   byId('claim').hidden = true;
   byId('login').hidden = Boolean(userId);
   byId('logout').hidden = !userId;
@@ -251,7 +256,7 @@ async function showSession(authUser) {
   const nickname = authUser.user_metadata?.display_name;
   const displayName = !admin && typeof nickname === 'string' && nickname.trim()
     ? nickname.trim().slice(0, 100) : data.display_name;
-  currentUser = { ...data, display_name: displayName, ...rights, exams: admin, reports: admin, operations: admin, practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
+  currentUser = { ...data, display_name: displayName, ...rights, courses: !admin, exams: admin, reports: admin, operations: admin, practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
   applyLanguage(!admin);
   exams.setUser(currentUser);
   byId('title').textContent = admin ? 'จัดการ Check Point' : 'Checkpoint';
@@ -264,6 +269,7 @@ async function showSession(authUser) {
   bookingTab.disabled = !rights.booking;
   bookingTab.title = rights.booking ? '' : t('บัญชีนี้มีสิทธิ์เฉพาะข้อสอบเก่า');
   byId('show-calendar').disabled = !rights.booking;
+  byId('show-courses').hidden = admin;
   if (!admin) showStudentAccess(rights);
   byId('show-appointments').hidden = !currentUser.appointments;
   byId('show-exams').hidden = !admin;
