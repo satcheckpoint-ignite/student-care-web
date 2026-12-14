@@ -1,4 +1,6 @@
 const english = {
+  "คอร์สที่ซื้อ": "Purchased courses",
+  "ยังไม่มีรายชื่อคอร์สในชีต": "No courses listed yet",
   "ออกจากระบบ": "Sign out",
   "นัดจอง": "Booking",
   "จองนัด": "Booking",

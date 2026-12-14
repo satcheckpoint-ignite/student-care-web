@@ -1,5 +1,5 @@
 import { createAvatarPicker } from './profile-avatar.js';
-import { t, dateFormatter, setLanguage } from './student-language.js';
+import { t, dateFormatter, setLanguage } from './student-language.js?v=2';
 import { projectUrl, publishableKey } from './config.js';
 import { createCalendar } from './calendar.js?v=22';
 import { createOperations } from './operations.js?v=2';
@@ -137,6 +137,19 @@ byId('show-reports').addEventListener('click', () => selectSection('reports'));
 
 function showStudentAccess(access) {
   const expiry = byId('access-expiry');
+  const courses = byId('profile-courses');
+  courses.replaceChildren();
+  courses.hidden = !Array.isArray(access.course_names);
+  if (!courses.hidden) {
+    addText(courses, 'strong', t('คอร์สที่ซื้อ'));
+    if (access.course_names.length) {
+      const list = document.createElement('ul');
+      for (const name of access.course_names) addText(list, 'li', name);
+      courses.append(list);
+    } else {
+      addText(courses, 'p', t('ยังไม่มีรายชื่อคอร์สในชีต'));
+    }
+  }
   expiry.replaceChildren();
   const permissions = [
     [t('จองนัดและแบบฝึกแก้ข้อผิด'), access.booking, access.booking_end],
@@ -202,6 +215,7 @@ async function showSession(authUser) {
   byId('student-appointments').hidden = true;
   byId('dashboard').hidden = true;
   byId('access-expiry').hidden = true;
+  byId('profile-courses').hidden = true;
   byId('claim').hidden = true;
   byId('login').hidden = Boolean(userId);
   byId('logout').hidden = !userId;
@@ -414,7 +428,8 @@ async function start() {
       if (access.error || !access.data?.papers || access.data.booking !== profile.booking) {
         await showSession(signedInUser);
       } else {
-        showStudentAccess(access.data);
+        Object.assign(profile, access.data);
+        showStudentAccess(profile);
       }
     }, 60000);
   } catch {
