@@ -109,10 +109,34 @@ button:disabled { opacity: .6; cursor: wait; }
 .checkpoint-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin: .9rem 0 1rem; }
 .checkpoint-tabs button { background: white; color: var(--navy); border-color: var(--line); }
 .checkpoint-tabs button[aria-pressed="true"] { background: var(--navy); color: white; }
-#paper-links { display: grid; gap: 1.25rem; }
+#paper-links { display: grid; gap: 1rem; }
+#paper-links > *, #paper-links .paper-set label { min-width: 0; }
 #paper-links h3 { margin: 0 0 .5rem; }
 #paper-links a { display: block; padding: .7rem .8rem; margin-bottom: .35rem; border: 1px solid var(--line); border-radius: 8px; color: #284aab; overflow-wrap: anywhere; }
 .paper-note { white-space: pre-line; color: var(--muted); margin: .3rem 0 .85rem; }
+#paper-links small { color: var(--muted); }
+#paper-links details { border: 1px solid var(--line); border-radius: 12px; padding: .7rem 1rem; }
+#paper-links summary { color: var(--navy); cursor: pointer; font-weight: 600; }
+.paper-set { display: flex; gap: .6rem; align-items: center; padding: .6rem .8rem; border: 1px solid #eaddce; border-radius: 14px; margin-bottom: .45rem; }
+#paper-links details.paper-year { padding: 0; border-color: #e6d6c3; overflow: hidden; }
+#paper-links .paper-year > summary { display: flex; align-items: center; justify-content: space-between; padding: .75rem 1rem; background: #fbf2e5; font-size: 1.12rem; font-weight: 700; list-style: none; }
+.paper-year > summary::-webkit-details-marker { display: none; }
+.paper-year > summary::after { content: ''; width: .48rem; height: .48rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); margin-right: .25rem; }
+.paper-year[open] > summary::after { transform: rotate(225deg); }
+.paper-year > summary:focus-visible { outline: 3px solid var(--navy); outline-offset: -3px; }
+.paper-year .paper-set { margin: 0; border: 0; border-top: 1px solid #eee1d2; border-radius: 0; }
+.paper-year .paper-note { padding-inline: 1rem; }
+.paper-set label { flex: 1; display: flex; align-items: center; gap: .75rem; overflow-wrap: anywhere; min-height: 44px; cursor: pointer; }
+.paper-set input { flex: none; width: 1.3rem; height: 1.3rem; min-height: 0; margin: 0; accent-color: #1b725b; cursor: pointer; }
+.paper-set:has(:checked) { background: #f2faf5; border-color: #badccc; color: #20634e; }
+#paper-links .paper-set a { flex: none; margin: 0; background: #fff3e6; color: var(--navy); border: none; text-decoration: none; font-weight: 700; }
+#paper-links .paper-set a:hover { background: var(--navy); color: white; }
+@media (max-width: 480px) {
+  #past-papers.card { padding: .8rem; }
+  .paper-set { padding: .5rem; }
+  .paper-set label { gap: .5rem; }
+  #paper-links .paper-set a { font-size: .875rem; padding: .7rem .5rem; }
+}
 .calendar-heading { display: flex; align-items: start; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
 .calendar-heading p { margin: .2rem 0; }
 #calendar-month { font-size: 1.15rem; margin: 1rem 0 .65rem; }

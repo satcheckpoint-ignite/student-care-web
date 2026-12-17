@@ -216,22 +216,109 @@ async function selectSection(section) {
   if (currentUser !== user || activeSection !== 'papers') return;
   state.textContent = error ? t('โหลดข้อสอบเก่าไม่สำเร็จ กรุณาลองใหม่') : data.length ? '' : t('ยังไม่มีข้อสอบเผยแพร่');
   if (error) return;
-  let group = '';
-  let sectionList = target;
-  for (const row of data) {
-    if (row.heading && row.heading !== group) {
-      group = row.heading;
-      sectionList = addText(target, 'section', '');
-      addText(sectionList, 'h3', group);
-    }
-    if (row.url && /^https?:\/\//i.test(row.url)) {
-      const anchor = addText(sectionList, 'a', row.title);
-      anchor.href = row.url;
-      anchor.target = '_blank';
-      anchor.rel = 'noopener noreferrer';
-    }
-    if (row.note) addText(sectionList, 'p', row.note).className = 'paper-note';
+  return renderPaperPlan(target, data, user);
+}
+
+async function renderPaperPlan(target, data, user) {
+  const student = user.role === 'student';
+  const en = document.documentElement.lang === 'en';
+  const text = (th, english) => en ? english : th;
+  const valid = row => /^https?:\/\//i.test(row.url || '');
+  const papers = data.filter(valid);
+  const plan = student && papers.length > 0;
+  const keys = new Map();
+  if (plan && window.crypto?.subtle) {
+    await Promise.all(papers.map(async row => {
+      const bytes = new TextEncoder().encode(user.id + ':' + row.url);
+      const digest = await crypto.subtle.digest('SHA-256', bytes);
+      keys.set(row.url, 'checkpoint:paper:' + btoa(String.fromCharCode(...new Uint8Array(digest))));
+    }));
+    if (currentUser !== user || activeSection !== 'papers') return;
   }
+  const entries = new Map();
+  let hint;
+  function link(parent, title) {
+    const a = addText(parent, 'a', title);
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    return a;
+  }
+  function storageWarning() {
+    hint.textContent = text('เบราว์เซอร์บันทึกไม่ได้ สถานะจะหายเมื่อออกจากหน้านี้', 'Storage unavailable. Checks last only while this view is open.');
+  }
+  if (plan) {
+    hint = addText(target, 'small', text('ติ๊กชุดที่ทำเสร็จแล้ว ระบบจะจำไว้ในเบราว์เซอร์นี้', 'Check off completed sets. Progress is saved in this browser.'));
+  }
+  const years = new Map();
+  let sectionList = target;
+  let guidance;
+  let group = '';
+  for (const row of data) {
+    const heading = String(row.heading || '').trim();
+    if (heading && heading !== group) {
+      group = heading;
+      if (plan && /^\d{4}$/.test(group)) {
+        if (!years.has(group)) {
+          const year = addText(target, 'details', '');
+          year.className = 'paper-year';
+          addText(year, 'summary', group);
+          years.set(group, year);
+        }
+        sectionList = years.get(group);
+      } else {
+        sectionList = addText(target, 'section', '');
+        addText(sectionList, 'h3', group);
+      }
+    }
+    if (valid(row)) {
+      if (!plan) {
+        link(sectionList, row.title).href = row.url;
+      } else {
+        const title = (row.title || row.heading || text('ข้อสอบ', 'Paper')).replace(/^\s*▶\uFE0F?\s*/, '');
+        const line = addText(sectionList, 'div', '');
+        line.className = 'paper-set';
+        const label = addText(line, 'label', '');
+        const check = addText(label, 'input', '');
+        check.type = 'checkbox';
+        check.setAttribute('aria-label', text('ทำแล้ว ', 'Completed ') + title);
+        addText(label, 'span', title);
+        const open = link(line, text('เปิด', 'Open'));
+        open.href = row.url;
+        open.setAttribute('aria-label', text('เปิด ', 'Open ') + title);
+        const url = open.href;
+        const key = keys.get(row.url);
+        if (!entries.has(url)) {
+          entries.set(url, { done: false, checks: [] });
+          try {
+            if (key) entries.get(url).done = localStorage.getItem(key) === '1';
+            else storageWarning();
+          }
+          catch { storageWarning(); }
+        }
+        const entry = entries.get(url);
+        entry.checks.push(check);
+        check.checked = entry.done;
+        check.addEventListener('change', () => {
+          entry.done = check.checked;
+          for (const box of entry.checks) box.checked = entry.done;
+          try {
+            if (!key) storageWarning();
+            else if (entry.done) localStorage.setItem(key, '1');
+            else localStorage.removeItem(key);
+          } catch { storageWarning(); }
+        });
+      }
+    }
+    if (row.note) {
+      const intro = plan && !valid(row) && !entries.size;
+      if (intro && !guidance) {
+        guidance = addText(target, 'details', '');
+        addText(guidance, 'summary', text('แนะนำวิธีฝึกก่อนเริ่มทำ', 'Practice tips'));
+      }
+      addText(intro ? guidance : sectionList, 'p', row.note).className = 'paper-note';
+    }
+  }
+  if (years.size) years.get([...years.keys()].sort().pop()).open = true;
 }
 
 byId('show-bookings').addEventListener('click', () => selectSection('booking'));
