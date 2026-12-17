@@ -1,5 +1,5 @@
 import { createExamClock } from './exam-clock.js?v=1';
-import { createSeven, sevenTags } from './seven.js?v=2';
+import { createSeven, sevenTags } from './seven.js?v=3';
 import { t, dateFormatter } from './student-language.js?v=10';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=16';
 
@@ -146,26 +146,24 @@ export function createExams(db) {
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
   });
-  const sevenDate = author.elements.seven_date;
+  const draftLabel = i => 'Question ' + (i+1) + ' / 22';
   const sevenLabel = i => 'Module ' + (i < 22 ? 1 : 2) + ' · Question ' + (i % 22 + 1) + ' / 22';
   function sevenFields(loaded = false) {
     const isSeven = collection === 'seven';
     byId('seven-settings').hidden = !isSeven || loaded;
     author.elements.exam_minutes.parentElement.hidden = isSeven;
-    sevenDate.required = isSeven && !loaded;
-    sevenDate.value = '';
   }
 
   function updateQuestions() {
     authorIndex = Math.min(authorIndex, Math.max(0, draft.length - 1));
     draft.forEach((q, i) => {
-      q.legend.textContent = collection === 'seven' ? sevenLabel(i) : t('ข้อ ') + (i + 1);
+      q.legend.textContent = collection === 'seven' ? draftLabel(i) : t('ข้อ ') + (i + 1);
       q.remove.disabled = draft.length === 1;
       q.row.hidden = i !== authorIndex;
     });
     previousQuestion.disabled = authorIndex === 0;
-    nextQuestion.disabled = authorIndex >= draft.length - 1 && (Boolean(selectedExam) || draft.length >= (collection === 'seven' ? 44 : 50));
-    questionCount.textContent = collection === 'seven' ? sevenLabel(authorIndex) : t('ข้อ ') + (authorIndex + 1) + t(' จาก ') + draft.length;
+    nextQuestion.disabled = authorIndex >= draft.length - 1 && (Boolean(selectedExam) || draft.length >= (collection === 'seven' ? 22 : 50));
+    questionCount.textContent = collection === 'seven' ? draftLabel(authorIndex) : t('ข้อ ') + (authorIndex + 1) + t(' จาก ') + draft.length;
     draft[authorIndex]?.updatePreview();
   }
 
@@ -462,11 +460,20 @@ export function createExams(db) {
       catch (e) { message.textContent = e.message; return; }
       if (owner !== user || version !== listVersion) return;
       message.textContent = sets.length ? '' : 'ยังไม่มีชุดข้อสอบ';
+      const children = new Set(schedules.map(test=>test.second));
+      const available = sets.filter(e=>e.question_count==22 && !children.has(e.id) && !schedules.some(t=>t.id===e.id));
       for (const exam of sets) {
+        if (children.has(exam.id)) continue;
         const container = add(list, 'li');
         const schedule = schedules.find(test => test.id === exam.id);
         renderRow(container, exam, false, schedule);
-        seven.controls(container, exam, schedule, showSets);
+        const second = sets.find(e=>e.id===schedule?.second);
+        if (second) {
+          const branch = add(container,'ul');
+          branch.className = 'exam-practice-branch';
+          renderRow(add(branch,'li'),second,true,schedule);
+        }
+        seven.controls(container,exam,schedule,showSets,available,second);
       }
       return;
     }
@@ -540,7 +547,7 @@ export function createExams(db) {
   function hasUnsavedChanges() {
     const minutes = author.elements.exam_minutes.value;
     if (selectedExam) return annotationsChanged() || minutes !== String(selectedExam.duration_minutes ?? '');
-    return Boolean(sevenDate.value || minutes || author.elements.title.value.trim() || draft.some(q =>
+    return Boolean(minutes || author.elements.title.value.trim() || draft.some(q =>
       q.prompt.value.trim() || q.tags.read().length || q.solution.value.trim() || q.grid.value.trim() || q.kind.value === 'grid' || q.choices.some(c => c.value.trim()) || q.correct.value !== ''));
   }
 
@@ -606,7 +613,7 @@ export function createExams(db) {
   previousQuestion.addEventListener('click', () => showAuthorQuestion(authorIndex - 1));
   nextQuestion.addEventListener('click', () => {
     if (authorIndex === draft.length - 1) {
-      if (selectedExam || draft.length >= (collection === 'seven' ? 44 : 50)) return;
+      if (selectedExam || draft.length >= (collection === 'seven' ? 22 : 50)) return;
       addQuestion();
     }
     showAuthorQuestion(authorIndex + 1);
@@ -619,7 +626,7 @@ export function createExams(db) {
     const button = saveButton;
     const minutes = author.elements.exam_minutes;
     if (!minutes.reportValidity()) return;
-    const value = collection === 'seven' ? 70 : minutes.value === '' ? null : minutes.valueAsNumber;
+    const value = collection === 'seven' ? 35 : minutes.value === '' ? null : minutes.valueAsNumber;
     if (collection === 'seven') {
       const bad = draft.findIndex(entry => {
         const tags = entry.tags.read();
@@ -627,13 +634,12 @@ export function createExams(db) {
       });
       if (bad >= 0) {
         showAuthorQuestion(bad);
-        message.textContent = 'กรุณาเลือก Domain และ Skill · ' + sevenLabel(bad);
+        message.textContent = 'กรุณาเลือก Domain และ Skill · ' + draftLabel(bad);
         draft[bad].row.querySelector('.question-tags select').focus();
         return;
       }
-      if (!selectedExam && !sevenDate.reportValidity()) return;
-      if (!selectedExam && draft.length !== 44) {
-        message.textContent = 'กรุณาสร้างให้ครบ 44 ข้อ ขณะนี้มี ' + draft.length + ' ข้อ';
+      if (!selectedExam && draft.length !== 22) {
+        message.textContent = 'กรุณาสร้างให้ครบ 22 ข้อ ขณะนี้มี ' + draft.length + ' ข้อ';
         message.scrollIntoView({block:'center'});
         return;
       }
@@ -693,11 +699,11 @@ export function createExams(db) {
     try {
       if (collection === 'seven') {
         try {
-          await seven.rpc('create', {title, questions: values, date: sevenDate.value});
+          await seven.rpc('create', {title, questions: values});
           if (owner !== user) return;
           resetDraft();
           await showSets();
-          message.textContent = 'สร้างชุดข้อสอบแล้ว นักเรียนจะเห็นกำหนดเปิดสอบในแท็บ 7Days11Tests';
+          message.textContent = 'บันทึกแล้ว · ผูกชุด Module 2 และตั้งรหัสผ่านทั้งสองชุดเพื่อเผยแพร่';
         } catch (e) { message.textContent = e.message; }
         message.scrollIntoView({block:'center'});
         return;
@@ -1115,7 +1121,7 @@ export function createExams(db) {
         }
         review.replaceChildren();
         add(review, 'h3', 'Submit answers?');
-        add(review, 'p', full && data.part === 1 ? 'Module 2 starts immediately. You cannot return to Module 1.' : 'You cannot change your answers after submission.');
+        add(review, 'p', full && data.part === 1 ? 'Module 1 will be saved. Enter the second password to start Module 2. You cannot return to Module 1.' : 'You cannot change your answers after submission.');
         const buttons = add(review, 'div');
         buttons.className = 'actions';
         action(buttons, 'Back', openReview);
@@ -1242,7 +1248,7 @@ export function createExams(db) {
       try {
         const result = await seven.rpc('save', snapshot());
         if (pending || request !== dialogRequest || !form.isConnected) return;
-        if (result.done || result.part) await transition(result);
+        if (result.done || result.waiting || result.part) await transition(result);
         else if (status.textContent.startsWith('Offline')) status.textContent = '';
       } catch {
         if (request === dialogRequest) status.textContent = 'Offline · Retrying save…';
@@ -1255,7 +1261,7 @@ export function createExams(db) {
       stopAttempt();
       try { localStorage.removeItem(storageKey); } catch {}
       form.remove();
-      if (result.done) dialog.close();
+      if (result.done || result.waiting) dialog.close();
       await seven.advance(full,result);
     }
     let checkingRemoval = false;

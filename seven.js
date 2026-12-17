@@ -27,12 +27,15 @@ export function createSeven(db, openExam){
     const owner=session;
     const {data,error}=await db.rpc('seven_exam',{op,args});
     if(!owner||owner!==session) throw Error('Session changed');
+    if(data?.error==='wrong_code')throw Error('รหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบรหัสของ Module นี้');
+    if(data?.error==='retry_later')throw Error('กรอกรหัสผิดหลายครั้ง กรุณาลองใหม่ในอีก 5 นาที');
     if(error?.code==='PGRST202')throw Error(session.role==='admin'
       ? 'รอติดตั้ง SQL สำหรับ 7Days11Tests ใน Supabase ก่อนเปิดสอบ'
       : 'ระบบกำลังเตรียมชุดข้อสอบ กรุณากด Refresh อีกครั้งภายหลัง');
     if(error)throw Error(({
       not_open:'ยังไม่ถึงเวลาเปิดสอบ', already_started:'มีผู้เริ่มสอบแล้ว จึงเปลี่ยนวันไม่ได้',
-      check_44_skills:'ต้องมี 44 ข้อ พร้อม Domain และ Skill ที่ตรงกันทุกข้อ',
+      invalid_codes:'ใช้รหัสผ่านต่างกัน 2 รหัส อย่างน้อย 6 ตัวอักษร สูงสุด 72 ไบต์',
+      already_paired:'ชุดนี้ผูกกับชุดอื่นแล้ว',check_22_skills:'ต้องมี 22 ข้อ พร้อม Domain และ Skill ที่ตรงกันทุกข้อ',
       locked:'Admin ยังไม่เปิดเฉลย',denied:'ไม่มีสิทธิ์เข้าถึงชุดนี้',not_submitted:'ยังไม่ได้ส่งครบทั้งสอง Module'
     })[error.message]||'โหลดหรือบันทึกข้อมูลไม่สำเร็จ กรุณาลองอีกครั้ง');
     return data;
@@ -70,6 +73,7 @@ export function createSeven(db, openExam){
     reportDialog.showModal();
   }
   async function advance(id,data){
+    if(data.waiting)return show();
     if(data.done){
       await show();
       return report(id);
@@ -92,17 +96,24 @@ export function createSeven(db, openExam){
       for(const test of tests){
         const card=node(target,'article','','seven-card');
         const title=test.title.replace(/^7Days11Tests · /,'');
-        node(card,'h3',title);
+        node(card,'h3','Module 1 · '+title);
+        node(card,'p','Module 2 · '+test.secondTitle.replace(/^7Days11Tests · /,''));
         node(card,'p','เปิด '+date.format(new Date(test.opens))+' น.');
-        const done=test.status==='done';
-        if(done)node(card,'p',test.released?'ส่งแล้ว · เปิดเฉลยแล้ว':'ส่งแล้ว · รอ Admin เปิดเฉลย','muted');
-        const btn=button(card,({locked:'Not yet available',open:'Start Test',resume:'Resume Test',done:'View Report'})[test.status],async()=>{
+        const done=test.status==='done', locked=test.status==='locked', resume=test.status==='resume';
+        if(done)node(card,'p',test.released?'ส่งครบแล้ว · เปิดเฉลยแล้ว':'ส่งครบแล้ว · รอ Admin เปิดเฉลย','muted');
+        else if(test.part===2)node(card,'p','✓ บันทึก Module 1 แล้ว · Report จะเปิดเมื่อส่ง Module 2');
+        const field=(!done&&!locked&&!resume)?password(card,test.part):null;
+        const btn=button(card,done?'View Report':locked?'Not yet available':(resume?'Resume':'Start')+' Module '+test.part,async()=>{
           if(done)return report(test.id);
-          if(test.status==='open'&&!confirm(title+'\nเริ่มจับเวลาทันที แม้ปิดหน้าสอบ เวลายังคงเดินต่อ เมื่อส่งหรือหมดเวลา Module 1 จะเริ่ม Module 2 ทันที ทำได้ครั้งเดียว เริ่มสอบเลยไหม?'))return;
-          const data=await rpc('start',{id:test.id});
+          if(field&&!field.reportValidity())return;
+          if(field&&!confirm('Module '+test.part+' · เมื่อกรอกรหัสถูกต้องจะเริ่มจับเวลา 35 นาทีทันที แม้ปิดหน้าสอบเวลายังคงเดินต่อ เริ่มเลยไหม?'))return;
+          const request={id:test.id,part:test.part,password:field?.value.trim()};
+          if(field)field.value='';
+          const data=await rpc('start',request);
           if(token===version&&!target.hidden)await advance(test.id,data);
         },'primary');
-        btn.disabled=test.status==='locked';
+        btn.disabled=locked;
+        field?.addEventListener('keydown',e=>{if(e.key==='Enter')btn.click()});
       }
       if(tests.some(t=>t.status==='locked')){
         const refreshList=()=>{
@@ -115,20 +126,47 @@ export function createSeven(db, openExam){
       }
     }catch(e){if(version===token)status.textContent=e.message}
   }
-  function controls(parent,exam,schedule,reload){
-    const id=exam.id;
-    const box=node(parent,'div','','seven-manage');
-    const label=node(box,'label','วันเปิดสอบ · 17:00 น. เวลาไทย');
+  function password(parent,part){
+    const label=node(parent,'label','รหัสผ่าน Module '+part);
     const field=node(label,'input','');
+    field.type='password';
+    field.autocomplete='new-password';
+    field.required=true;
+    field.minLength=6;
+    field.maxLength=72;
+    return field;
+  }
+  function controls(parent,exam,schedule,reload,available,current){
+    const id=exam.id;
+    const panel=node(parent,'details','');
+    node(panel,'summary',schedule?'แก้ไขการผูกชุดและตั้งรหัสใหม่ · '+date.format(new Date(schedule.opens)):'ผูกชุด Module 2 และตั้งรหัสผ่าน');
+    const choices=available.filter(e=>e.id!==id);
+    if(current)choices.unshift(current);
+    if(!choices.length){
+      node(panel,'p','สร้างอีกชุดให้ครบ 22 ข้อก่อนผูกชุด');
+      return;
+    }
+    node(panel,'p','ชุดด้านบนเป็น Module 1 · ตั้งรหัสต่างกันอย่างน้อย 6 ตัวอักษรต่อชุด เก็บรหัสไว้แจ้งนักเรียน แก้ไขได้ก่อนมีผู้เริ่มสอบเท่านั้น');
+    const config=node(panel,'div','','seven-manage');
+    const select=node(node(config,'label','Module 2'),'select','');
+    select.required=true;
+    node(select,'option','เลือกชุดที่สอง').value='';
+    for(const choice of choices)node(select,'option',choice.title).value=choice.id;
+    if(current)select.value=current.id;
+    const field=node(node(config,'label','วันเปิดสอบ · 17:00 น. เวลาไทย'),'input','');
     field.type='date';
     field.required=true;
     if(schedule)field.value=new Date(Date.parse(schedule.opens)+7*3600000).toISOString().slice(0,10);
-    button(box,schedule?'เปลี่ยนวันเปิดสอบ':'เผยแพร่ชุดนี้',async()=>{
-      if(!field.reportValidity())return;
-      await rpc('schedule',{id,date:field.value});
+    const one=password(config,1),two=password(config,2);
+    button(config,schedule?'บันทึกและเปลี่ยนรหัสทั้งคู่':'ผูกชุดและเผยแพร่',async()=>{
+      if(![select,field,one,two].every(f=>f.reportValidity()))return;
+      if(one.value.trim()===two.value.trim())throw Error('กรุณาตั้งรหัสให้ต่างกัน');
+      await rpc('schedule',{id,second:select.value,date:field.value,pass1:one.value.trim(),pass2:two.value.trim()});
+      one.value=two.value='';
       await reload();
-    });
+    },'primary');
     if(!schedule)return;
+    const box=node(parent,'div','','seven-manage');
     button(box,schedule.released?'ปิดเฉลย':'เปิดเฉลย',async()=>{
       if(!confirm((schedule.released?'ปิด':'เปิด')+'เฉลยสำหรับผู้ส่งข้อสอบชุดนี้แล้วทุกคน?'))return;
       await rpc('release',{id,released:!schedule.released});
@@ -142,7 +180,7 @@ export function createSeven(db, openExam){
       for(const s of students){
         const row=node(roster,'div','','actions');
         node(row,'strong',s.name);
-        node(row,'span',s.submitted?s.score+'/44 · '+date.format(new Date(s.submitted)):'กำลังสอบ');
+        node(row,'span',s.submitted?s.score+'/44 · '+date.format(new Date(s.submitted)):s.second?'กำลังสอบ Module 2':s.first?'ส่ง Module 1 แล้ว · '+s.score+'/22':'กำลังสอบ Module 1');
         if(s.submitted)button(row,'View Report',()=>report(id,s.student));
       }
     });

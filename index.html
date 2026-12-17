@@ -212,8 +212,7 @@
           <h3 id="exam-author-mode">สร้างชุดข้อสอบ</h3>
           <label>ชื่อชุดข้อสอบ<small id="seven-title-hint" hidden>ระบบจะเติม “7Days11Tests · ” หน้าชื่อชุดให้อัตโนมัติ</small><input name="title" maxlength="120" required></label>
           <div id="seven-settings" hidden>
-            <p>Module 1 และ Module 2 ใช้ชุดเดียวกันทุกคน · Module ละ 22 ข้อ 35 นาที · ต้องเลือก Domain และ Skill ทุกข้อ</p>
-            <label>วันที่เปิดสอบ เวลา 17:00 น. (ไทย)<input type="date" name="seven_date"></label>
+            <p>สร้างทีละ Module · 22 ข้อ 35 นาที · ระบุ Domain และ Skill ทุกข้อ เมื่อครบสองชุด ให้ผูกชุดและตั้งรหัสผ่านก่อนเผยแพร่</p>
           </div>
           <label>เวลาทำข้อสอบ (นาที)<input name="exam_minutes" type="number" min="1" max="1440"></label>
           <div class="actions exam-author-navigation" aria-label="เลือกข้อที่จะแก้ไข">
@@ -238,6 +237,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=99"></script>
+  <script type="module" src="app.js?v=100"></script>
 </body>
 </html>
