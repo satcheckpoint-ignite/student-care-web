@@ -4,19 +4,22 @@ function installExamOpeningMail() {
   if (PropertiesService.getScriptProperties().getProperty('BOOKING_REMINDERS_ENABLED') !== 'true')
     throw new Error('Booking reminders are disabled.');
   if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'sendExamOpeningMail'))
-    ScriptApp.newTrigger('sendExamOpeningMail').timeBased().everyMinutes(5).create();
+    ScriptApp.newTrigger('sendExamOpeningMail').timeBased().everyMinutes(1).create();
+  const handlers = ScriptApp.getProjectTriggers().map(t => t.getHandlerFunction());
+  console.log('Opening triggers: ' + handlers.filter(h => h === 'sendExamOpeningMail').length +
+    ', noon triggers: ' + handlers.filter(h => h === 'sendBookingReminders').length);
 }
 
 function sendExamOpeningMail() {
   const hour = () => Number(Utilities.formatDate(new Date(), REMINDER_TIMEZONE, 'HH'));
-  if (hour() < 7 || PropertiesService.getScriptProperties().getProperty('BOOKING_REMINDERS_ENABLED') !== 'true') return;
+  if (hour() !== 7 || PropertiesService.getScriptProperties().getProperty('BOOKING_REMINDERS_ENABLED') !== 'true') return;
   assertReminderSender();
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(1000)) return;
   try {
     const end = Date.now() + 90000;
     const available = Math.min(20, MailApp.getRemainingDailyQuota());
-    for (let i = 0; i < available && Date.now() < end; i++) {
+    for (let i = 0; i < available && Date.now() < end && hour() === 7; i++) {
       const row = bookingReminderRpc('claim_open_exam_mail');
       if (!row) break;
       MailApp.sendEmail(examOpeningMessage(row));
