@@ -15,14 +15,14 @@ function bookingReminderMessage(booking, test) {
   const startTime = Utilities.formatDate(start, REMINDER_TIMEZONE, 'HH:mm');
   const endTime = Utilities.formatDate(end, REMINDER_TIMEZONE, 'HH:mm');
   const mode = { onsite: 'Onsite (เรียนที่ศูนย์)', online: 'Online (เรียนออนไลน์)' }[booking.attendance_mode]
-    || 'ดูรายละเอียดใน Check Point';
+    || 'ดูรายละเอียดใน Checkpoint';
   const link = action => test ? REMINDER_LINK : REMINDER_LINK.replace('#appointments',
     '?slot=' + encodeURIComponent(booking.slot_id) + '&response=' + action + '#appointments');
   const confirmUrl = link('confirm');
   const cancelUrl = link('cancel');
   const details = 'รอบเรียน ' + booking.lesson_title + '\nวันที่ ' + day + ' เวลา ' +
     startTime + '–' + endTime + ' น. (เวลาไทย)\nรูปแบบ ' + mode;
-  const intro = test ? 'อีเมลทดสอบ ข้อมูลนัดด้านล่างเป็นตัวอย่าง' : 'วันนี้คุณมีนัดเรียน Check Point';
+  const intro = test ? 'อีเมลทดสอบ ข้อมูลนัดด้านล่างเป็นตัวอย่าง' : 'วันนี้คุณมีนัดเรียน Checkpoint';
   const instruction = 'กรุณาเลือกหนึ่งรายการ แล้วกดตอบในเว็บด้วยบัญชีที่จองก่อนเริ่มเรียน';
   const escape = value => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const venue = booking.attendance_mode === 'onsite' && booking.onsite_location
@@ -32,7 +32,7 @@ function bookingReminderMessage(booking, test) {
   return {
     to: booking.email,
     name: 'SAT Checkpoint',
-    subject: (test ? '[ทดสอบ] ' : '') + 'เตือนนัด Check Point วันนี้ · ' + booking.lesson_title,
+    subject: (test ? '[ทดสอบ] ' : '') + 'เตือนนัด Checkpoint วันนี้ · ' + booking.lesson_title,
     body: intro + '\n\n' + details + venue + '\n\n' + instruction +
       '\nยืนยันนัดวันนี้ ' + confirmUrl + '\nยกเลิกนัดวันนี้ ' + cancelUrl,
     htmlBody: '<div style="font:16px/1.6 sans-serif"><h2>' + intro + '</h2><p>' +
