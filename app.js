@@ -338,7 +338,21 @@ byId('show-exams').addEventListener('click', () => selectSection('exams'));
 byId('show-operations').addEventListener('click', () => selectSection('operations'));
 byId('show-reports').addEventListener('click', () => selectSection('reports'));
 
+function updateSevenAccess(access) {
+  const allowed = currentUser?.role === 'student' && access?.seven_days === true;
+  const tab = byId('show-student-seven');
+  tab.disabled = !allowed;
+  tab.title = allowed ? '' : t('ไม่มีสิทธิ์');
+  if (currentUser?.role === 'student') {
+    currentUser.studentSeven = allowed;
+    if (!allowed && activeSection === 'studentSeven' && !tab.hidden) {
+      selectSection(currentUser.booking ? 'booking' : 'papers');
+    }
+  }
+}
+
 function showStudentAccess(access) {
+  updateSevenAccess(access);
   const expiry = byId('access-expiry');
   const courses = byId('profile-courses');
   courses.replaceChildren();
@@ -397,7 +411,7 @@ languagePicker.addEventListener('change', () => {
   applyLanguage(true);
   avatar.refreshLanguage();
   byId('booking-label').textContent = t('นัดจอง');
-  byId('show-bookings').title = currentUser.booking ? '' : t('บัญชีนี้มีสิทธิ์เฉพาะข้อสอบเก่า');
+  byId('show-bookings').title = currentUser.booking ? '' : t('ไม่มีสิทธิ์');
   showStudentAccess(currentUser);
   if (currentUser.booking) calendar.refresh();
   selectSection(activeSection);
@@ -428,6 +442,7 @@ async function showSession(authUser) {
   byId('course-panel').hidden = true;
   byId('show-courses').hidden = true;
   byId('show-student-seven').hidden = true;
+  byId('show-student-seven').disabled = true;
   byId('student-seven').hidden = true;
   byId('claim').hidden = true;
   byId('login').hidden = Boolean(userId);
@@ -472,7 +487,7 @@ async function showSession(authUser) {
   const nickname = authUser.user_metadata?.display_name;
   const displayName = !admin && typeof nickname === 'string' && nickname.trim()
     ? nickname.trim().slice(0, 100) : data.display_name;
-  currentUser = { ...data, display_name: displayName, ...rights, courses: !admin, studentSeven: data.role === 'student', exams: admin, seven: admin, reports: admin, operations: admin, practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
+  currentUser = { ...data, display_name: displayName, ...rights, courses: !admin, studentSeven: data.role === 'student' && rights.seven_days === true, exams: admin, seven: admin, reports: admin, operations: admin, practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
   applyLanguage(!admin);
   if (!admin) watchCancellationNotices(currentUser);
   exams.setUser(currentUser);
@@ -484,10 +499,10 @@ async function showSession(authUser) {
   const bookingTab = byId('show-bookings');
   byId('booking-label').textContent = admin ? t('จองนัด') : t('นัดจอง');
   bookingTab.disabled = !rights.booking;
-  bookingTab.title = rights.booking ? '' : t('บัญชีนี้มีสิทธิ์เฉพาะข้อสอบเก่า');
+  bookingTab.title = rights.booking ? '' : t('ไม่มีสิทธิ์');
   byId('show-calendar').disabled = !rights.booking;
   byId('show-courses').hidden = admin;
-  byId('show-student-seven').hidden = !currentUser.studentSeven;
+  byId('show-student-seven').hidden = data.role !== 'student';
   if (!admin) showStudentAccess(rights);
   byId('show-appointments').hidden = !currentUser.appointments;
   byId('show-exams').hidden = !admin;
@@ -658,7 +673,7 @@ async function start() {
       if (access.error || !access.data?.papers || access.data.booking !== profile.booking) {
         await showSession(signedInUser);
       } else {
-        Object.assign(profile, access.data);
+        Object.assign(profile, access.data, { seven_days: access.data.seven_days === true });
         showStudentAccess(profile);
       }
     }, 60000);
