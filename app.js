@@ -472,7 +472,7 @@ async function showSession(authUser) {
   applyLanguage(!admin);
   if (!admin) watchCancellationNotices(currentUser);
   exams.setUser(currentUser);
-  byId('title').textContent = admin ? 'จัดการ Checkpoint' : 'Checkpoint';
+  byId('title').textContent = 'Checkpoint';
   if (admin) setBrand('Checkpoint');
   byId('identity').classList.toggle('student-name', !admin);
   byId('identity').textContent = displayName;
