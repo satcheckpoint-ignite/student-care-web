@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=95">
+  <link rel="stylesheet" href="style.css?v=96">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
 </head>
@@ -98,6 +98,7 @@
         <button id="show-student-seven" type="button" aria-controls="student-seven" aria-pressed="false" hidden disabled>7Days11Tests</button>
         <button id="show-exams" type="button" aria-controls="exam-sets" aria-pressed="false" hidden>ชุดข้อสอบ Checkpoint</button>
         <button id="show-seven" type="button" aria-controls="exam-sets" aria-pressed="false" hidden>ชุดข้อสอบ 7Days11Tests</button>
+        <button id="show-monitor" type="button" aria-controls="seven-monitor" aria-pressed="false" hidden>ติดตามการสอบ 7Days11Tests</button>
         <button id="show-operations" type="button" aria-controls="operations" aria-pressed="false" hidden>การดำเนินงานวันนี้</button>
         <button id="show-reports" type="button" aria-controls="exam-reports" aria-pressed="false" hidden>ผลคะแนนย้อนหลัง</button>
       </nav>
@@ -186,6 +187,27 @@
         <p role="status"></p>
         <div class="operation-content"></div>
       </section>
+      <section id="seven-monitor" class="card" aria-labelledby="show-monitor" hidden>
+        <div class="watch-head">
+          <h2>ติดตามการสอบ 7Days11Tests</h2>
+          <button type="button" class="secondary" id="watch-reload">โหลดข้อมูลล่าสุด</button>
+        </div>
+        <p class="muted">อัปเดตทุก 15 วินาที · เวลาไทย · <span id="watch-time">กำลังโหลด…</span></p>
+        <p id="watch-error" role="alert" hidden></p>
+        <label>คู่ข้อสอบ<select id="watch-pair" disabled></select></label>
+        <div id="watch-counts" aria-label="กรองตามสถานะ"></div>
+        <div class="watch-head">
+          <h3 id="watch-heading">รายชื่อนักเรียน</h3>
+          <button type="button" id="watch-all" class="secondary" hidden>แสดงทั้งหมด</button>
+        </div>
+        <p id="watch-empty"></p>
+        <div id="watch-scroll" class="exam-timing" hidden>
+          <table aria-labelledby="watch-heading">
+            <thead><tr><th>นักเรียน</th><th>Module 1</th><th>ส่ง M1</th><th>Module 2</th><th>ส่ง M2</th><th>รวม</th><th>Report</th></tr></thead>
+            <tbody id="watch-rows"></tbody>
+          </table>
+        </div>
+      </section>
       <section id="exam-reports" class="card" hidden>
         <h2>ผลคะแนนย้อนหลัง</h2>
         <div class="exam-report-filters">
@@ -237,6 +259,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=100"></script>
+  <script type="module" src="app.js?v=101"></script>
 </body>
 </html>

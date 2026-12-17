@@ -1,5 +1,5 @@
 import { createExamClock } from './exam-clock.js?v=1';
-import { createSeven, sevenTags } from './seven.js?v=3';
+import { createSeven, sevenTags } from './seven.js?v=4';
 import { t, dateFormatter } from './student-language.js?v=10';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=16';
 
@@ -1683,6 +1683,7 @@ export function createExams(db) {
 
   return {
     selectCollection,
+    monitor: seven.monitor,
     showSeven() { seven.setUser(user); return seven.show(); },
     revokeSeven() {
       seven.setUser(null);

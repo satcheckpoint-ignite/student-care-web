@@ -992,3 +992,30 @@ dialog.seven-report iframe{width:100%;height:100%;display:block;border:0}
 body:has(.seven-report[open]){overflow:hidden}
 #seven-settings{padding:1rem;background:#fff6e8;border-radius:12px}
 #seven-settings p{margin:0 0 .5rem}
+
+#seven-monitor { min-width:0; }
+#seven-monitor .watch-head { display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap; }
+#seven-monitor :is(h2,h3) { margin:0; }
+#seven-monitor label { min-width:0;grid-template-columns:minmax(0,1fr); }
+#watch-counts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem;margin:1.35rem 0 1.7rem; }
+#seven-monitor [data-phase="0"] { --ink:#805410;--tint:#fff5d9; }
+#seven-monitor [data-phase="1"] { --ink:#265982;--tint:#edf5ff; }
+#seven-monitor [data-phase="2"] { --ink:#a5441b;--tint:#fff0e5; }
+#seven-monitor [data-phase="3"] { --ink:#19634c;--tint:#e7f6ee; }
+#watch-counts button { text-align:left;color:var(--ink);background:var(--tint);padding:1rem;border:2px solid transparent; }
+#watch-counts button[aria-pressed="true"] { border-color:currentColor; }
+#watch-counts strong { display:block;font-size:1.65rem;line-height:1.35;margin-top:.4rem; }
+#watch-scroll { margin-top:1rem; }
+#watch-scroll table { white-space:nowrap;font-variant-numeric:tabular-nums; }
+#watch-scroll th { background:#f7ecdf; }
+#watch-scroll td[data-phase] { color:var(--ink);font-weight:700; }
+#watch-scroll td:first-child { white-space:normal;overflow-wrap:anywhere;min-width:7rem;max-width:15rem;font-weight:600; }
+#watch-scroll small { display:block;color:var(--muted); }
+#watch-error { color:#8b2025; }
+#watch-empty { color:var(--muted);text-align:center;margin:1rem 0 0;padding:1.6rem .5rem;border:1px dashed #dac9b8;border-radius:12px; }
+@media(max-width:760px) {
+  #watch-counts { grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem; }
+  #watch-counts button { padding:.65rem;font-size:.9rem; }
+  #watch-scroll :is(th,td):first-child { position:sticky;left:0;min-width:5rem;max-width:7rem;box-shadow:1px 0 #eddfd0; }
+  #watch-scroll td:first-child { background:white; }
+}

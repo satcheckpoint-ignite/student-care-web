@@ -1,3 +1,4 @@
+import { createMonitor } from './seven-monitor.js?v=1';
 import {domains, skills, domain} from './seven-skills.js?v=1';
 export const sevenTags = new Map(domains.map((name,d)=>[name,skills.filter((_,i)=>domain(i)===d)]));
 const date = new Intl.DateTimeFormat('th-TH-u-ca-gregory',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'});
@@ -63,8 +64,9 @@ export function createSeven(db, openExam){
       } catch(err){alert(err.message)}
     }
   });
-  async function report(id,student){
+  async function report(id,student,stillOpen=()=>true){
     const args={id,student}, data=await rpc('report',args);
+    if(!stillOpen())return;
     active={args,data};
     frame=document.createElement('iframe');
     frame.title='Full-test score report';
@@ -185,7 +187,9 @@ export function createSeven(db, openExam){
       }
     });
   }
-  return {rpc,controls,advance,show,setUser(profile){
+  const monitor=createMonitor(rpc,report);
+  return {rpc,controls,advance,show,monitor,setUser(profile){
+    monitor(false);
     session=profile;
     version++;
     clearTimeout(refresh);

@@ -4,7 +4,7 @@ import { t, dateFormatter, setLanguage } from './student-language.js?v=10';
 import { projectUrl, publishableKey } from './config.js';
 import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=35';
 import { createOperations } from './operations.js?v=7';
-import { createExams } from './exams.js?v=66';
+import { createExams } from './exams.js?v=67';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
@@ -182,6 +182,9 @@ async function selectSection(section) {
   const examSection = section === 'exams' || section === 'seven';
   if (examSection && !exams.selectCollection(section)) return;
   activeSection = section;
+  byId('seven-monitor').hidden = section !== 'monitor';
+  byId('show-monitor').setAttribute('aria-pressed', String(section === 'monitor'));
+  exams.monitor(section === 'monitor');
   byId('student-seven').hidden = section !== 'studentSeven';
   byId('show-student-seven').setAttribute('aria-pressed', String(section === 'studentSeven'));
   byId('course-panel').hidden = section !== 'courses';
@@ -334,6 +337,7 @@ byId('show-appointments').addEventListener('click', () => selectSection('appoint
 byId('show-practice').addEventListener('click', () => selectSection('practice'));
 byId('show-papers').addEventListener('click', () => selectSection('papers'));
 byId('show-student-seven').addEventListener('click', () => selectSection('studentSeven'));
+byId('show-monitor').addEventListener('click', () => selectSection('monitor'));
 byId('show-seven').addEventListener('click', () => selectSection('seven'));
 byId('show-exams').addEventListener('click', () => selectSection('exams'));
 byId('show-operations').addEventListener('click', () => selectSection('operations'));
@@ -489,7 +493,7 @@ async function showSession(authUser) {
   const nickname = authUser.user_metadata?.display_name;
   const displayName = !admin && typeof nickname === 'string' && nickname.trim()
     ? nickname.trim().slice(0, 100) : data.display_name;
-  currentUser = { ...data, display_name: displayName, ...rights, courses: !admin, studentSeven: data.role === 'student' && rights.seven_days === true, exams: admin, seven: admin, reports: admin, operations: admin, practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
+  currentUser = { ...data, display_name: displayName, ...rights, courses: !admin, studentSeven: data.role === 'student' && rights.seven_days === true, exams: admin, seven: admin, monitor: admin, reports: admin, operations: admin, practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
   applyLanguage(!admin);
   if (!admin) watchCancellationNotices(currentUser);
   exams.setUser(currentUser);
@@ -509,6 +513,7 @@ async function showSession(authUser) {
   byId('show-appointments').hidden = !currentUser.appointments;
   byId('show-exams').hidden = !admin;
   byId('show-seven').hidden = !admin;
+  byId('show-monitor').hidden = !admin;
   byId('show-practice').hidden = !currentUser.practice;
   byId('show-operations').hidden = !admin;
   byId('show-reports').hidden = !admin;
