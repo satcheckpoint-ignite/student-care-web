@@ -4,7 +4,7 @@ import { t, dateFormatter, setLanguage } from './student-language.js?v=10';
 import { projectUrl, publishableKey } from './config.js';
 import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=35';
 import { createOperations } from './operations.js?v=7';
-import { createExams } from './exams.js?v=62';
+import { createExams } from './exams.js?v=63';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
@@ -179,7 +179,11 @@ async function loadAppointments() {
 async function selectSection(section) {
   const user = currentUser;
   if (!user?.[section]) return;
+  const examSection = section === 'exams' || section === 'seven';
+  if (examSection && !exams.selectCollection(section)) return;
   activeSection = section;
+  byId('student-seven').hidden = section !== 'studentSeven';
+  byId('show-student-seven').setAttribute('aria-pressed', String(section === 'studentSeven'));
   byId('course-panel').hidden = section !== 'courses';
   byId('show-courses').setAttribute('aria-pressed', String(section === 'courses'));
   byId('exam-practice').hidden = section !== 'practice';
@@ -196,17 +200,18 @@ async function selectSection(section) {
   byId('student-appointments').hidden = section !== 'appointments';
   byId('show-appointments').setAttribute('aria-pressed', String(section === 'appointments'));
   byId('past-papers').hidden = !papers;
-  byId('exam-sets').hidden = section !== 'exams';
+  byId('exam-sets').hidden = !examSection;
   byId('exam-reports').hidden = section !== 'reports';
   byId('show-bookings').setAttribute('aria-pressed', String(bookingGroup));
   byId('show-papers').setAttribute('aria-pressed', String(papers));
+  byId('show-seven').setAttribute('aria-pressed', String(section === 'seven'));
   byId('show-exams').setAttribute('aria-pressed', String(section === 'exams'));
   byId('show-reports').setAttribute('aria-pressed', String(section === 'reports'));
   if (section === 'appointments') return loadAppointments();
   if (section === 'practice') return exams.showPractice();
   if (section === 'operations') return operations.load();
   if (section === 'reports') return exams.showReports();
-  if (section === 'exams') return exams.showSets();
+  if (examSection) return exams.showSets();
   if (!papers) return;
   const target = byId('paper-links');
   const state = byId('paper-status');
@@ -327,6 +332,8 @@ byId('show-calendar').addEventListener('click', () => selectSection('booking'));
 byId('show-appointments').addEventListener('click', () => selectSection('appointments'));
 byId('show-practice').addEventListener('click', () => selectSection('practice'));
 byId('show-papers').addEventListener('click', () => selectSection('papers'));
+byId('show-student-seven').addEventListener('click', () => selectSection('studentSeven'));
+byId('show-seven').addEventListener('click', () => selectSection('seven'));
 byId('show-exams').addEventListener('click', () => selectSection('exams'));
 byId('show-operations').addEventListener('click', () => selectSection('operations'));
 byId('show-reports').addEventListener('click', () => selectSection('reports'));
@@ -420,6 +427,8 @@ async function showSession(authUser) {
   byId('profile-courses').replaceChildren();
   byId('course-panel').hidden = true;
   byId('show-courses').hidden = true;
+  byId('show-student-seven').hidden = true;
+  byId('student-seven').hidden = true;
   byId('claim').hidden = true;
   byId('login').hidden = Boolean(userId);
   byId('logout').hidden = !userId;
@@ -463,7 +472,7 @@ async function showSession(authUser) {
   const nickname = authUser.user_metadata?.display_name;
   const displayName = !admin && typeof nickname === 'string' && nickname.trim()
     ? nickname.trim().slice(0, 100) : data.display_name;
-  currentUser = { ...data, display_name: displayName, ...rights, courses: !admin, exams: admin, reports: admin, operations: admin, practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
+  currentUser = { ...data, display_name: displayName, ...rights, courses: !admin, studentSeven: data.role === 'student', exams: admin, seven: admin, reports: admin, operations: admin, practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
   applyLanguage(!admin);
   if (!admin) watchCancellationNotices(currentUser);
   exams.setUser(currentUser);
@@ -478,9 +487,11 @@ async function showSession(authUser) {
   bookingTab.title = rights.booking ? '' : t('บัญชีนี้มีสิทธิ์เฉพาะข้อสอบเก่า');
   byId('show-calendar').disabled = !rights.booking;
   byId('show-courses').hidden = admin;
+  byId('show-student-seven').hidden = !currentUser.studentSeven;
   if (!admin) showStudentAccess(rights);
   byId('show-appointments').hidden = !currentUser.appointments;
   byId('show-exams').hidden = !admin;
+  byId('show-seven').hidden = !admin;
   byId('show-practice').hidden = !currentUser.practice;
   byId('show-operations').hidden = !admin;
   byId('show-reports').hidden = !admin;

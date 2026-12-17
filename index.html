@@ -95,10 +95,13 @@
         <button id="show-bookings" type="button" aria-controls="calendar student-appointments exam-practice" aria-pressed="true"><span id="booking-label">จองนัด</span> <span id="booking-badge" class="practice-badge" hidden></span></button>
         <button id="show-papers" type="button" aria-controls="past-papers" aria-pressed="false" data-student-label>ข้อสอบเก่า</button>
         <button id="show-courses" type="button" aria-controls="course-panel" aria-pressed="false" hidden data-student-label>คอร์สที่ซื้อ</button>
+        <button id="show-student-seven" type="button" aria-controls="student-seven" aria-pressed="false" hidden>7Days11Tests</button>
         <button id="show-exams" type="button" aria-controls="exam-sets" aria-pressed="false" hidden>ชุดข้อสอบ Checkpoint</button>
+        <button id="show-seven" type="button" aria-controls="exam-sets" aria-pressed="false" hidden>ชุดข้อสอบ 7Days11Tests</button>
         <button id="show-operations" type="button" aria-controls="operations" aria-pressed="false" hidden>การดำเนินงานวันนี้</button>
         <button id="show-reports" type="button" aria-controls="exam-reports" aria-pressed="false" hidden>ผลคะแนนย้อนหลัง</button>
       </nav>
+      <section id="student-seven" aria-labelledby="show-student-seven" hidden></section>
       <section id="course-panel" class="card" aria-labelledby="course-heading" hidden>
         <h2 id="course-heading" data-student-label>คอร์สที่ซื้อ</h2>
         <div id="profile-courses"></div>
@@ -202,12 +205,12 @@
         </div>
       </section>
       <section id="exam-sets" class="card" hidden>
-        <h2>ชุดข้อสอบ Checkpoint</h2>
+        <h2 id="exam-sets-title">ชุดข้อสอบ Checkpoint</h2>
         <p id="exam-list-status" class="muted" role="status"></p>
         <ul id="exam-list"></ul>
         <form id="exam-author" novalidate>
           <h3 id="exam-author-mode">สร้างชุดข้อสอบ</h3>
-          <label>ชื่อชุดข้อสอบ<input name="title" maxlength="120" required></label>
+          <label>ชื่อชุดข้อสอบ<small id="seven-title-hint" hidden>ระบบจะเติม “7Days11Tests · ” หน้าชื่อชุดให้อัตโนมัติ</small><input name="title" maxlength="120" required></label>
           <label>เวลาทำข้อสอบ (นาที)<input name="exam_minutes" type="number" min="1" max="1440"></label>
           <div class="actions exam-author-navigation" aria-label="เลือกข้อที่จะแก้ไข">
             <button id="exam-previous-question" type="button" class="secondary">ก่อนหน้า</button>
@@ -231,6 +234,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=95"></script>
+  <script type="module" src="app.js?v=96"></script>
 </body>
 </html>

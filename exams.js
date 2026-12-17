@@ -92,6 +92,30 @@ export function createExams(db) {
   const resetButton = byId('exam-new');
   const mode = byId('exam-author-mode');
   const message = byId('exam-list-status');
+  const sevenPrefix = '7Days11Tests · ';
+  const titleLimit = author.elements.title.maxLength;
+  let collection = 'exams';
+  let listVersion = 0;
+
+  function selectCollection(next) {
+    if (user?.role !== 'admin') return false;
+    if (next !== collection) {
+      if (saveButton.disabled || (hasUnsavedChanges() && !window.confirm('เปลี่ยนแท็บแล้วละทิ้งการแก้ไขที่ยังไม่ได้บันทึกหรือไม่?'))) return false;
+      collection = next;
+      resetDraft();
+      byId('exam-list').replaceChildren();
+      message.textContent = '';
+    }
+    byId('exam-sets-title').textContent = byId(next === 'seven' ? 'show-seven' : 'show-exams').textContent;
+    return true;
+  }
+
+  function copyTitle(title) {
+    return title.startsWith(sevenPrefix)
+      ? sevenPrefix + 'สำเนา ' + title.slice(sevenPrefix.length)
+      : 'สำเนา ' + title;
+  }
+
   let selectedExam = null;
   let loadedQuestions = [];
 
@@ -279,6 +303,8 @@ export function createExams(db) {
     saveButton.textContent = 'บันทึกชุดข้อสอบ';
     resetButton.hidden = true;
     authorIndex = 0;
+    byId('seven-title-hint').hidden = collection !== 'seven';
+    author.elements.title.maxLength = titleLimit - (collection === 'seven' ? sevenPrefix.length : 0);
     author.elements.title.readOnly = false;
     author.reset();
     questions.replaceChildren();
@@ -316,7 +342,7 @@ export function createExams(db) {
       set.question_count >= source.question_count && !attached.has(set.id));
     add(form, 'small', 'ชุดที่ผูกกับรอบในปฏิทินจะเลือกได้เมื่อถอดออกจากทุกรอบ');
     for (const set of eligible) select.add(new Option(set.title + ' · ' + set.question_count + t(' ข้อ'), set.id));
-    const defaultCopy = eligible.filter(set => set.title === 'สำเนา ' + source.title);
+    const defaultCopy = eligible.filter(set => set.title === copyTitle(source.title));
     select.value = link?.practice_id || (defaultCopy.length === 1 ? defaultCopy[0].id : '');
     if (!select.value) select.value = '';
     const pairs = add(form, 'div');
@@ -398,17 +424,19 @@ export function createExams(db) {
   async function showSets() {
     if (user?.role !== 'admin') return;
     const owner = user;
+    const version = ++listVersion;
     const list = byId('exam-list');
     const result = await db.rpc('admin_exam_sets_with_duration');
-    if (owner !== user) return;
+    if (owner !== user || version !== listVersion) return;
     list.replaceChildren();
     if (result.error) {
       message.textContent = 'โหลดชุดข้อสอบไม่สำเร็จ';
       return;
     }
-    const sets = result.data;
+    const sets = result.data.filter(exam => exam.title.startsWith(sevenPrefix) === (collection === 'seven'));
     const links = await Promise.all(sets.map(exam => db.rpc('admin_exam_practice_link', { p_source: exam.id })));
     if (owner !== user) return;
+    if (version !== listVersion) return;
     const byExamId = new Map(sets.map(exam => [exam.id, exam]));
     const targets = new Map();
     links.forEach(({ data }, i) => {
@@ -517,7 +545,9 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     loadedQuestions = data;
     selectedExam = isCopy ? null : exam;
     const title = author.elements.title;
-    title.value = isCopy ? ('สำเนา ' + exam.title).slice(0, title.maxLength) : exam.title;
+    byId('seven-title-hint').hidden = collection !== 'seven' || !isCopy;
+    const rawTitle = collection === 'seven' ? exam.title.slice(sevenPrefix.length) : exam.title;
+    title.value = isCopy ? ('สำเนา ' + rawTitle).slice(0, title.maxLength) : exam.title;
     title.readOnly = !isCopy;
     author.elements.exam_minutes.value = exam.duration_minutes ?? '';
     mode.textContent = isCopy ? 'สร้างสำเนาชุดข้อสอบ' : 'ดูชุดข้อสอบ';
@@ -577,7 +607,14 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       }
       return;
     }
-    const title = author.elements.title.value.trim();
+    let title = author.elements.title.value.trim();
+    if (collection === 'seven') {
+      if (title && !title.startsWith(sevenPrefix)) title = sevenPrefix + title;
+    } else if (title.startsWith(sevenPrefix)) {
+      message.textContent = 'กรุณาสร้างชุดนี้ในแท็บชุดข้อสอบ 7Days11Tests';
+      author.elements.title.focus();
+      return;
+    }
     const values = draft.map(readQuestion);
     if (!title) {
       message.textContent = 'กรุณากรอกชื่อชุดข้อสอบ';
@@ -1473,12 +1510,19 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
   });
 
   return {
+    selectCollection,
     showSets,
     showReports,
     showPractice,
     setPracticeCount,
     setUser(profile) {
       user = profile;
+      listVersion++;
+      if (!profile) {
+        collection = 'exams';
+        byId('exam-list').replaceChildren();
+        message.textContent = '';
+      }
       practiceVersion++;
       setPracticeCount(0);
       byId('practice-list').replaceChildren();
