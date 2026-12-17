@@ -512,6 +512,9 @@ async function showSession(authUser) {
   if (!admin) showStudentAccess(rights);
   byId('show-appointments').hidden = !currentUser.appointments;
   byId('show-exams').hidden = !admin;
+  const papersTab = byId('show-papers');
+  if (admin) bookingTab.closest('.checkpoint-tabs').prepend(papersTab);
+  else bookingTab.after(papersTab);
   byId('show-seven').hidden = !admin;
   byId('show-monitor').hidden = !admin;
   byId('show-practice').hidden = !currentUser.practice;

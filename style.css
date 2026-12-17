@@ -109,6 +109,59 @@ button:disabled { opacity: .6; cursor: wait; }
 .checkpoint-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin: .9rem 0 1rem; }
 .checkpoint-tabs button { background: white; color: var(--navy); border-color: var(--line); }
 .checkpoint-tabs button[aria-pressed="true"] { background: var(--navy); color: white; }
+.checkpoint-tabs .tab-group { display: contents; }
+.tab-group-title, .checkpoint-tabs .tab-brand { display: none; }
+.checkpoint-tabs:has(#show-seven:not([hidden])) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 1.5rem;
+  align-items: start;
+  margin-top: 1.4rem;
+}
+.checkpoint-tabs:has(#show-seven:not([hidden])) .tab-group {
+  display: flex;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+.checkpoint-tabs:has(#show-seven:not([hidden])) .tab-group-title {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-basis: 100%;
+  font-size: .95rem;
+  color: var(--navy);
+}
+.seven-tabs .tab-group-title { grid-column: 1 / -1; }
+.tab-group-title::before { content: ""; width: .28rem; height: 1em; background: var(--lime); border-radius: 1rem; }
+.checkpoint-tabs:has(#show-seven:not([hidden])) .seven-tabs {
+  display: grid;
+  grid-template-columns: auto auto;
+  padding-inline-start: 1.5rem;
+  border-inline-start: 1px solid #dfc5aa;
+}
+.checkpoint-tabs > #show-papers { justify-self: start; }
+@media (min-width: 55.01rem) {
+  .checkpoint-tabs > #show-papers { align-self: end; }
+  .checkpoint-tabs > #show-papers + .tab-group {
+    padding-inline-start: 1rem;
+    border-inline-start: 1px solid #dfc5aa;
+  }
+}
+@media (max-width: 65rem) {
+  .checkpoint-tabs:has(#show-seven:not([hidden])) { gap: 1rem; }
+  .checkpoint-tabs:has(#show-seven:not([hidden])) .seven-tabs { padding-inline-start: 1rem; }
+  .checkpoint-tabs:has(#show-seven:not([hidden])) button { padding-inline: .65rem; }
+}
+@media (max-width: 55rem) {
+  .checkpoint-tabs:has(#show-seven:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+  .checkpoint-tabs > #show-papers + .tab-group,
+  .checkpoint-tabs:has(#show-seven:not([hidden])) .seven-tabs {
+    display: flex;
+    padding: .85rem 0 0;
+    border-inline-start: 0;
+    border-top: 1px solid #dfc5aa;
+  }
+}
 #paper-links { display: grid; gap: 1rem; }
 #paper-links > *, #paper-links .paper-set label { min-width: 0; }
 #paper-links h3 { margin: 0 0 .5rem; }
