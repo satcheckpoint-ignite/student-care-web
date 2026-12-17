@@ -546,7 +546,43 @@ body:has(#dashboard:not([hidden])) .brand-icon { color: #2c1716; }
 #booking-lock { font-size: .78em; }
 .practice-badge { display: inline-block; min-width: 1.45em; padding: .08em .3em; border-radius: 1em; background: var(--lime); color: #291b0c; text-align: center; font-size: .82em; }
 
-.booking-subnav { padding-inline-start: .65rem; border-inline-start: 3px solid var(--lime); margin-top: -.3rem; }
+
+.booking-panel { display: contents; }
+.booking-panel:has(> .booking-subnav:not([hidden])) {
+  display: block;
+  padding: 0;
+}
+#booking-subnav:not([hidden]) ~ .card {
+  margin-top: 0;
+  border: 0;
+  border-radius: 0 0 17px 17px;
+}
+.booking-subnav {
+  display: flex;
+  gap: clamp(1rem, 3vw, 2rem);
+  padding: .35rem clamp(1.1rem, 3vw, 1.7rem) 0;
+  border-bottom: 1px solid var(--line);
+}
+.booking-subnav button {
+  min-width: 0;
+  padding: .7rem .1rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--navy);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.booking-subnav button:hover { border-bottom-color: #f3dfae; }
+.booking-subnav button[aria-pressed="true"] {
+  border-bottom-color: #d29711;
+  font-weight: 700;
+}
+@media (max-width: 520px) {
+  .booking-subnav { padding-inline: .5rem; gap: .35rem; }
+  .booking-subnav button { flex: 1 1 auto; min-width: min-content; overflow-wrap: normal; font-size: .875rem; line-height: 1.4; }
+}
 
 .password-field { position: relative; margin-top: .42rem; }
 #login-password { padding-right: 3rem; }

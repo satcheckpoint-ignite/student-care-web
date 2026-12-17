@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=91">
+  <link rel="stylesheet" href="style.css?v=92">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
 </head>
@@ -99,75 +99,77 @@
         <button id="show-operations" type="button" aria-controls="operations" aria-pressed="false" hidden>การดำเนินงานวันนี้</button>
         <button id="show-reports" type="button" aria-controls="exam-reports" aria-pressed="false" hidden>ผลคะแนนย้อนหลัง</button>
       </nav>
-      <nav id="booking-subnav" class="checkpoint-tabs booking-subnav" aria-label="เมนูนัดจอง" data-en-label="Booking menu" hidden>
-        <button id="show-calendar" type="button" aria-controls="calendar" aria-pressed="true" data-student-label>ปฏิทิน</button>
-        <button id="show-appointments" type="button" aria-controls="student-appointments" aria-pressed="false" hidden data-student-label>นัดหมาย</button>
-        <button id="show-practice" type="button" aria-controls="exam-practice" aria-pressed="false" hidden data-student-label>แบบฝึกหัดเสริม <span id="practice-badge" class="practice-badge" hidden></span></button>
-      </nav>
       <section id="course-panel" class="card" aria-labelledby="course-heading" hidden>
         <h2 id="course-heading" data-student-label>คอร์สที่ซื้อ</h2>
         <div id="profile-courses"></div>
       </section>
-      <section id="calendar" class="card">
-        <div class="calendar-heading">
-          <div>
-            <h2 data-student-label>ปฏิทิน</h2>
-            <p class="calendar-season"><span lang="th"></span><span lang="en"></span></p>
+      <div class="booking-panel card">
+        <nav id="booking-subnav" class="booking-subnav" aria-label="เมนูนัดจอง" data-en-label="Booking menu" hidden>
+          <button id="show-calendar" type="button" aria-controls="calendar" aria-pressed="true" data-student-label>ปฏิทิน</button>
+          <button id="show-appointments" type="button" aria-controls="student-appointments" aria-pressed="false" hidden data-student-label>นัดหมาย</button>
+          <button id="show-practice" type="button" aria-controls="exam-practice" aria-pressed="false" hidden data-student-label>แบบฝึกหัดเสริม <span id="practice-badge" class="practice-badge" hidden></span></button>
+        </nav>
+        <section id="calendar" class="card">
+          <div class="calendar-heading">
+            <div>
+              <h2 data-student-label>ปฏิทิน</h2>
+              <p class="calendar-season"><span lang="th"></span><span lang="en"></span></p>
 
-          </div>
-          <div class="season-art" aria-hidden="true"><span></span><b></b><span></span></div>
-          <div class="actions" aria-label="เลื่อนเดือน" data-en-label="Change month">
-            <button id="calendar-prev" type="button" class="secondary" aria-label="เดือนก่อนหน้า" data-en-label="Previous month">←</button>
-            <button id="calendar-today" type="button" class="secondary" data-student-label>เดือนนี้</button>
-            <button id="calendar-next" type="button" class="secondary" aria-label="เดือนถัดไป" data-en-label="Next month">→</button>
-          </div>
-        </div>
-        <div class="calendar-frame">
-          <div class="calendar-artwork" aria-hidden="true"><span class="calendar-snow"></span></div>
-          <div class="calendar-grid-content">
-            <i class="frame-corner tl" aria-hidden="true"></i>
-            <i class="frame-corner tr" aria-hidden="true"></i>
-            <i class="frame-corner bl" aria-hidden="true"></i>
-            <i class="frame-corner br" aria-hidden="true"></i>
-            <h3 id="calendar-month" aria-live="polite"></h3>
-            <p id="calendar-status" role="status"></p>
-            <div class="calendar-weekdays" aria-hidden="true">
-              <span data-student-label>จ.</span><span data-student-label>อ.</span><span data-student-label>พ.</span><span data-student-label>พฤ.</span><span data-student-label>ศ.</span>
             </div>
-            <div id="calendar-days"></div>
+            <div class="season-art" aria-hidden="true"><span></span><b></b><span></span></div>
+            <div class="actions" aria-label="เลื่อนเดือน" data-en-label="Change month">
+              <button id="calendar-prev" type="button" class="secondary" aria-label="เดือนก่อนหน้า" data-en-label="Previous month">←</button>
+              <button id="calendar-today" type="button" class="secondary" data-student-label>เดือนนี้</button>
+              <button id="calendar-next" type="button" class="secondary" aria-label="เดือนถัดไป" data-en-label="Next month">→</button>
+            </div>
           </div>
-        </div>
-        <section id="calendar-day-details" aria-label="รอบจองของวันที่เลือก" data-en-label="Sessions on selected date"></section>
-        <details id="calendar-editor" hidden>
-          <summary id="calendar-editor-title">เปิดรอบจอง</summary>
-          <form id="calendar-form">
-            <label>วันที่ (DD/MM/YYYY)<input name="booking_date" type="text" placeholder="DD/MM/YYYY" maxlength="10" required></label>
-            <div class="calendar-form-times">
-              <label>เวลาเริ่ม (HH:MM:SS)<input name="start_time" type="text" value="16:30:00" maxlength="8" required></label>
-              <label>เวลาสิ้นสุด (HH:MM:SS)<input name="end_time" type="text" value="18:30:00" maxlength="8" required></label>
+          <div class="calendar-frame">
+            <div class="calendar-artwork" aria-hidden="true"><span class="calendar-snow"></span></div>
+            <div class="calendar-grid-content">
+              <i class="frame-corner tl" aria-hidden="true"></i>
+              <i class="frame-corner tr" aria-hidden="true"></i>
+              <i class="frame-corner bl" aria-hidden="true"></i>
+              <i class="frame-corner br" aria-hidden="true"></i>
+              <h3 id="calendar-month" aria-live="polite"></h3>
+              <p id="calendar-status" role="status"></p>
+              <div class="calendar-weekdays" aria-hidden="true">
+                <span data-student-label>จ.</span><span data-student-label>อ.</span><span data-student-label>พ.</span><span data-student-label>พฤ.</span><span data-student-label>ศ.</span>
+              </div>
+              <div id="calendar-days"></div>
             </div>
-            <label>หัวข้อบทเรียน<input name="lesson_title" maxlength="120" placeholder="เช่น Algebra หรือ Problem Solving" required></label>
-            <label>รายละเอียด<textarea name="lesson_details" rows="3" maxlength="500"></textarea></label>
-            <label class="calendar-open"><input name="is_open" type="checkbox" checked> เปิดให้นักเรียนเห็น</label>
-            <div class="actions">
-              <button id="calendar-save">บันทึกช่วงเวลา</button>
-              <button id="calendar-reset" type="button" class="secondary" hidden>ออกจากการแก้ไข</button>
-            </div>
-          </form>
-        </details>
-      </section>
-      <section id="student-appointments" class="card" hidden>
-        <p id="appointment-status" role="status"></p>
-        <h2 data-student-label>นัดหมายที่กำลังจะมาถึง</h2>
-        <ul id="upcoming-appointments" class="appointment-list"></ul>
-        <h2 data-student-label>ประวัติการจองนัดหมาย</h2>
-        <ul id="appointment-history" class="appointment-list"></ul>
-      </section>
-      <section id="exam-practice" class="card" hidden>
-        <h2 data-student-label>แบบฝึกหัดเสริม</h2>
-        <p id="practice-status" role="status"></p>
-        <div id="practice-list"></div>
-      </section>
+          </div>
+          <section id="calendar-day-details" aria-label="รอบจองของวันที่เลือก" data-en-label="Sessions on selected date"></section>
+          <details id="calendar-editor" hidden>
+            <summary id="calendar-editor-title">เปิดรอบจอง</summary>
+            <form id="calendar-form">
+              <label>วันที่ (DD/MM/YYYY)<input name="booking_date" type="text" placeholder="DD/MM/YYYY" maxlength="10" required></label>
+              <div class="calendar-form-times">
+                <label>เวลาเริ่ม (HH:MM:SS)<input name="start_time" type="text" value="16:30:00" maxlength="8" required></label>
+                <label>เวลาสิ้นสุด (HH:MM:SS)<input name="end_time" type="text" value="18:30:00" maxlength="8" required></label>
+              </div>
+              <label>หัวข้อบทเรียน<input name="lesson_title" maxlength="120" placeholder="เช่น Algebra หรือ Problem Solving" required></label>
+              <label>รายละเอียด<textarea name="lesson_details" rows="3" maxlength="500"></textarea></label>
+              <label class="calendar-open"><input name="is_open" type="checkbox" checked> เปิดให้นักเรียนเห็น</label>
+              <div class="actions">
+                <button id="calendar-save">บันทึกช่วงเวลา</button>
+                <button id="calendar-reset" type="button" class="secondary" hidden>ออกจากการแก้ไข</button>
+              </div>
+            </form>
+          </details>
+        </section>
+        <section id="student-appointments" class="card" hidden>
+          <p id="appointment-status" role="status"></p>
+          <h2 data-student-label>นัดหมายที่กำลังจะมาถึง</h2>
+          <ul id="upcoming-appointments" class="appointment-list"></ul>
+          <h2 data-student-label>ประวัติการจองนัดหมาย</h2>
+          <ul id="appointment-history" class="appointment-list"></ul>
+        </section>
+        <section id="exam-practice" class="card" hidden>
+          <h2 data-student-label>แบบฝึกหัดเสริม</h2>
+          <p id="practice-status" role="status"></p>
+          <div id="practice-list"></div>
+        </section>
+      </div>
       <section id="past-papers" class="card" hidden>
         <h2 data-student-label>ข้อสอบเก่า</h2>
         <p id="paper-status" class="muted" role="status"></p>
