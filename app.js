@@ -130,8 +130,15 @@ async function loadAppointments() {
   state.textContent = error ? t('โหลดนัดหมายไม่สำเร็จ กรุณาเปิดแท็บนี้อีกครั้ง') : '';
   if (error) return;
 
+  const examUrl = new URL(location.href);
+  const linkedExam = examUrl.searchParams.get('exam');
   const now = Date.now();
   const isUpcoming = (row) => !row.cancelled && Date.parse(row.ends_at || row.starts_at) > now;
+  if (linkedExam && !data.some(row => isUpcoming(row) && row.slot_id === linkedExam)) {
+    state.textContent = document.documentElement.lang === 'en'
+      ? 'No upcoming booking found for this exam. Check the account you used to book.'
+      : 'ไม่พบนัดหมายที่กำลังจะมาถึงสำหรับข้อสอบนี้ กรุณาตรวจบัญชีที่ใช้จอง';
+  }
   const sorted = [...data].sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
   for (const [target, rows, empty] of [
     [upcoming, sorted.filter(isUpcoming), t('ยังไม่มีนัดหมายที่กำลังจะมาถึง')],
@@ -148,6 +155,17 @@ async function loadAppointments() {
       addText(item, 'p', date);
       const mode = { onsite: 'Onsite', online: 'Online' }[row.attendance_mode];
       if (mode || row.location) addText(item, 'p', mode || row.location);
+      if (target === upcoming && row.slot_id) {
+        const open = addText(item, 'button', document.documentElement.lang === 'en' ? 'Exam and class details' : 'ข้อสอบและข้อมูลเข้าเรียน');
+        open.type = 'button';
+        open.className = 'secondary';
+        open.onclick = () => exams.open({ ...row, id: row.slot_id, lesson_title: row.title });
+        if (linkedExam === row.slot_id) {
+          examUrl.searchParams.delete('exam');
+          window.history.replaceState(window.history.state, '', examUrl);
+          open.click();
+        }
+      }
       if (row.can_respond && showDeadline(row.starts_at, row.booked_at, now)) {
         addText(item, 'strong', examDeadline());
       }
