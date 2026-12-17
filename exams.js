@@ -706,14 +706,14 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       link.rel = 'noopener noreferrer';
       return true;
     }
-    if (info.mode === 'online' && !resourceLink(info.online_url, t('เข้าห้องเรียน Online'))) {
+    if (info.mode === 'online' && !resourceLink(info.online_url, data.status === 'open' ? 'Join Online' : t('เข้าห้องเรียน Online'))) {
       add(actions, 'span', t('ยังไม่ได้ระบุลิงก์เข้าเรียน'));
     }
     if (info.mode === 'onsite') {
       add(actions, 'span', info.onsite_location
         ? t('สถานที่เรียน') + ' · ' + info.onsite_location : t('ยังไม่ได้ระบุสถานที่เรียน'));
     }
-    resourceLink(info.handout_url, t('เปิดเอกสารแจก'));
+    resourceLink(info.handout_url, data.status === 'open' ? 'Open Handout' : t('เปิดเอกสารแจก'));
     if (data.status === 'ready') add(panel, 'small', t('เปิดลิงก์ได้โดยยังไม่เริ่มจับเวลา'));
   }
 
@@ -836,9 +836,6 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       const info = add(sheet, 'details');
       add(info, 'summary', 'Class Resources');
       info.append(resources);
-      for (const link of resources.querySelectorAll('a')) {
-        link.textContent = link.textContent.includes('Online') ? 'Join Online ↗' : 'Open Handout ↗';
-      }
     }
     const overview = add(sheet, 'div');
     overview.className = 'cp-overview';
