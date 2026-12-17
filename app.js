@@ -397,14 +397,9 @@ languagePicker.addEventListener('change', () => {
 });
 
 let viewVersion = 0;
-function setBrand(name) {
-  document.title = name;
-  document.querySelector('.wordmark-app').textContent = name;
-}
 
 async function showSession(authUser) {
   const version = ++viewVersion;
-  setBrand('Check Point');
   privacy.reset();
   stopCancellationNotices();
   stopCancellationNotices = () => {};
@@ -473,7 +468,6 @@ async function showSession(authUser) {
   if (!admin) watchCancellationNotices(currentUser);
   exams.setUser(currentUser);
   byId('title').textContent = 'Checkpoint';
-  if (admin) setBrand('Checkpoint');
   byId('identity').classList.toggle('student-name', !admin);
   byId('identity').textContent = admin && displayName === 'Check Point Admin' ? 'Checkpoint Admin' : displayName;
   if (!admin) avatar.setUser(currentUser, authUser.user_metadata?.checkpoint_avatar);
