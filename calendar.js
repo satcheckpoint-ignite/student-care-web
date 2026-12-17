@@ -23,7 +23,7 @@ const seasons = [
   ['คริสต์มาส', 'Christmas', '✨🎄🎁', '#103f36', '#286452'],
 ];
 
-function initSeasonBanner() {
+function initSeasonBanner(isStudent) {
   const heading = document.querySelector('#calendar .calendar-heading');
   const symbols = heading.querySelector('.season-art').children;
   let timer;
@@ -31,9 +31,11 @@ function initSeasonBanner() {
     const now = Date.now();
     const local = new Date(now + BANGKOK_OFFSET);
     const month = local.getUTCMonth();
-    if (heading.dataset.month !== String(month + 1)) {
+    // Student artwork lives in the welcome panel, leaving the date grid plain.
+    const theme = isStudent() ? 'plain' : String(month + 1);
+    if (heading.dataset.month !== theme) {
       const [thai, english, art, dark, light] = seasons[month];
-      heading.dataset.month = String(month + 1);
+      heading.dataset.month = theme;
       heading.querySelector('[lang="th"]').textContent = thai;
       heading.querySelector('[lang="en"]').textContent = english;
       const glyphs = Array.from(art.replaceAll('️', ''));
@@ -48,6 +50,7 @@ function initSeasonBanner() {
   }
   update();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
+  return update;
 }
 
 function firstOfMonth(date, offset = 0) {
@@ -104,8 +107,7 @@ function add(parent, tag, text) {
   return element;
 }
 
-export function createCalendar(db, openExam) {
-  initSeasonBanner();
+export function createCalendar(db, openExam, onBookingChange) {
   const form = byId('calendar-form');
   const editor = byId('calendar-editor');
   const days = byId('calendar-days');
@@ -114,6 +116,24 @@ export function createCalendar(db, openExam) {
   const reset = byId('calendar-reset');
   const status = byId('calendar-status');
   let user = null;
+  const updateTheme = initSeasonBanner(() => user?.role === 'student');
+  const dayDialog = byId('home-day');
+  const statusHost = status.parentNode;
+  function closeDay() {
+    if (!dayDialog?.open) return;
+    dayDialog.close();
+    statusHost.insertBefore(status, statusHost.querySelector('.calendar-weekdays'));
+    dayDialog.after(details);
+  }
+  if (dayDialog) {
+    dayDialog.querySelector('button').onclick = closeDay;
+    dayDialog.oncancel = event => { event.preventDefault(); closeDay(); };
+    dayDialog.onclick = event => {
+      if (event.target !== dayDialog) return;
+      const r = dayDialog.getBoundingClientRect();
+      if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) closeDay();
+    };
+  }
   let month;
   let selectedDay;
   let slotsByDay = new Map();
@@ -151,6 +171,7 @@ export function createCalendar(db, openExam) {
     const { data, error } = await db.rpc('book_calendar_slot', { p_slot_id: slot.id, p_mode: mode });
     if (owner !== user) return;
     if (data === 'booked_late') recentLateSlot = slot.id;
+    onBookingChange?.();
     const message = {
       booked: t('จองที่นั่งสำเร็จ') + (bookingWindow(slot.starts_at) === 'late' ? ' · ' + examDeadline() : ''),
       booked_late: t('จองและยืนยันนัดแล้ว') + ' · ' + examDeadline(),
@@ -200,6 +221,7 @@ export function createCalendar(db, openExam) {
       keep.disabled = true;
       const { data, error } = await db.rpc('cancel_calendar_booking', { p_slot_id: slot.id });
       if (owner !== user) return;
+      onBookingChange?.();
       const messages = {
         cancelled: t('ยกเลิกการจองแล้ว ที่นั่งคืนเข้าโควตาของวันนี้แล้ว'),
         started: t('รอบเรียนเริ่มแล้ว จึงยกเลิกไม่ได้'),
@@ -279,7 +301,9 @@ export function createCalendar(db, openExam) {
     });
   }
 
+  let labelTimer;
   async function load() {
+    clearTimeout(labelTimer);
     const version = ++request;
     days.replaceChildren();
     details.replaceChildren();
@@ -340,7 +364,11 @@ export function createCalendar(db, openExam) {
 
   function renderMonth(monthEnd) {
     days.replaceChildren();
-    const today = Date.parse(localInput(Date.now()).slice(0, 10));
+    const now = Date.now();
+    const today = Date.parse(localInput(now).slice(0, 10));
+    const midnight = today - BANGKOK_OFFSET;
+    const cutoff = midnight + (15 * 60 + 31) * 60000;
+    let nextChange = cutoff > now ? cutoff : midnight + DAY;
     for (let date = month; date < monthEnd; date += DAY) {
       const column = weekdayIndex(date);
       if (column >= 5) continue;
@@ -368,6 +396,21 @@ export function createCalendar(db, openExam) {
           add(label, slot.cancelled ? 'del' : 'span', slot.lesson_title);
           if (slot.cancelled) add(label, 'small', ' · ' + cancelledLabel);
           if (slot.booked_by_me) label.classList.add('booked-round');
+          if (user.role === 'student') {
+            const end = Date.parse(slot.ends_at);
+            if (end > now) nextChange = Math.min(nextChange, end);
+            const available = slot.is_open && slot.can_book && !slot.day_booked_by_me && slot.day_count < 20 &&
+              bookingWindow(slot.starts_at, now) !== 'cutoff';
+            const state = slot.cancelled ? 'cancelled' : end <= now ? 'past'
+              : slot.booked_by_me ? 'booked' : available ? 'available' : 'closed';
+            label.dataset.state = state;
+            const text = byId('home-legend-' + state)?.textContent;
+            if (text) label.title = slot.lesson_title + ' · ' + text;
+          }
+        }
+        if (user.role === 'student') {
+          const labels = Array.from(cell.querySelectorAll('.calendar-cell-title'), label => label.title || label.textContent);
+          cell.setAttribute('aria-label', dayLabel().format(date) + ' ' + labels.join(', '));
         }
         if (user.role === 'admin') {
           const names = [...new Set(slots.filter(slot => slot.is_open).flatMap(slot => slot.owners))];
@@ -381,7 +424,7 @@ export function createCalendar(db, openExam) {
         selectedDay = date;
         cell.setAttribute('aria-pressed', 'true');
         days.querySelector('.calendar-gold-trace')?.remove();
-        if (byId('calendar').querySelector('.calendar-heading').dataset.month !== '12' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (user.role === 'admin' && byId('calendar').querySelector('.calendar-heading').dataset.month !== '12' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           const trace = add(cell, 'span', '');
           trace.className = 'calendar-gold-trace';
           trace.setAttribute('aria-hidden', 'true');
@@ -389,7 +432,16 @@ export function createCalendar(db, openExam) {
         }
         if (!editing) form.elements.booking_date.value = dateText(iso);
         renderDay();
+        if (user.role === 'student' && dayDialog) {
+          status.textContent = '';
+          dayDialog.append(status, details);
+          dayDialog.showModal();
+        }
       });
+    }
+    if (user.role === 'student') {
+      // Update labels at the cutoff and class end without resetting an open booking form.
+      labelTimer = setTimeout(() => renderMonth(monthEnd), nextChange - now + 250);
     }
   }
 
@@ -401,6 +453,7 @@ export function createCalendar(db, openExam) {
     const dateKey = new Date(date).toISOString().slice(0, 10);
     details.replaceChildren();
     const heading = add(details, 'h4', dayLabel().format(date));
+    heading.id = 'home-day-heading';
     const slots = slotsByDay.get(date) || [];
     if (!slots.length) add(details, 'p', t('ไม่มีรอบจองในวันนี้')).className = 'muted';
     const summary = slots[0];
@@ -575,7 +628,7 @@ export function createCalendar(db, openExam) {
     const changed = firstOfMonth(date) !== month;
     const enteringDecember = new Date(date).getUTCMonth() === 11;
     const winterTheme = byId('calendar').querySelector('.calendar-heading').dataset.month === '12';
-    if (changed && (enteringDecember || winterTheme)
+    if (user.role === 'admin' && changed && (enteringDecember || winterTheme)
         && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const height = frame.getBoundingClientRect().height;
       endReveal();
@@ -663,7 +716,9 @@ export function createCalendar(db, openExam) {
       endReveal();
       if (cancellationChannel) db.removeChannel(cancellationChannel);
       cancellationChannel = null;
+      closeDay();
       user = profile;
+      updateTheme();
       if (profile?.role === 'student') {
         cancellationChannel = db.channel('calendar-cancellations-' + profile.id)
           .on('postgres_changes', {event: 'INSERT', schema: 'public', table: 'calendar_cancelled_rounds'}, () => {

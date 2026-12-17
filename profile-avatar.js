@@ -27,6 +27,7 @@ export function createAvatarPicker(db) {
   function render() {
     opener.title = opener.ariaLabel = text('เปลี่ยนรูปโปรไฟล์', 'Change profile picture');
     paint(get('avatar-face'), saved);
+    paint(get('home-face'), saved);
     get('avatar-title').textContent = text('เลือกรูปโปรไฟล์', 'Choose a profile picture');
     get('avatar-cancel').textContent = text('ยกเลิก', 'Cancel');
     save.textContent = busy ? text('กำลังบันทึก…', 'Saving…') : text('บันทึก', 'Save');

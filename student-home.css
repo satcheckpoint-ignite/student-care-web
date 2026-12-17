@@ -1,0 +1,432 @@
+/* The student shell does not style Admin, authentication or Exam Mode. */
+@font-face {
+  font-family: Student;
+  src: url(fonts/noto-sans-thai-latin-wght-normal.woff2) format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Student;
+  src: url(fonts/noto-sans-thai-thai-wght-normal.woff2) format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0E01-0E5B;
+}
+html:has(.student-home) { scroll-padding-top: 84px; }
+body.student-home:has(#dashboard) {
+  background: #fbf9f5;
+  color: #30262a;
+  --home-width: min(1160px, 92vw);
+}
+.student-home :is(.bar, #dashboard) {
+  --navy: #801b28;
+  --line: #ebe5df;
+  --muted: #746d70;
+  --gold: #ffbf27;
+  --green: #16704e;
+  font: 15px/1.55 Student, system-ui, sans-serif;
+}
+.home-icon {
+  width: 1.34em;
+  height: 1.34em;
+  flex: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.student-home main { max-width: var(--home-width); padding: 26px 0 44px; }
+body.student-home:has(#dashboard) > .bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: white;
+  padding: 0 max(4vw, (100% - 1160px) / 2);
+  gap: 12px;
+  min-height: 76px;
+}
+.student-home .wordmark { font-size: 23px; letter-spacing: -.045em; gap: 9px; }
+.student-home .wordmark strong { font-weight: 810; }
+.student-home .brand-icon { width: 35px; border-radius: 11px; }
+.student-home .checkpoint-tabs {
+  margin: 0;
+  gap: clamp(16px, 2.7vw, 44px);
+  align-self: stretch;
+  justify-content: center;
+}
+.student-home .checkpoint-tabs button, .student-home #booking-subnav button {
+  position: relative;
+  padding: 0 3px;
+  font-weight: 620;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #686064;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+.student-home .checkpoint-tabs :is(#show-bookings, #show-student-seven):disabled {
+  color: #8a8281;
+  background: none;
+  cursor: not-allowed;
+  opacity: .76;
+}
+.student-home .checkpoint-tabs button:is(:enabled:hover, [aria-pressed=true]),
+.student-home #booking-subnav button:is(:enabled:hover, [aria-pressed=true]) { color: var(--navy); }
+.student-home .checkpoint-tabs button[aria-pressed=true]::after,
+.student-home #booking-subnav button[aria-pressed=true]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--navy);
+  border-radius: 4px 4px 0 0;
+}
+.student-home #booking-badge { position: absolute; left: 95%; top: 14%; font-size: 11px; background: #ffedbb; }
+#home-account { position: relative; }
+#home-account summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 20px;
+  border-left: 1px solid var(--line);
+  font-size: 16px;
+  font-weight: 620;
+}
+#home-account summary::-webkit-details-marker { display: none; }
+#home-account .home-icon { width: 17px; }
+#home-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: min(10vw, 125px); }
+#home-face { width: 40px; height: 40px; font-size: 23px; flex: none; }
+#home-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(345px, 92vw);
+  max-height: calc(100dvh - 76px);
+  overflow-y: auto;
+  padding: 19px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 12px 32px #42280624;
+  display: grid;
+  gap: 14px;
+}
+#home-menu #identity { font-size: 20px; margin: 0; }
+#home-menu .access-expiry { margin: 0; line-height: 1.75; }
+#home-menu #student-language { margin: 0; }
+.student-home #title { display: none; }
+.student-home #dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.student-home #dashboard:has(#home-side:not([hidden])) {
+  grid-template-columns: minmax(0, 2fr) minmax(328px, 1fr);
+}
+.student-home #dashboard > * { min-width: 0; overflow-wrap: anywhere; }
+.student-home #dashboard > .card, #home-side .card {
+  margin: 0;
+  border-radius: 20px;
+  box-shadow: 0 3px 10px #442b1704, 0 8px 24px #38221004;
+}
+.student-home #class-cancellations, #home-hero { grid-column: 1 / -1; }
+#home-hero {
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+  border-radius: 22px;
+  background: #fff3dc;
+  box-shadow: 0 3px 12px #42280608;
+  padding: 28px 38px;
+}
+.home-scene {
+  position: absolute;
+  right: 0;
+  width: 65%;
+  height: 100%;
+  top: 0;
+  background: url(storybook-forest.webp) 50% 50% / cover;
+  z-index: -2;
+}
+#home-hero[data-winter=true] .home-scene {
+  background-image: url(december-snowtown-desktop.webp);
+  background-position: 50% 59%;
+  transform: scaleX(-1);
+}
+#home-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,#fff4df 0%,#fff3dc 35%,#fff2d9f5 40%,#fff2d9be 46%,#fff2d960 53%,#fff2d900 64%);
+  z-index: -1;
+}
+#home-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px #6d3b1215;
+  border-radius: inherit;
+}
+#home-hero > :not(.home-scene) { max-width: 48%; }
+#home-hero :is(h1, .home-date, .home-actions, button, .home-actions span),
+#home-side :is(button, .home-side-heading, .home-meta, .home-online, .home-onsite) {
+  display: flex;
+  align-items: center;
+}
+.home-date { font-size: 14px; font-weight: 590; color: #81583b; gap: 7px; margin-bottom: 7px; }
+.home-date .home-icon, .home-actions span .home-icon { width: 17px; height: 17px; }
+#home-hero h1 { color: #5b1722; gap: 11px; font-size: 36px; line-height: 1.35; letter-spacing: -.03em; margin: 0; }
+#home-hero h1::after { content: ""; width: 36px; height: 36px; flex: none; background: url(home-spark.svg) center / contain no-repeat; }
+#home-hero p { font-size: 17px; margin: 4px 0 20px; color: #523c38; }
+.home-actions { gap: 8px 18px; flex-wrap: wrap; }
+.home-actions button, #home-task button { gap: 12px; border-radius: 11px; padding: 10px 17px; font-weight: 620; }
+.home-actions span { font-size: 14px; font-weight: 580; color: #78503b; gap: 6px; }
+#home-side { display: grid; gap: 20px; }
+#home-side .card { padding: 22px 23px; }
+#home-side h2 { font-size: 18px; margin: 0; letter-spacing: -.02em; }
+.home-side-heading { justify-content: space-between; gap: 6px; }
+#home-side button:not(.secondary) { background: none; border: 0; padding: 0; border-radius: 0; }
+#home-side .home-side-heading button { min-height: 30px; font-size: 13px; color: var(--navy); gap: 2px; white-space: nowrap; }
+.home-side-heading button:hover { text-decoration: underline; }
+#home-upcoming > p { margin: 12px 0 0; color: var(--muted); }
+#home-side #home-upcoming .home-item {
+  width: 100%;
+  text-align: left;
+  gap: 14px;
+  padding: 19px 0;
+  border-bottom: 1px solid #efeae5;
+  color: inherit;
+  font-weight: 600;
+}
+#home-side #home-upcoming .home-item:last-child { border: none; padding-bottom: 0; }
+.home-item strong { font-size: 16px; }
+.home-item:hover strong { color: var(--navy); }
+.home-item > .home-icon { margin-left: auto; color: #958a88; width: 18px; }
+.home-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  border-radius: 13px;
+  min-width: 55px;
+  height: 62px;
+  font-size: 12px;
+  background: #f7f4f0;
+  color: #524643;
+}
+.home-tile b { font-size: 23px; line-height: 1.2; }
+.home-tile.today { color: var(--navy); background: #f9eded; }
+.home-meta, .home-online, .home-onsite { font-size: 13px; margin-top: 3px; gap: 6px; }
+.home-meta { color: var(--muted); font-weight: 450; }
+.home-online { color: var(--green); }
+.home-onsite { color: #8b6042; }
+.home-item span .home-icon { width: 15px; height: 15px; }
+#home-task { overflow: hidden; position: relative; background: linear-gradient(115deg,#fff 20%,#fff8e7); }
+#home-task h3 { margin: 16px 0 0; font-size: 18px; max-width: 64%; }
+#home-task p { margin: 2px 0 16px; color: var(--muted); font-size: 14px; max-width: 64%; }
+#home-task button { padding: 8px 14px; min-height: 38px; font-size: 14px; border-color: #e8d4ce; }
+#home-task img { position: absolute; width: 36%; max-width: 144px; right: 3%; bottom: 12%; pointer-events: none; }
+
+.student-home #booking-subnav { padding: 0 24px; gap: 32px; }
+.student-home #booking-subnav button { font-size: 16px; min-height: 61px; padding: 0; }
+.student-home #booking-subnav button[aria-pressed=true]::after { background: var(--gold); height: 4px; }
+.student-home .practice-badge { color: #764212; background: #ffedbb; }
+.student-home #booking-subnav ~ .card { padding: 20px 24px 22px; }
+.student-home .calendar-heading > div:first-of-type, .student-home #calendar > #calendar-day-details { display: none; }
+.student-home #calendar-month { font-size: 20px; letter-spacing: -.02em; margin: 0; }
+.student-home .calendar-heading button { min-height: 35px; min-width: 35px; padding: 4px 9px; color: inherit; border-color: var(--line); }
+.student-home #calendar-today { font-size: 13px; padding-inline: 13px; font-weight: 620; }
+.student-home .calendar-weekdays {
+  background: #f8f6f3;
+  border-radius: 10px;
+  padding: 8px 0;
+  margin: 16px 0 4px;
+  gap: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #645e5c;
+}
+.student-home #calendar-days { gap: 0; border-bottom: 1px solid #efece8; }
+.student-home #dashboard #calendar-days .calendar-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: start;
+  align-items: center;
+  gap: 3px;
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+  border-bottom: 1px solid #efece8;
+  min-height: 68px;
+  margin-bottom: -1px;
+  padding: 6px 3px;
+  color: #41373a;
+  font-size: 15px;
+  font-weight: 560;
+}
+.student-home #dashboard #calendar-days .calendar-cell:enabled:hover { background: #faf7f3; }
+.student-home .calendar-cell > span:first-child { min-width: 26px; line-height: 26px; border-radius: 50%; }
+.student-home .calendar-cell[aria-current=date] > span:first-child { background: var(--navy); color: white; font-weight: 700; }
+.student-home .calendar-cell[aria-pressed=true]:not([aria-current]) > span:first-child { box-shadow: inset 0 0 0 2px var(--gold); }
+.student-home .calendar-cell-title {
+  font-size: 12px;
+  font-weight: 625;
+  line-height: 1.45;
+  padding: 3px 9px;
+  max-width: 100%;
+  margin: 0;
+  border-radius: 7px;
+  background: #f3f2f1;
+  color: #645f61;
+}
+.student-home .calendar-cell-title[data-state=available] { color: #865215; background: #fff1d2; }
+.student-home .calendar-cell-title[data-state=available]::before { content: "+ "; }
+.student-home .calendar-cell-title[data-state=booked] { color: var(--green); background: #e2f5ed; }
+.student-home .calendar-cell-title[data-state=past]::before { content: none; }
+.student-home .calendar-cell-title[data-state=cancelled] { color: #804844; background: #f7efee; }
+.student-home .calendar-cell-title small { display: none; }
+.home-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 20px;
+  margin-top: 16px;
+  font-size: 12px;
+  color: #645e5c;
+}
+.home-legend span { display: flex; align-items: center; gap: 6px; }
+.home-legend span::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #b3adaa; }
+#home-legend-available::before { background: #e8a936; }
+#home-legend-booked::before { background: #49ad82; }
+#home-legend-cancelled::before { background: #cd9998; }
+#calendar:not(:has([data-state=closed])) #home-legend-closed { display: none; }
+.student-home .calendar-cell-title[data-state=closed] { background: #e9edf5; color: #455478; }
+#home-legend-closed::before { background: #8195ba; }
+#home-day {
+  width: min(92vw, 480px);
+  max-height: 85dvh;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  color: inherit;
+  overflow-wrap: anywhere;
+  box-shadow: 0 15px 65px #43112026;
+}
+#home-day::backdrop { background: #27192665; backdrop-filter: blur(3px); }
+#home-day > button {
+  float: right;
+  background: white;
+  color: var(--navy);
+  border-color: var(--line);
+  width: 36px;
+  min-height: 36px;
+  font-size: 20px;
+  padding: 0;
+}
+#home-day #calendar-day-details { padding: 0; margin: 0; background: none; }
+#home-day #calendar-day-details h4 { font-size: 18px; margin: 0 42px 16px 0; }
+#home-day #calendar-day-details article { border: 1px solid var(--line); padding: 16px; border-radius: 14px; }
+#home-day .booking-mode-form > *, #home-day .calendar-exam { width: 100%; }
+#home-day #calendar-status { color: var(--navy); font-weight: 600; }
+@media (max-width: 1020px) {
+  body.student-home:has(#dashboard) { --home-width: 94vw; }
+  body.student-home:has(#dashboard) > .bar { padding-inline: 3vw; min-height: 68px; }
+  .student-home .checkpoint-tabs { gap: 14px; }
+  .student-home .checkpoint-tabs button { font-size: 14px; gap: 5px; }
+  .student-home .wordmark { font-size: 20px; }
+  #home-account summary { padding-left: 10px; gap: 6px; }
+  #home-hero { padding: 25px 28px; }
+  .student-home #dashboard:has(#home-side:not([hidden])) { grid-template-columns: minmax(0,1fr) 300px; gap: 14px; }
+  .student-home #booking-subnav { gap: 20px; padding: 0 18px; }
+  .student-home #booking-subnav button { font-size: 15px; }
+  .student-home #booking-subnav ~ .card, #home-side .card { padding: 18px; }
+  .student-home .calendar-cell-title { font-size: 11px; padding: 3px 5px; }
+  .home-legend { column-gap: 10px; }
+  #home-task img { width: 31%; }
+}
+@media (max-width: 920px) {
+  html:has(.student-home) { scroll-padding-top: 122px; }
+  body.student-home:has(#dashboard) > .bar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0;
+    padding-top: 12px;
+  }
+  .student-home .checkpoint-tabs { grid-column: 1/-1; grid-row: 2; justify-content: space-around; gap: 0; }
+  .student-home .checkpoint-tabs button { min-height: 52px; }
+  #home-account summary { border: 0; }
+  #home-name { max-width: 25vw; }
+  #home-face { width: 35px; height: 35px; }
+  .student-home #dashboard:has(#home-side:not([hidden])) { grid-template-columns: minmax(0,1fr); }
+  #home-side { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; align-items: start; }
+  #home-hero::before { background: linear-gradient(90deg,#fff4df 0%,#fff3dc 40%,#fff3dcb0 57%,transparent 80%); }
+  #home-hero p { font-size: 15px; }
+  #home-hero h1 { font-size: 30px; }
+  .home-actions { gap: 8px 12px; }
+  #home-hero[data-winter=true] .home-scene { background-position: 36% 54%; }
+}
+@media (max-width: 640px) {
+  body.student-home:has(#dashboard) { --home-width: calc(100% - 28px); }
+  body.student-home:has(#dashboard) > .bar { padding: 10px 14px 0; }
+  .student-home .wordmark { font-size: 19px; gap: 7px; }
+  .student-home .brand-icon { width: 31px; }
+  #home-account summary { font-size: 14px; }
+  .student-home .checkpoint-tabs { justify-content: space-between; padding-top: 5px; }
+  .student-home .checkpoint-tabs button { font-size: 12px; flex-direction: column; gap: 4px; min-height: 62px; padding: 0 2px; }
+  .student-home .checkpoint-tabs .home-icon { width: 19px; height: 19px; }
+  .student-home #booking-badge { left: calc(50% + 6px); top: 4px; }
+  .student-home main { padding-top: 14px; }
+  #home-hero { padding: 18px 16px; border-radius: 17px; }
+  #home-hero > :not(.home-scene) { max-width: 57%; }
+  .home-scene { width: 59%; }
+  #home-hero[data-winter=true] .home-scene { background-position: 21% 53%; }
+  #home-hero::before { background: linear-gradient(90deg,#fff3dc 41%,#fff3dcf0 47%,#fff3dcb5 55%,#fff3dc00 74%); }
+  #home-hero h1 { font-size: 25px; gap: 5px; }
+  #home-hero h1::after { width: 24px; }
+  .home-date { font-size: 11px; gap: 4px; margin-bottom: 5px; }
+  .home-date .home-icon, .home-actions span .home-icon { width: 14px; height: 14px; }
+  #home-hero p { font-size: 14px; margin: 3px 0 12px; }
+  #home-hero p span { display: block; }
+  #home-hero .home-actions { flex-direction: column; gap: 7px; align-items: flex-start; }
+  .home-actions button { font-size: 13px; padding: 9px 12px; min-height: 40px; gap: 6px; }
+  .home-actions span { font-size: 12px; }
+  .student-home #booking-subnav { gap: 4px; justify-content: space-between; padding: 0 14px; }
+  .student-home #booking-subnav button { font-size: 14px; min-height: 52px; min-width: 0; flex: 0 1 auto; gap: 4px; }
+  :lang(en) .student-home #booking-subnav button { font-size: 12px; }
+  .student-home #booking-subnav ~ #calendar { padding: 14px 10px; }
+  .student-home #calendar-month { font-size: 17px; }
+  .student-home #calendar-today { padding-inline: 7px; }
+  :lang(en) .student-home #calendar-month { font-size: 15px; }
+  .student-home .calendar-weekdays { font-size: 12px; margin-top: 13px; }
+  .student-home #dashboard #calendar-days .calendar-cell { font-size: 13px; padding: 6px 1px; min-height: 59px; }
+  .student-home .calendar-cell-title { font-size: 10px; padding: 3px 1px; letter-spacing: -.03em; width: 98%; }
+  .home-legend { font-size: 11px; }
+  .home-legend span { gap: 4px; }
+  .home-legend span::before { width: 7px; height: 7px; }
+  #home-side { grid-template-columns: minmax(0,1fr); }
+  .student-home #dashboard > .card, #home-side .card { border-radius: 16px; }
+  #home-task img { max-width: 120px; }
+}
+@media (max-width: 365px) {
+  .student-home .checkpoint-tabs button { font-size: 11px; }
+  .student-home #booking-subnav button { font-size: 12px; }
+  .student-home #booking-subnav { padding: 0 10px; }
+  .student-home .calendar-cell-title { font-size: 9px; }
+  .home-legend { font-size: 10px; column-gap: 6px; }
+  #home-hero { padding-left: 12px; }
+  .home-date { font-size: 10px; }
+  #home-hero h1 { font-size: 22px; }
+  #home-hero p { font-size: 13px; }
+  .home-actions button { font-size: 12px; }
+  #home-name { max-width: 19vw; }
+  .student-home #calendar .calendar-heading .actions button { min-width: 31px; padding-inline: 6px; }
+  body.student-home:has(#dashboard) { --home-width: calc(100% - 20px); }
+}

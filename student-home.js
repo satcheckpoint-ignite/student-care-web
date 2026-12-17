@@ -1,0 +1,291 @@
+import { t, dateFormatter } from './student-language.js?v=10';
+
+const byId = id => document.getElementById(id);
+const text = (th, en) => document.documentElement.lang === 'en' ? en : th;
+const format = options => dateFormatter({ timeZone: 'Asia/Bangkok', ...options });
+const dateLabel = format({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const monthLabel = format({ month: 'short' });
+const dayLabel = format({ day: 'numeric' });
+const timeLabel = format({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const day = value => new Date(+new Date(value) + 7 * 3600000).toISOString().slice(0, 10);
+const time = date => timeLabel().format(new Date(date));
+const times = row => time(row.starts_at) + (row.ends_at ? '–' + time(row.ends_at) : '') + text(' น.', '');
+
+const paths = {
+  cal: 'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2zM7 3v4m10-4v4M3 10h18M7 14h1m3 0h1m4 0h1M7 17h1m3 0h1',
+  book: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14',
+  cap: 'M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6m4-2v7',
+  bolt: 'M13 2 4 14h7l-1 8 10-13h-8z',
+  down: 'm6 9 6 6 6-6', next: 'm9 6 6 6-6 6', go: 'M4 12h16m-6-6 6 6-6 6',
+  ok: 'm5 12 5 5 10-11', time: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
+  video: 'M4 6h10q2 0 2 2v8q0 2-2 2H4q-2 0-2-2V8q0-2 2-2zm12 4 6-3v10l-6-3',
+  pin: 'M20 10q0 5-8 12-8-7-8-12a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+};
+
+function icon(key) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add('home-icon');
+  const path = document.createElementNS(svg.namespaceURI, 'path');
+  path.setAttribute('d', paths[key]);
+  svg.append(path);
+  return svg;
+}
+
+function add(parent, tag, content, className) {
+  const node = document.createElement(tag);
+  if (content) node.textContent = content;
+  if (className) node.className = className;
+  parent.append(node);
+  return node;
+}
+
+export function createStudentHome({ db, exams, selectSection, fetchAppointments }) {
+  const account = byId('home-account');
+  const menu = byId('home-menu');
+  const hero = byId('home-hero');
+  const side = byId('home-side');
+  const task = byId('home-task');
+  const legend = document.querySelector('.home-legend');
+  const list = byId('home-upcoming');
+  const nav = document.querySelector('.checkpoint-tabs');
+  const action = hero.querySelector('button');
+  const note = hero.querySelector('.home-actions span');
+  const viewAll = side.querySelector('.home-side-heading button');
+  const restore = [];
+  let user, section, appointments, exam, nextTask, count, failed, timer, lastRefresh;
+  let version = 0, taskVersion = 0, statusVersion = 0;
+
+  account.querySelector('summary').append(icon('down'));
+  hero.querySelector('.home-date').prepend(icon('cal'));
+  viewAll.onclick = () => selectSection('appointments');
+  task.querySelector('button').onclick = () => selectSection('practice', nextTask?.slot_id);
+  document.addEventListener('click', e => {
+    if (account.open && !account.contains(e.target)) account.open = false;
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && account.open && !document.querySelector('dialog[open]')) {
+      account.open = false;
+      account.querySelector('summary').focus();
+    }
+  });
+
+  // Move the existing controls, preserving listeners and returning them for Admin.
+  function move(node, parent, before = null) {
+    const mark = document.createComment(node.id);
+    node.before(mark);
+    parent.insertBefore(node, before);
+    restore.push(() => mark.replaceWith(node));
+  }
+
+  function mount(profile) {
+    user = profile;
+    document.body.classList.add('student-home');
+    move(nav, account.parentNode, account);
+    for (const node of [document.querySelector('.profile-identity'), byId('student-language').parentNode,
+      byId('access-expiry'), byId('privacy-profile'), byId('logout')]) move(node, menu);
+    const heading = document.querySelector('.calendar-heading');
+    move(byId('calendar-month'), heading, heading.firstChild);
+    for (const [id, key] of [['bookings','cal'], ['papers','book'], ['courses','cap'], ['student-seven','bolt']]) {
+      const symbol = icon(key);
+      byId('show-' + id).prepend(symbol);
+      restore.push(() => symbol.remove());
+    }
+    account.hidden = false;
+    byId('home-name').textContent = user.display_name;
+    legend.hidden = false;
+    localize();
+  }
+
+  function reset() {
+    version++;
+    taskVersion++;
+    statusVersion++;
+    clearTimeout(timer);
+    user = section = appointments = exam = nextTask = count = undefined;
+    failed = false;
+    account.open = false;
+    account.hidden = hero.hidden = side.hidden = task.hidden = legend.hidden = true;
+    while (restore.length) restore.pop()();
+    document.body.classList.remove('student-home');
+    byId('home-name').textContent = '';
+    list.replaceChildren();
+    hero.querySelector('h1 span').textContent = '';
+    hero.querySelector('p').replaceChildren();
+    task.querySelector('h3').textContent = '';
+    action.onclick = null;
+  }
+
+  function localize() {
+    if (!user) return;
+    byId('show-courses').lastChild.nodeValue = text('คอร์สที่ซื้อ', 'Courses');
+    byId('calendar-today').firstChild.nodeValue = text('เดือนนี้', 'Today');
+    document.querySelectorAll('.calendar-weekdays span').forEach((el, i) => {
+      el.firstChild.nodeValue = text(['จันทร์','อังคาร','พุธ','พฤหัสฯ','ศุกร์'][i], ['Mon','Tue','Wed','Thu','Fri'][i]);
+    });
+    account.querySelector('summary').ariaLabel = text('โปรไฟล์ ', 'Profile ') + user.display_name;
+    hero.querySelector('h1 span').textContent = text('สวัสดี ', 'Hello ') + user.display_name + '!';
+    side.querySelector('h2').textContent = text('นัดหมายของฉัน', 'My appointments');
+    viewAll.replaceChildren(text('ดูทั้งหมด', 'View all'), icon('next'));
+    legend.replaceChildren();
+    for (const [state, th, en] of [
+      ['available','เปิดจอง','Available'], ['booked','จองแล้ว','Booked'], ['past','ผ่านแล้ว','Past'],
+      ['closed','ปิดรับจอง','Unavailable'], ['cancelled','ยกเลิกแล้ว','Cancelled']
+    ]) add(legend, 'span', text(th, en)).id = 'home-legend-' + state;
+    render();
+    renderPractice();
+  }
+
+  function select(name) {
+    if (!user) return;
+    const first = !section;
+    section = name;
+    hero.hidden = name !== 'booking';
+    side.hidden = !user.booking || name === 'studentSeven';
+    if (first && user.booking && name !== 'appointments') refresh();
+    if (!first && window.scrollY > 0) window.scrollTo(0, 0);
+  }
+
+  function open(row) {
+    if (!row?.slot_id) return selectSection('appointments');
+    return exams.open({ ...row, id: row.slot_id, lesson_title: row.title });
+  }
+
+  function renderAppointment(row) {
+    const start = new Date(row.starts_at);
+    const item = add(list, 'button', '', 'home-item');
+    item.type = 'button';
+    item.onclick = () => open(row);
+    const tile = add(item, 'span', '', 'home-tile');
+    if (day(start) === day(Date.now())) tile.classList.add('today');
+    add(tile, 'b', dayLabel().format(start));
+    tile.append(monthLabel().format(start));
+    const description = add(item, 'span');
+    add(description, 'strong', row.title);
+    add(description, 'span', times(row), 'home-meta').prepend(icon('time'));
+    const online = row.attendance_mode === 'online';
+    const mode = online ? 'Online' : row.attendance_mode === 'onsite' ? 'Onsite' : row.location;
+    if (mode) add(description, 'span', mode, online ? 'home-online' : 'home-onsite').prepend(icon(online ? 'video' : 'pin'));
+    item.append(icon('next'));
+  }
+
+  function render() {
+    if (!user?.booking) return;
+    const now = Date.now();
+    const today = day(now);
+    const row = appointments?.[0];
+    const date = row && new Date(row.starts_at);
+    hero.dataset.winter = String(today.slice(5, 7) === '12');
+    hero.querySelector('.home-date span').textContent = dateLabel().format(now);
+    const line = hero.querySelector('p');
+    list.replaceChildren();
+    note.replaceChildren();
+    action.hidden = !appointments;
+    if (!row) {
+      line.textContent = failed ? t('โหลดนัดหมายไม่สำเร็จ กรุณาเปิดแท็บนี้อีกครั้ง')
+        : !appointments ? t('กำลังโหลดนัดหมาย…') : text('เลือกรอบเรียนถัดไปจากปฏิทินได้เลย', 'Choose your next class on the calendar.');
+      add(list, 'p', appointments ? t('ยังไม่มีนัดหมายที่กำลังจะมาถึง') : line.textContent);
+      action.replaceChildren(t('ปฏิทิน'), icon('go'));
+      action.onclick = () => byId('calendar').scrollIntoView({ block: 'start' });
+      return;
+    }
+    appointments.slice(0, 2).forEach(renderAppointment);
+    const sameDay = day(date) === today;
+    line.replaceChildren(sameDay ? text('วันนี้มีเรียน ', 'Today’s class · ') : text('นัดถัดไป ', 'Next class · '));
+    add(line, 'strong', row.title);
+    const when = sameDay ? '' : dayLabel().format(date) + ' ' + monthLabel().format(date) + ' · ';
+    add(line, 'span', ' ' + when + text('เวลา ', '') + times(row));
+    const status = exam?.status;
+    let label = row.slot_id ? t('ข้อสอบและข้อมูลเข้าเรียน') : t('นัดหมาย');
+    if (status === 'ready' || status === 'open') {
+      label = exam.deadline ? text('ทำข้อสอบต่อ', 'Resume exam') : text('ทำข้อสอบก่อนเรียน', 'Take pre-class exam');
+      const end = Math.min(Date.parse(exam.closes_at), Date.parse(exam.deadline || exam.closes_at));
+      if (Number.isFinite(end)) {
+        const prefix = day(end) === today ? '' : dayLabel().format(end) + ' ' + monthLabel().format(end) + ' ';
+        note.append(icon('time'), text('ส่งก่อน ', 'Due by ') + prefix + time(end) + text(' น.', ''));
+      }
+    } else if (status === 'submitted') {
+      label = text('ดูผลสอบและข้อมูลเข้าเรียน', 'Results and class details');
+      note.append(icon('ok'), t('ส่งคำตอบแล้ว'));
+    } else if (['closed','expired','none','removed'].includes(status)) {
+      label = t('ข้อมูลเข้าเรียน');
+    } else if (status === 'early' && exam.opens_at) {
+      const at = new Date(exam.opens_at);
+      note.append(icon('time'), text('เปิดสอบ ', 'Opens ') + dayLabel().format(at) + ' ' + monthLabel().format(at) + ' ' + time(at));
+    }
+    action.replaceChildren(label, icon('go'));
+    action.onclick = () => open(row);
+  }
+
+  // Only slot_exam reads status. Starting an attempt stays behind the existing Start Exam action.
+  function schedule() {
+    clearTimeout(timer);
+    if (!user?.booking) return;
+    const now = Date.now();
+    const row = appointments?.[0];
+    const boundaries = [row?.ends_at || row?.starts_at, exam?.opens_at, exam?.closes_at, exam?.deadline]
+      .map(Date.parse).filter(value => value > now);
+    const midnight = Date.parse(day(now) + 'T00:00:00+07:00') + 86400000;
+    timer = setTimeout(() => refresh(), Math.min(midnight, ...boundaries) - now + 500);
+  }
+
+  function examStatus(id, data) {
+    if (!user?.booking || appointments?.[0]?.slot_id !== id) return;
+    statusVersion++;
+    const { status, opens_at, closes_at, deadline } = data;
+    exam = { status, opens_at, closes_at, deadline };
+    render();
+    schedule();
+  }
+
+  async function refresh(pending) {
+    if (!user?.booking) return;
+    lastRefresh = Date.now();
+    const id = ++version;
+    const { data, error } = await (pending || fetchAppointments());
+    if (version !== id) return;
+    failed = !!error;
+    appointments = error ? null : data.filter(r => !r.cancelled && Date.parse(r.ends_at || r.starts_at) > Date.now())
+      .sort((a,b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
+    const row = appointments?.[0];
+    exam = null;
+    render();
+    schedule();
+    if (!row?.slot_id) return;
+    const read = ++statusVersion;
+    const result = await db.rpc('slot_exam', { p_slot_id: row.slot_id });
+    if (version === id && statusVersion === read && result.data) examStatus(row.slot_id, result.data);
+  }
+
+  function renderPractice() {
+    task.hidden = !user?.practice || !count;
+    if (task.hidden) return;
+    task.querySelector('h2').textContent = t('แบบฝึกหัดเสริม');
+    task.querySelector('h3').textContent = nextTask?.practice_title || text('รอทำ ' + count + ' ชุด', 'Pending · ' + count);
+    const n = nextTask?.source_numbers?.length;
+    task.querySelector('p').textContent = n ? text('ทบทวนข้อที่ผิด · ' + n + ' ข้อ', 'Review · ' + n + ' questions') : '';
+    task.querySelector('button').replaceChildren(nextTask ? text('เริ่มทำ', 'Start practice') : text('ดูทั้งหมด', 'View all'), icon('go'));
+  }
+
+  async function practiceCount(value) {
+    if (!user?.practice || value === count) return;
+    count = value;
+    user.pending_practice = value;
+    nextTask = null;
+    const request = ++taskVersion;
+    renderPractice();
+    if (!count) return;
+    // Load only the summary. Fetch questions via the regular practice flow on click.
+    const { data } = await db.rpc('my_exam_practice').select('slot_id,practice_title,source_numbers')
+      .is('submitted_at', null).order('assigned_at', { ascending: false }).limit(1);
+    if (request !== taskVersion) return;
+    nextTask = data?.[0];
+    renderPractice();
+  }
+
+  window.addEventListener('focus', () => {
+    if (user?.booking && Date.now() - lastRefresh > 60000 && !document.querySelector('dialog[open]')) refresh();
+  });
+  return { mount, reset, select, refresh, localize, practiceCount, examStatus };
+}

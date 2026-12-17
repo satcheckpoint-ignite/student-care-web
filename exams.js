@@ -73,7 +73,7 @@ function questionTags(editor, subjects) {
   return { load, read };
 }
 
-export function createExams(db) {
+export function createExams(db, { onPracticeCount, onExamStatus } = {}) {
   const dialog = byId('exam-dialog');
   const body = byId('exam-dialog-body');
   const status = byId('exam-dialog-status');
@@ -835,6 +835,7 @@ export function createExams(db) {
   }
 
   function showStudent(slot, data, request) {
+    onExamStatus?.(slot.id, data);
     const messages = {
       early: t('ข้อสอบจะเปิดตามเวลาที่แสดงด้านบน'),
       none: t('รอบนี้ยังไม่มีชุดข้อสอบ'),
@@ -1390,6 +1391,7 @@ export function createExams(db) {
       form.remove();
       dialog.scrollTop = 0;
       status.textContent = t('ส่งคำตอบแล้ว');
+      onExamStatus?.(slot.id, { status: 'submitted' });
       void showTiming(slot, request);
     });
   }
@@ -1582,6 +1584,7 @@ export function createExams(db) {
   let practiceVersion = 0;
 
   function setPracticeCount(count) {
+    onPracticeCount?.(Number(count) || 0);
     for (const id of ['practice-badge', 'booking-badge']) {
       const badge = byId(id);
       badge.hidden = !(count > 0);
@@ -1692,6 +1695,14 @@ export function createExams(db) {
     showSets,
     showReports,
     showPractice,
+    async startPractice(slotId) {
+      const version = dialogRequest;
+      const tasks = await showPractice();
+      const task = tasks?.find(row => row.slot_id === slotId);
+      if (task && version === dialogRequest && !dialog.open && !task.submitted_at && !byId('exam-practice').hidden) {
+        openPractice(task);
+      }
+    },
     setPracticeCount,
     setUser(profile) {
       user = profile;

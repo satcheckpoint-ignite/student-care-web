@@ -1,10 +1,11 @@
+import { createStudentHome } from './student-home.js?v=1';
 import { privacy } from './privacy.js?v=1';
-import { createAvatarPicker } from './profile-avatar.js';
+import { createAvatarPicker } from './profile-avatar.js?v=2';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=10';
 import { projectUrl, publishableKey } from './config.js';
-import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=35';
+import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=36';
 import { createOperations } from './operations.js?v=7';
-import { createExams } from './exams.js?v=67';
+import { createExams } from './exams.js?v=68';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
@@ -19,6 +20,7 @@ let avatar;
 let calendar;
 let operations;
 let exams;
+let home;
 let currentUser = null;
 let signedInUser = null;
 let activeSection = 'booking';
@@ -57,6 +59,7 @@ function watchCancellationNotices(user) {
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'class_cancellation_notices',filter:'student_id=eq.' + user.id},() => {
       refresh();
       if (activeSection === 'appointments') loadAppointments();
+      else home.refresh();
       if (activeSection === 'booking') calendar.refresh();
     }).subscribe(state => { if (state === 'SUBSCRIBED') refresh(); });
   refresh();
@@ -105,7 +108,7 @@ function addAppointmentResponse(item, row) {
       return;
     }
     if (data === 'cancelled') calendar.refresh();
-    if (activeSection !== 'appointments') return;
+    if (activeSection !== 'appointments') return home.refresh();
     await loadAppointments();
     if (owner !== currentUser || activeSection !== 'appointments') return;
     if (!byId('appointment-status').textContent) {
@@ -117,6 +120,11 @@ function addAppointmentResponse(item, row) {
   no.addEventListener('click', () => respond(false));
 }
 
+async function fetchAppointments() {
+  const result = await db.rpc('my_appointments_with_response');
+  return result.error?.code === 'PGRST202' ? db.rpc('my_appointments') : result;
+}
+
 async function loadAppointments() {
   const user = currentUser;
   const request = ++appointmentLoad;
@@ -124,8 +132,9 @@ async function loadAppointments() {
   upcoming.replaceChildren();
   history.replaceChildren();
   state.textContent = t('กำลังโหลดนัดหมาย…');
-  let { data, error } = await db.rpc('my_appointments_with_response');
-  if (error?.code === 'PGRST202') ({ data, error } = await db.rpc('my_appointments'));
+  const pending = fetchAppointments();
+  home.refresh(pending);
+  const { data, error } = await pending;
   if (currentUser !== user || request !== appointmentLoad || activeSection !== 'appointments') return;
   state.textContent = error ? t('โหลดนัดหมายไม่สำเร็จ กรุณาเปิดแท็บนี้อีกครั้ง') : '';
   if (error) return;
@@ -176,12 +185,13 @@ async function loadAppointments() {
   }
 }
 
-async function selectSection(section) {
+async function selectSection(section, practiceSlot) {
   const user = currentUser;
   if (!user?.[section]) return;
   const examSection = section === 'exams' || section === 'seven';
   if (examSection && !exams.selectCollection(section)) return;
   activeSection = section;
+  home.select(section);
   byId('seven-monitor').hidden = section !== 'monitor';
   byId('show-monitor').setAttribute('aria-pressed', String(section === 'monitor'));
   exams.monitor(section === 'monitor');
@@ -212,7 +222,7 @@ async function selectSection(section) {
   byId('show-reports').setAttribute('aria-pressed', String(section === 'reports'));
   if (section === 'appointments') return loadAppointments();
   if (section === 'studentSeven') return exams.showSeven();
-  if (section === 'practice') return exams.showPractice();
+  if (section === 'practice') return practiceSlot ? exams.startPractice(practiceSlot) : exams.showPractice();
   if (section === 'operations') return operations.load();
   if (section === 'reports') return exams.showReports();
   if (examSection) return exams.showSets();
@@ -415,6 +425,7 @@ languagePicker.addEventListener('change', () => {
   preference = languagePicker.value;
   try { localStorage.setItem('checkpoint-language', preference); } catch {}
   applyLanguage(true);
+  home.localize();
   avatar.refreshLanguage();
   byId('booking-label').textContent = t('นัดจอง');
   byId('show-bookings').title = currentUser.booking ? '' : t('ไม่มีสิทธิ์');
@@ -427,6 +438,7 @@ let viewVersion = 0;
 
 async function showSession(authUser) {
   const version = ++viewVersion;
+  home.reset();
   privacy.reset();
   stopCancellationNotices();
   stopCancellationNotices = () => {};
@@ -509,7 +521,10 @@ async function showSession(authUser) {
   byId('show-calendar').disabled = !rights.booking;
   byId('show-courses').hidden = admin;
   byId('show-student-seven').hidden = data.role !== 'student';
-  if (!admin) showStudentAccess(rights);
+  if (!admin) {
+    home.mount(currentUser);
+    showStudentAccess(rights);
+  }
   byId('show-appointments').hidden = !currentUser.appointments;
   byId('show-exams').hidden = !admin;
   const papersTab = byId('show-papers');
@@ -660,9 +675,13 @@ async function start() {
     const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
     db = createClient(projectUrl, publishableKey);
     avatar = createAvatarPicker(db);
-    exams = createExams(db);
+    exams = createExams(db, {
+      onPracticeCount: count => home?.practiceCount(count),
+      onExamStatus: (id, data) => home.examStatus(id, data),
+    });
+    home = createStudentHome({ db, exams, selectSection, fetchAppointments });
     operations = createOperations(db);
-  calendar = createCalendar(db, slot => exams.open(slot));
+    calendar = createCalendar(db, slot => exams.open(slot), () => home.refresh());
     db.auth.onAuthStateChange((event, session) => {
       if (event === 'USER_UPDATED' && session?.user.id === currentUser?.id) signedInUser = session.user;
       if (event === 'SIGNED_IN' && signedInUser && session?.user.id !== signedInUser.id) {

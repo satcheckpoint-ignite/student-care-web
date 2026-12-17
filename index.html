@@ -8,12 +8,17 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="style.css?v=98">
+  <link rel="stylesheet" href="student-home.css?v=1">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
 </head>
 <body>
   <header class="bar">
     <div class="wordmark"><span class="brand-icon" aria-hidden="true"></span><strong class="wordmark-app">Checkpoint</strong><strong class="wordmark-login">SAT Checkpoint ติวโจทย์โคตรสำคัญ</strong></div>
+    <details id="home-account" hidden>
+      <summary><span id="home-face" class="avatar-face" aria-hidden="true"></span><span id="home-name"></span></summary>
+      <div id="home-menu"></div>
+    </details>
     <button id="logout" class="secondary" hidden data-student-label>ออกจากระบบ</button>
   </header>
   <main>
@@ -108,6 +113,13 @@
           <button id="show-monitor" type="button" aria-label="ติดตามการสอบ 7Days11Tests" aria-controls="seven-monitor" aria-pressed="false" hidden>ติดตามการสอบ<span class="tab-brand"> 7Days11Tests</span></button>
         </div>
       </nav>
+      <section id="home-hero" hidden>
+        <div class="home-scene" aria-hidden="true"></div>
+        <div class="home-date"><span></span></div>
+        <h1><span></span></h1>
+        <p></p>
+        <div class="home-actions"><button type="button"></button><span></span></div>
+      </section>
       <section id="student-seven" class="card" aria-labelledby="show-student-seven" hidden></section>
       <section id="course-panel" class="card" aria-labelledby="course-heading" hidden>
         <h2 id="course-heading" data-student-label>คอร์สที่ซื้อ</h2>
@@ -148,6 +160,10 @@
               <div id="calendar-days"></div>
             </div>
           </div>
+          <div class="home-legend" hidden></div>
+          <dialog id="home-day" aria-labelledby="home-day-heading">
+            <button type="button" aria-label="ปิด" data-en-label="Close">×</button>
+          </dialog>
           <section id="calendar-day-details" aria-label="รอบจองของวันที่เลือก" data-en-label="Sessions on selected date"></section>
           <details id="calendar-editor" hidden>
             <summary id="calendar-editor-title">เปิดรอบจอง</summary>
@@ -185,6 +201,17 @@
         <p id="paper-status" class="muted" role="status"></p>
         <div id="paper-links"></div>
       </section>
+      <aside id="home-side" hidden>
+        <section class="card">
+          <div class="home-side-heading"><h2></h2><button type="button"></button></div>
+          <div id="home-upcoming"></div>
+        </section>
+        <section class="card" id="home-task" hidden>
+          <h2></h2><h3></h3><p></p>
+          <button class="secondary" type="button"></button>
+          <img src="home-practice.svg" alt="" loading="lazy">
+        </section>
+      </aside>
       <section id="operations" class="card" hidden>
         <div class="operation-header">
           <h2>การดำเนินงานวันนี้</h2>
@@ -265,6 +292,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=102"></script>
+  <script type="module" src="app.js?v=103"></script>
 </body>
 </html>
