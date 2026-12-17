@@ -779,15 +779,22 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       return;
     }
 
+    showExamMode(slot, data, request, messages.removed);
+  }
+
+  function showExamMode(slot, data, request, removedMessage) {
+    const practice = !slot;
+    const reviewing = practice && Boolean(data.submitted_at);
     const count = data.questions.length;
-    const storageKey = 'checkpoint-exam:' + user.id + ':' + slot.id;
-    const closes = Math.min(Date.parse(data.deadline || data.closes_at), Date.parse(data.closes_at));
+    const storageKey = practice ? null : 'checkpoint-exam:' + user.id + ':' + slot.id;
+    const closes = practice ? null : Math.min(Date.parse(data.deadline || data.closes_at), Date.parse(data.closes_at));
     const serverTime = Date.parse(data.server_now);
     const timeOffset = Number.isFinite(serverTime) ? serverTime - Date.now() : 0;
     const examNow = () => Date.now() + timeOffset;
     let saved;
-    try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch { /* Storage is optional. */ }
+    try { if (storageKey) saved = JSON.parse(localStorage.getItem(storageKey)); } catch { /* Storage is optional. */ }
     const answers = data.questions.map((question, i) => {
+      if (reviewing) return question.answer;
       const answer = saved?.answers?.[i];
       if (question.kind === 'grid') return typeof answer === 'string' ? answer.slice(0, 32) : null;
       return Number.isInteger(answer) && answer >= 0 && answer < 4 ? answer : null;
@@ -795,7 +802,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     const elapsed = data.questions.map((_, i) =>
       Number.isInteger(saved?.elapsed?.[i]) && saved.elapsed[i] >= 0 && saved.elapsed[i] <= 86400000 ? saved.elapsed[i] : 0);
     let index = Number.isInteger(saved?.index) && saved.index >= 0 && saved.index < count ? saved.index : 0;
-    let lastTick = performance.now();
+    let lastTick = practice ? null : performance.now();
     let pending = false;
     const form = add(body, 'form');
     form.className = 'exam-attempt cp-mode';
@@ -813,17 +820,23 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     const brand = add(toolbar, 'strong', 'Checkpoint');
     add(brand, 'small', 'EXAM MODE');
     const clock = add(toolbar, 'div');
-    const remaining = add(clock, 'strong');
-    const hide = action(clock, 'Hide', () => {
-      remaining.hidden = !remaining.hidden;
-      hide.textContent = remaining.hidden ? 'Show Time' : 'Hide';
-    });
-    function updateRemaining() {
-      const seconds = Math.max(0, Math.ceil((closes - examNow()) / 1000));
-      remaining.textContent = String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
-      remaining.classList.toggle('urgent', seconds < 60);
+    let updateRemaining;
+    if (practice) {
+      clock.className = 'cp-practice-title';
+      clock.textContent = reviewing ? 'Review' : 'Practice';
+    } else {
+      const remaining = add(clock, 'strong');
+      const hide = action(clock, 'Hide', () => {
+        remaining.hidden = !remaining.hidden;
+        hide.textContent = remaining.hidden ? 'Show Time' : 'Hide';
+      });
+      updateRemaining = () => {
+        const seconds = Math.max(0, Math.ceil((closes - examNow()) / 1000));
+        remaining.textContent = String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+        remaining.classList.toggle('urgent', seconds < 60);
+      };
+      updateRemaining();
     }
-    updateRemaining();
     const tools = add(toolbar, 'div');
     const calc = action(tools, 'Desmos', () => calculator(panel.hidden));
     action(tools, 'Close', () => dialog.close());
@@ -839,7 +852,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     }
     const overview = add(sheet, 'div');
     overview.className = 'cp-overview';
-    add(overview, 'strong', data.title || 'Math');
+    add(overview, 'strong', data.practice_title || data.title || 'Math');
     const progressLabel = add(overview, 'small');
     const meter = add(sheet, 'div');
     meter.className = 'cp-meter';
@@ -878,22 +891,23 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     }
 
     function persist() {
+      if (practice) return;
       try { localStorage.setItem(storageKey, JSON.stringify({ index, answers, elapsed, flags, cuts })); } catch { /* Storage is optional. */ }
     }
 
     function go(next) {
-      accountTime();
+      if (!practice) accountTime();
       index = next;
       persist();
       render();
       status.textContent = '';
       dialog.scrollTop = 0;
-      page.querySelector('legend').focus({ preventScroll: true });
+      page.querySelector('legend, .cp-result-title').focus({ preventScroll: true });
     }
 
     function updateNav() {
       const completed = answers.filter(a => a !== null).length;
-      progressLabel.textContent = completed + ' / ' + count + ' answered';
+      progressLabel.textContent = reviewing ? 'Score · ' + data.score + ' / ' + count : completed + ' / ' + count + ' answered';
       segments.forEach((segment, i) => {
         segment.className = index === i ? 'current' : answers[i] !== null ? 'done' : '';
       });
@@ -902,7 +916,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     function openReview() {
       if (pending) return;
       review.replaceChildren();
-      add(review, 'h3', 'Review answers');
+      add(review, 'h3', reviewing ? 'Review questions' : 'Review answers');
       const nav = add(review, 'nav');
       nav.setAttribute('aria-label', 'Questions');
       answers.forEach((answer, i) => {
@@ -910,8 +924,17 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
         button.setAttribute('aria-label', 'Question ' + (i + 1) + (answer === null ? ', unanswered' : ', answered') + (flags[i] ? ', flagged' : ''));
         if (flags[i]) add(button, 'span', '⚑');
         if (i === index) button.setAttribute('aria-current', 'step');
-        if (answer !== null) button.classList.add('done');
+        if (reviewing) {
+          const correct = data.questions[i].is_correct;
+          button.classList.add(correct ? 'cp-right' : 'cp-wrong');
+          button.setAttribute('aria-label', 'Question ' + (i + 1) + (correct ? ', correct' : ', incorrect'));
+        } else if (answer !== null) button.classList.add('done');
       });
+      if (reviewing) {
+        action(review, 'Back', () => review.close());
+        review.showModal();
+        return;
+      }
       const numbers = test => answers.flatMap((a, i) => test(a, i) ? [i + 1] : []).join(', ') || '—';
       add(review, 'p', 'Unanswered · ' + numbers(a => a === null));
       add(review, 'p', 'Mark for Review · ' + numbers((_, i) => flags[i]));
@@ -945,6 +968,28 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       const bar = add(page, 'div');
       bar.className = 'cp-bar';
       add(bar, 'strong', String(index + 1));
+      if (practice) {
+        add(page, 'small', 'Original question ' + data.source_numbers[index]).className = 'cp-source';
+      }
+      if (reviewing) {
+        const result = data.questions[index];
+        const title = add(bar, 'b', result.is_correct ? '✓ Correct' : '✕ Incorrect');
+        title.className = 'cp-result-title ' + (result.is_correct ? 'cp-right' : 'cp-wrong');
+        title.tabIndex = -1;
+        renderSolution(page, result);
+      } else {
+        renderInputs(bar);
+      }
+      updateNav();
+      footer.replaceChildren();
+      action(footer, 'Question ' + (index + 1) + ' of ' + count + ' ▴', openReview);
+      action(footer, 'Back', () => go(index - 1)).disabled = index === 0;
+      if (index < count - 1) action(footer, 'Next', () => go(index + 1), 'primary');
+      else if (reviewing) action(footer, 'Done', () => dialog.close(), 'primary');
+      else action(footer, 'Review', openReview, 'primary');
+    }
+
+    function renderInputs(bar) {
       const flag = action(bar, '⚑ Mark for Review', () => {
         flags[index] = !flags[index];
         flag.setAttribute('aria-pressed', String(flags[index]));
@@ -997,12 +1042,6 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
           paint();
         });
       }
-      updateNav();
-      footer.replaceChildren();
-      action(footer, 'Question ' + (index + 1) + ' of ' + count + ' ▴', openReview);
-      action(footer, 'Back', () => go(index - 1)).disabled = index === 0;
-      const last = index === count - 1;
-      action(footer, last ? 'Review' : 'Next', last ? openReview : () => go(index + 1), 'primary');
     }
 
     function checkpoint() {
@@ -1014,7 +1053,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       stopAttempt();
       try { localStorage.removeItem(storageKey); } catch { /* Storage is optional. */ }
       form.remove();
-      status.textContent = messages.removed;
+      status.textContent = removedMessage;
     }
 
     let checkingRemoval = false;
@@ -1032,28 +1071,36 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     }
 
     render();
-    const removalTimer = window.setInterval(() => void checkRemoval(), 3000);
-    document.addEventListener('visibilitychange', checkRemoval);
-    const timer = window.setInterval(() => {
-      updateRemaining();
-      checkpoint();
-      if (examNow() >= closes && !pending) {
-        stopAttempt();
-        form.remove();
-        status.textContent = t('หมดเวลาส่งคำตอบแล้ว');
-      }
-    }, 1000);
-    window.addEventListener('pagehide', checkpoint);
-    stopAttempt = () => {
-      review.close();
-      if (resources && form.isConnected) body.prepend(resources);
-      window.clearInterval(timer);
-      window.clearInterval(removalTimer);
-      document.removeEventListener('visibilitychange', checkRemoval);
-      window.removeEventListener('pagehide', checkpoint);
-      checkpoint();
-      stopAttempt = () => {};
-    };
+    if (practice) {
+      stopAttempt = () => {
+        review.close();
+        stopAttempt = () => {};
+      };
+      if (reviewing) return;
+    } else {
+      const removalTimer = window.setInterval(() => void checkRemoval(), 3000);
+      document.addEventListener('visibilitychange', checkRemoval);
+      const timer = window.setInterval(() => {
+        updateRemaining();
+        checkpoint();
+        if (examNow() >= closes && !pending) {
+          stopAttempt();
+          form.remove();
+          status.textContent = t('หมดเวลาส่งคำตอบแล้ว');
+        }
+      }, 1000);
+      window.addEventListener('pagehide', checkpoint);
+      stopAttempt = () => {
+        review.close();
+        if (resources && form.isConnected) body.prepend(resources);
+        window.clearInterval(timer);
+        window.clearInterval(removalTimer);
+        document.removeEventListener('visibilitychange', checkRemoval);
+        window.removeEventListener('pagehide', checkpoint);
+        checkpoint();
+        stopAttempt = () => {};
+      };
+    }
 
     form.addEventListener('submit', async event => {
       event.preventDefault();
@@ -1072,12 +1119,14 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
         status.textContent = t('ตรวจคำตอบ Grid-in ให้เป็นจำนวนเต็ม ทศนิยม หรือเศษส่วน ใช้ไม่เกิน 5 อักขระ หรือ 6 ถ้ามีเครื่องหมายลบ');
         return;
       }
-      checkpoint();
+      if (!practice) checkpoint();
       pending = true;
       for (const field of form.querySelectorAll('button, input')) field.disabled = true;
       let result;
       try {
-        result = await db.rpc('submit_timed_slot_exam', {
+        result = practice ? await db.rpc('submit_exam_practice', {
+          p_slot: data.slot_id, p_answers: answers,
+        }) : await db.rpc('submit_timed_slot_exam', {
           p_slot_id: slot.id, p_answers: answers, p_elapsed_ms: elapsed,
         });
       } catch (error) {
@@ -1090,7 +1139,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
         return;
       }
       if (error || outcome !== 'submitted') {
-        lastTick = performance.now();
+        if (!practice) lastTick = performance.now();
         pending = false;
         dialog.scrollTop = 0;
         for (const button of form.querySelectorAll('button')) button.disabled = false;
@@ -1099,6 +1148,16 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
         return;
       }
       stopAttempt();
+      if (practice) {
+        form.remove();
+        status.textContent = 'Submitted · Loading answers…';
+        const tasks = await showPractice();
+        if (request !== dialogRequest) return;
+        const savedTask = tasks?.find(item => item.slot_id === data.slot_id && item.submitted_at);
+        if (Array.isArray(savedTask?.questions)) openPractice(savedTask);
+        else status.textContent = 'Submitted. Reopen Extra Practice to view answers.';
+        return;
+      }
       try { localStorage.removeItem(storageKey); } catch { /* Storage is optional. */ }
       form.remove();
       dialog.scrollTop = 0;
@@ -1290,7 +1349,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     });
   }
 
-    let practiceVersion = 0;
+  let practiceVersion = 0;
 
   function setPracticeCount(count) {
     for (const id of ['practice-badge', 'booking-badge']) {
@@ -1322,12 +1381,12 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       if (task.submitted_at) {
         add(card, 'p', t('ส่งแล้ว · ') + task.score + '/' + task.source_numbers.length + t(' คะแนน'));
         if (Array.isArray(task.questions)) {
-          const review = add(card, 'button', t('ดูเฉลย'));
+          const review = add(card, 'button', 'View Answers');
           review.type = 'button';
-          review.addEventListener('click', () => showPracticeReview(task));
+          review.addEventListener('click', () => openPractice(task));
         }
       } else {
-        const start = add(card, 'button', t('เปิดแบบฝึก'));
+        const start = add(card, 'button', 'Start Practice');
         start.type = 'button';
         start.addEventListener('click', () => openPractice(task));
       }
@@ -1335,113 +1394,55 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     return data;
   }
 
-  function showPracticeReview(task) {
-    byId('exam-dialog-title').textContent = t('เฉลยแบบฝึกหัดเสริม');
-    body.replaceChildren();
-    status.textContent = '';
-    add(body, 'h3', task.practice_title);
-    add(body, 'p', t('ส่งแล้ว · ') + task.score + '/' + task.questions.length + t(' คะแนน'));
-    task.questions.forEach((question, index) => {
-      const section = add(body, 'section');
-      add(section, 'h4', t('อ้างอิงข้อ ') + task.source_numbers[index] + ' · ' + t(question.is_correct ? 'ตอบถูก' : 'ตอบผิด'));
-      const prompt = add(section, 'div');
-      prompt.className = 'practice-review-prompt';
-      renderExamContent(prompt, question.prompt, db);
-      for (const [label, value] of [['คำตอบของคุณ', question.answer], ['คำตอบที่ถูก', question.key]]) {
-        const line = add(section, 'div');
-        add(line, 'strong', t(label) + ' · ');
-        if (question.kind === 'grid') add(line, 'span', String(value));
-        else {
-          add(line, 'span', labels[value] + '. ');
-          renderExamContent(add(line, 'div'), question.choices[value], db);
-        }
-      }
-      if (task.submitted_at && question.solution) {
-        const steps = add(section, 'details');
-        steps.className = 'practice-steps';
-        add(steps, 'summary', t('ดูวิธีทำ'));
-        renderExamContent(add(steps, 'div'), question.solution, db);
-      }
-    });
-    if (!dialog.open) dialog.showModal();
-  }
-
   function openPractice(task) {
     const request = ++dialogRequest;
     stopAttempt();
-    const title = byId('exam-dialog-title');
-    title.textContent = t('แบบฝึกหัดเสริม');
+    byId('exam-dialog-title').textContent = task.submitted_at ? 'Practice Review' : 'Extra Practice';
     status.textContent = '';
     body.replaceChildren();
-    add(body, 'h3', task.practice_title);
-    const form = add(body, 'form');
-    form.className = 'exam-attempt';
-    const page = add(form, 'div');
-    page.className = 'exam-active-question';
-    const footer = add(form, 'div');
-    footer.className = 'exam-attempt-footer';
-    const answers = task.questions.map(() => null);
-    let index = 0;
-    let submitting = false;
-
-    function render() {
-      page.replaceChildren();
-      footer.replaceChildren();
-      const count = task.questions.length;
-      add(page, 'p', t('อ้างอิงข้อ ') + task.source_numbers[index] + t(' ของชุดเดิม')).className = 'muted';
-      showQuestion(page, task.questions[index], index, count, answers[index], answer => { answers[index] = answer; });
-      for (const [text, next] of [[t('← ก่อนหน้า'), index - 1], [t('ถัดไป →'), index + 1]]) {
-        const button = add(footer, 'button', text);
-        button.type = 'button';
-        button.className = 'secondary';
-        button.disabled = next < 0 || next >= count;
-        button.addEventListener('click', () => {
-          status.textContent = '';
-          index = next;
-          render();
-          page.querySelector('legend').focus();
-        });
-      }
-      add(footer, 'button', t('ส่งแบบฝึก')).type = 'submit';
-    }
-
-    form.addEventListener('submit', async event => {
-      event.preventDefault();
-      if (submitting) return;
-      const missing = answers.findIndex((answer, i) => answer === null ||
-        (task.questions[i].kind === 'grid' && !validGridEntry(answer)));
-      if (missing !== -1) {
-        index = missing;
-        render();
-        status.textContent = t('กรุณาตอบให้ครบและตรวจรูปแบบคำตอบ');
-        page.querySelector('legend').focus();
-        return;
-      }
-      if (!window.confirm(t('ส่งแบบฝึกชุดนี้หรือไม่?'))) return;
-      submitting = true;
-      for (const control of form.querySelectorAll('button, input')) control.disabled = true;
-      const { data, error } = await db.rpc('submit_exam_practice', { p_slot: task.slot_id, p_answers: answers });
-      if (request !== dialogRequest) return;
-      if (error || data !== 'submitted') {
-        submitting = false;
-        render();
-        status.textContent = t('ส่งแบบฝึกไม่สำเร็จ กรุณาลองใหม่');
-        return;
-      }
-      form.remove();
-      status.textContent = t('ส่งแบบฝึกแล้ว');
-      const tasks = await showPractice();
-      if (request !== dialogRequest) return;
-      const saved = tasks?.find(item => item.slot_id === task.slot_id && item.submitted_at);
-      if (Array.isArray(saved?.questions)) showPracticeReview(saved);
-      else status.textContent = t('ส่งแบบฝึกแล้ว') + ' · ' + t('ยังโหลดเฉลยไม่ได้');
-    });
-
-    render();
-    dialog.showModal();
+    showExamMode(null, task, request);
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
   }
 
-dialog.addEventListener('close', () => {
+  function renderSolution(page, question) {
+    const prompt = add(page, 'div');
+    prompt.className = 'exam-question-text';
+    renderExamContent(prompt, question.prompt, db);
+    if (question.kind !== 'grid') {
+      question.choices.forEach((choice, i) => {
+        const line = add(page, 'div');
+        line.className = 'cp-result-option';
+        add(line, 'b', labels[i]);
+        const content = add(line, 'span');
+        content.className = 'exam-choice-content';
+        renderExamContent(content, choice, db);
+        if (i === Number(question.key)) {
+          line.classList.add('cp-right');
+          add(line, 'strong', '✓ Correct');
+        } else if (question.answer != null && i === Number(question.answer)) {
+          line.classList.add('cp-wrong');
+          add(line, 'strong', '✕ Incorrect');
+        }
+      });
+    }
+    const summary = add(page, 'div');
+    summary.className = 'cp-answer-summary';
+    add(summary, 'strong', 'Your Answer · ' + answerLabel(question.answer, question)).className =
+      question.is_correct ? 'cp-right' : 'cp-wrong';
+    add(summary, 'strong', 'Correct Answer · ' + answerLabel(question.key, question)).className = 'cp-right';
+    if (question.solution?.trim()) {
+      const steps = add(page, 'details');
+      steps.className = 'practice-steps';
+      const toggle = add(steps, 'summary', 'Show Solution');
+      steps.addEventListener('toggle', () => {
+        toggle.textContent = steps.open ? 'Hide Solution' : 'Show Solution';
+      });
+      renderExamContent(add(steps, 'div'), question.solution, db);
+    }
+  }
+
+  dialog.addEventListener('close', () => {
     stopAttempt();
     dialogRequest++;
     byId('exam-dialog-title').textContent = t('ข้อสอบ');

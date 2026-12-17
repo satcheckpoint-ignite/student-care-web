@@ -887,3 +887,19 @@ body:has(#exam-dialog[open] .cp-mode) { overflow:hidden; }
 }
 .cp-sheet details { margin-bottom:1rem; }
 .cp-sheet summary { color:var(--navy); cursor:pointer; font-weight:600; }
+
+.cp-head .cp-practice-title:first-of-type { font-size:1rem; font-weight:700; color:var(--navy); }
+.cp-source { display:block; margin:.8rem 0; color:var(--muted); }
+.cp-mode .cp-right { color:#11593e; background:#e7f7ec; border-color:#6ca68b; }
+.cp-mode .cp-wrong { color:#922636; background:#fff0f0; border-color:#db8b95; }
+.cp-result-title,.cp-answer-summary strong { padding:.4rem .75rem; border-radius:8px; }
+.cp-result-option,.cp-answer-summary { display:flex; align-items:center; gap:.8rem; margin:.65rem 0; flex-wrap:wrap; }
+.cp-result-option { padding:.75rem; border:1px solid #c9c3bc; border-radius:12px; }
+.cp-result-option>b { display:grid; place-items:center; width:1.85rem; height:1.85rem; border:1px solid; border-radius:50%; }
+.cp-result-option strong { font-size:.875rem; }
+.cp-answer-summary { margin-top:1.25rem; }
+.cp-answer-summary strong { flex:1 1 12rem; }
+@media(max-width:500px) {
+  .cp-result-option strong { width:100%; padding-left:2.65rem; }
+  .cp-mode .cp-result-option { row-gap:.25rem; }
+}
