@@ -265,7 +265,7 @@ export function createExams(db) {
       if (preview?.key === String(i)) label.classList.add('exam-preview-key');
       radio.checked = answer === i;
       radio.addEventListener('change', () => onAnswer(i));
-      const content = add(label, 'span', labels[i] + '. ');
+      const content = add(label, 'span', parent.closest('.cp-mode') ? '' : labels[i] + '. ');
       content.className = 'exam-choice-content';
       renderExamContent(content, choice, db, preview?.images);
     });
@@ -749,7 +749,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
           ? t('เหลือเวลาน้อยกว่าเวลาประจำชุด กรุณาส่งก่อน ') + thaiTime().format(new Date(limit)) + t(' เวลาไทย') : '';
       }
       add(body, 'p', t('เมื่อเริ่มแล้ว เวลาจะเดินต่อแม้ปิดหน้าข้อสอบหรือรีเฟรช'));
-      const start = add(body, 'button', t('เริ่มทำข้อสอบ'));
+      const start = add(body, 'button', 'Start Exam');
       start.type = 'button';
       const readyTimer = window.setInterval(updateLimit, 1000);
       stopAttempt = () => {
@@ -798,33 +798,80 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     let lastTick = performance.now();
     let pending = false;
     const form = add(body, 'form');
-    form.className = 'exam-attempt';
+    form.className = 'exam-attempt cp-mode';
+    const flags = answers.map((_, i) => saved?.flags?.[i] === true);
+    const cuts = answers.map((a, i) => labels.map((_, j) => a !== j && saved?.cuts?.[i]?.[j] === true));
+    function action(parent, label, handler, cls = 'secondary') {
+      const button = add(parent, 'button', label);
+      button.type = 'button';
+      button.className = cls;
+      button.addEventListener('click', handler);
+      return button;
+    }
     const toolbar = add(form, 'div');
-        toolbar.className = 'exam-attempt-header';
-    const overview = add(toolbar, 'div');
-    add(overview, 'h3', data.title || t('ข้อสอบ'));
-    const remaining = add(overview, 'strong');
+    toolbar.className = 'cp-head';
+    const brand = add(toolbar, 'strong', 'Checkpoint');
+    add(brand, 'small', 'EXAM MODE');
+    const clock = add(toolbar, 'div');
+    const remaining = add(clock, 'strong');
+    const hide = action(clock, 'Hide', () => {
+      remaining.hidden = !remaining.hidden;
+      hide.textContent = remaining.hidden ? 'Show Time' : 'Hide';
+    });
     function updateRemaining() {
       const seconds = Math.max(0, Math.ceil((closes - examNow()) / 1000));
-      remaining.textContent = t('เวลาที่เหลือ ') + Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+      remaining.textContent = String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+      remaining.classList.toggle('urgent', seconds < 60);
     }
     updateRemaining();
-    const progressLabel = add(overview, 'p');
-    const progress = add(overview, 'progress');
-    progress.max = count;
-    progress.value = 0;
-    progress.setAttribute('aria-label', t('จำนวนข้อที่ตอบแล้ว'));
-    const desmos = add(toolbar, 'a', 'Desmos ↗');
-desmos.href = 'https://www.desmos.com/calculator';
-    desmos.target = '_blank';
-    desmos.rel = 'noopener noreferrer';
-    const page = add(form, 'div');
+    const tools = add(toolbar, 'div');
+    const calc = action(tools, 'Desmos', () => calculator(panel.hidden));
+    action(tools, 'Close', () => dialog.close());
+    const desk = add(form, 'div');
+    desk.className = 'cp-desk';
+    const sheet = add(desk, 'div');
+    sheet.className = 'cp-sheet';
+    const resources = body.querySelector('.class-resources');
+    if (resources) {
+      const info = add(sheet, 'details');
+      add(info, 'summary', 'Class Resources');
+      info.append(resources);
+      for (const link of resources.querySelectorAll('a')) {
+        link.textContent = link.textContent.includes('Online') ? 'Join Online ↗' : 'Open Handout ↗';
+      }
+    }
+    const overview = add(sheet, 'div');
+    overview.className = 'cp-overview';
+    add(overview, 'strong', data.title || 'Math');
+    const progressLabel = add(overview, 'small');
+    const meter = add(sheet, 'div');
+    meter.className = 'cp-meter';
+    const segments = answers.map(() => add(meter, 'span'));
+    const page = add(sheet, 'div');
     page.className = 'exam-active-question';
-    const nav = add(form, 'nav');
-    nav.className = 'exam-question-nav';
-    nav.setAttribute('aria-label', t('เลือกข้อสอบ'));
+    const panel = add(desk, 'aside');
+    panel.hidden = true;
+    const panelHead = add(panel, 'div');
+    const external = add(panelHead, 'a', 'Open Desmos ↗');
+    external.href = 'https://www.desmos.com/calculator?lang=en';
+    external.target = '_blank';
+    external.rel = 'noopener noreferrer';
+    action(panelHead, 'Close', () => calculator(false));
+    const frame = add(panel, 'iframe');
+    frame.title = 'Desmos Graphing Calculator';
+    frame.referrerPolicy = 'no-referrer';
+    function calculator(on) {
+      panel.hidden = !on;
+      calc.setAttribute('aria-pressed', String(on));
+      if (on && !frame.src) frame.src = external.href;
+      if (!on) calc.focus();
+    }
     const footer = add(form, 'div');
-    footer.className = 'exam-attempt-footer';
+    footer.className = 'cp-foot';
+    const review = add(form, 'dialog');
+    review.className = 'cp-review';
+    review.setAttribute('aria-label', 'Review answers');
+    let confirmed = false;
 
     function accountTime() {
       const now = performance.now();
@@ -834,7 +881,7 @@ desmos.href = 'https://www.desmos.com/calculator';
     }
 
     function persist() {
-      try { localStorage.setItem(storageKey, JSON.stringify({ index, answers, elapsed })); } catch { /* Storage is optional. */ }
+      try { localStorage.setItem(storageKey, JSON.stringify({ index, answers, elapsed, flags, cuts })); } catch { /* Storage is optional. */ }
     }
 
     function go(next) {
@@ -842,43 +889,123 @@ desmos.href = 'https://www.desmos.com/calculator';
       index = next;
       persist();
       render();
-      page.querySelector('legend').focus();
-    }
-
-    function navButton(parent, label, next) {
-      const button = add(parent, 'button', label);
-      button.type = 'button';
-      button.className = 'secondary';
-      button.disabled = next < 0 || next >= count;
-      button.addEventListener('click', () => go(next));
-      return button;
+      status.textContent = '';
+      dialog.scrollTop = 0;
+      page.querySelector('legend').focus({ preventScroll: true });
     }
 
     function updateNav() {
-      const completed = answers.filter(answer => answer !== null).length;
-      progress.value = completed;
-      progressLabel.textContent = t('ตอบแล้ว ') + completed + ' / ' + count + t(' ข้อ');
-      nav.replaceChildren();
-      answers.forEach((answer, i) => {
-        const button = navButton(nav, String(i + 1), i);
-        button.setAttribute('aria-label', t('ข้อ ') + (i + 1) + (answer === null ? t(' ยังไม่ตอบ') : t(' ตอบแล้ว')));
-        if (i === index) button.setAttribute('aria-current', 'step');
-        if (answer !== null) button.classList.add('answered');
+      const completed = answers.filter(a => a !== null).length;
+      progressLabel.textContent = completed + ' / ' + count + ' answered';
+      segments.forEach((segment, i) => {
+        segment.className = index === i ? 'current' : answers[i] !== null ? 'done' : '';
       });
+    }
+
+    function openReview() {
+      if (pending) return;
+      review.replaceChildren();
+      add(review, 'h3', 'Review answers');
+      const nav = add(review, 'nav');
+      nav.setAttribute('aria-label', 'Questions');
+      answers.forEach((answer, i) => {
+        const button = action(nav, String(i + 1), () => { review.close(); go(i); });
+        button.setAttribute('aria-label', 'Question ' + (i + 1) + (answer === null ? ', unanswered' : ', answered') + (flags[i] ? ', flagged' : ''));
+        if (flags[i]) add(button, 'span', '⚑');
+        if (i === index) button.setAttribute('aria-current', 'step');
+        if (answer !== null) button.classList.add('done');
+      });
+      const numbers = test => answers.flatMap((a, i) => test(a, i) ? [i + 1] : []).join(', ') || '—';
+      add(review, 'p', 'Unanswered · ' + numbers(a => a === null));
+      add(review, 'p', 'Mark for Review · ' + numbers((_, i) => flags[i]));
+      const controls = add(review, 'div');
+      controls.className = 'actions';
+      action(controls, 'Back', () => review.close());
+      action(controls, 'Submit', () => {
+        if (answers.includes(null)) {
+          review.close();
+          go(answers.indexOf(null));
+          status.textContent = 'Answer all questions before submitting.';
+          return;
+        }
+        review.replaceChildren();
+        add(review, 'h3', 'Submit answers?');
+        add(review, 'p', 'You cannot change your answers after submission.');
+        const buttons = add(review, 'div');
+        buttons.className = 'actions';
+        action(buttons, 'Back', openReview);
+        action(buttons, 'Confirm Submission', () => {
+          review.close();
+          confirmed = true;
+          form.requestSubmit();
+        }, 'primary');
+      }, 'primary');
+      if (!review.open) review.showModal();
     }
 
     function render() {
       page.replaceChildren();
-      showQuestion(page, data.questions[index], index, count, answers[index], answer => {
+      const bar = add(page, 'div');
+      bar.className = 'cp-bar';
+      add(bar, 'strong', String(index + 1));
+      const flag = action(bar, '⚑ Mark for Review', () => {
+        flags[index] = !flags[index];
+        flag.setAttribute('aria-pressed', String(flags[index]));
+        persist();
+      });
+      flag.setAttribute('aria-pressed', String(flags[index]));
+      const question = data.questions[index];
+      const change = answer => {
         answers[index] = answer;
         persist();
         updateNav();
-      });
+      };
+      showQuestion(page, question, index, count, answers[index], change);
+      if (question.kind !== 'grid') {
+        const mode = action(bar, 'Eliminate', () => {
+          mode.setAttribute('aria-pressed', String(page.classList.toggle('eliminating')));
+        });
+        page.classList.remove('eliminating');
+        mode.setAttribute('aria-pressed', 'false');
+        page.querySelectorAll('input[type=radio]').forEach((radio, j) => {
+          const label = radio.parentElement;
+          const content = label.querySelector('.exam-choice-content');
+          const badge = document.createElement('b');
+          badge.textContent = labels[j];
+          label.insertBefore(badge, content);
+          const row = document.createElement('div');
+          row.className = 'cp-option';
+          label.before(row);
+          row.append(label);
+          const strike = action(row, '', () => {
+            cuts[index][j] = !cuts[index][j];
+            if (radio.checked) {
+              radio.checked = false;
+              change(null);
+            }
+            paint();
+            persist();
+          });
+          function paint() {
+            const out = cuts[index][j];
+            row.classList.toggle('crossed', out);
+            strike.textContent = out ? 'Undo' : labels[j] + '̶';
+            strike.setAttribute('aria-label', (out ? 'Restore ' : 'Eliminate ') + labels[j]);
+          }
+          radio.addEventListener('change', () => {
+            cuts[index][j] = false;
+            paint();
+            persist();
+          });
+          paint();
+        });
+      }
       updateNav();
       footer.replaceChildren();
-      navButton(footer, t('← ก่อนหน้า'), index - 1);
-      navButton(footer, t('ถัดไป →'), index + 1);
-      add(footer, 'button', t('ส่งคำตอบ')).type = 'submit';
+      action(footer, 'Question ' + (index + 1) + ' of ' + count + ' ▴', openReview);
+      action(footer, 'Back', () => go(index - 1)).disabled = index === 0;
+      const last = index === count - 1;
+      action(footer, last ? 'Review' : 'Next', last ? openReview : () => go(index + 1), 'primary');
     }
 
     function checkpoint() {
@@ -921,6 +1048,8 @@ desmos.href = 'https://www.desmos.com/calculator';
     }, 1000);
     window.addEventListener('pagehide', checkpoint);
     stopAttempt = () => {
+      review.close();
+      if (resources && form.isConnected) body.prepend(resources);
       window.clearInterval(timer);
       window.clearInterval(removalTimer);
       document.removeEventListener('visibilitychange', checkRemoval);
@@ -932,6 +1061,8 @@ desmos.href = 'https://www.desmos.com/calculator';
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (pending) return;
+      if (!confirmed) return openReview();
+      confirmed = false;
       const missing = answers.indexOf(null);
       if (missing !== -1) {
         go(missing);
@@ -944,13 +1075,18 @@ desmos.href = 'https://www.desmos.com/calculator';
         status.textContent = t('ตรวจคำตอบ Grid-in ให้เป็นจำนวนเต็ม ทศนิยม หรือเศษส่วน ใช้ไม่เกิน 5 อักขระ หรือ 6 ถ้ามีเครื่องหมายลบ');
         return;
       }
-      if (!window.confirm(t('ส่งคำตอบชุดนี้หรือไม่? เมื่อส่งแล้วจะแก้ไขคำตอบไม่ได้'))) return;
       checkpoint();
       pending = true;
       for (const field of form.querySelectorAll('button, input')) field.disabled = true;
-      const { data: outcome, error } = await db.rpc('submit_timed_slot_exam', {
-        p_slot_id: slot.id, p_answers: answers, p_elapsed_ms: elapsed,
-      });
+      let result;
+      try {
+        result = await db.rpc('submit_timed_slot_exam', {
+          p_slot_id: slot.id, p_answers: answers, p_elapsed_ms: elapsed,
+        });
+      } catch (error) {
+        result = { error };
+      }
+      const { data: outcome, error } = result;
       if (request !== dialogRequest) return;
       if (outcome === 'removed') {
         endRemoved();
@@ -959,6 +1095,8 @@ desmos.href = 'https://www.desmos.com/calculator';
       if (error || outcome !== 'submitted') {
         lastTick = performance.now();
         pending = false;
+        dialog.scrollTop = 0;
+        for (const button of form.querySelectorAll('button')) button.disabled = false;
         render();
         status.textContent = outcome === 'closed' ? t('หมดเวลาส่งคำตอบแล้ว') : t('ส่งคำตอบไม่สำเร็จ กรุณาลองใหม่');
         return;
