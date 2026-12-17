@@ -15,6 +15,8 @@ create table if not exists student_care_private.seven_attempts (
  marks boolean[],
  primary key (exam_id, student_id)
 );
+alter table student_care_private.seven_attempts add column if not exists review_ms jsonb
+ not null default to_jsonb(array_fill(0,array[44]));
 alter table student_care_private.seven_tests enable row level security;
 alter table student_care_private.seven_attempts enable row level security;
 revoke all on student_care_private.seven_tests, student_care_private.seven_attempts from public,anon,authenticated;
@@ -40,7 +42,7 @@ declare
  questions jsonb; exam_title text; result jsonb; roster jsonb; stats jsonb;
  cur timestamptz:=clock_timestamp(); deadline timestamptz; opening timestamptz;
  span constant interval:=interval '35 minutes';
- part int; i int; idx int; ans jsonb; ms int; student_name text;
+ part int; i int; idx int; ans jsonb; ms int; revisited int; student_name text;
  allowed_tags constant jsonb:='[["Algebra","Linear equations in one variable"],["Algebra","Linear equations in two variables"],["Algebra","Linear functions"],["Algebra","Systems of two linear equations"],["Algebra","Linear inequalities"],["Advanced Math","Equivalent expressions"],["Advanced Math","Nonlinear equations"],["Advanced Math","Nonlinear functions"],["Problem-Solving and Data Analysis","Ratios, rates and units"],["Problem-Solving and Data Analysis","Percentages"],["Problem-Solving and Data Analysis","One-variable data"],["Problem-Solving and Data Analysis","Two-variable data"],["Problem-Solving and Data Analysis","Probability"],["Problem-Solving and Data Analysis","Inference and margin of error"],["Problem-Solving and Data Analysis","Evaluating statistical claims"],["Geometry and Trigonometry","Area and volume"],["Geometry and Trigonometry","Lines, angles and triangles"],["Geometry and Trigonometry","Right triangles and trigonometry"],["Geometry and Trigonometry","Circles"]]';
 begin
  if uid is null or (not admin_ok and (public.checkpoint_permissions()->>'seven_days') is distinct from 'true') then
@@ -114,9 +116,12 @@ begin
      from completed c cross join generate_series(0,43) k group by k
    )
    select jsonb_build_object('name',student_name,'title',exam_title,'released',admin_ok or test.released,
+    'moduleMs',jsonb_build_array(
+      round(1000*extract(epoch from coalesce(a.second_at,a.started_at+span)-a.started_at)),
+      round(1000*extract(epoch from a.submitted_at-coalesce(a.second_at,a.started_at+span)))),
     'scores',(select jsonb_agg(points order by points) from completed),
     'items',jsonb_agg(jsonb_build_object('skill',questions->k->'tags'->>1,'ok',a.marks[k+1],
-     'blank',a.answers->k='null'::jsonb,'ms',a.elapsed->k,'miss',missed,
+     'blank',a.answers->k='null'::jsonb,'ms',a.elapsed->k,'reviewMs',a.review_ms->k,'miss',missed,
      'timing',case when cardinality(vals)>=5 then
        (select jsonb_build_object('mean',avg(v),'box',percentile_cont(array[0,0.25,0.5,0.75,1]::float8[]) within group(order by v))
          from unnest(vals) v) end) order by k)) into result from per_question;
@@ -141,11 +146,15 @@ begin
    return '{"done":true}';
  end if;
  if op<>'start' and (args->>'part')::int=part then
-   if jsonb_array_length(args->'answers') is distinct from 22 or jsonb_array_length(args->'elapsed') is distinct from 22
+   if jsonb_array_length(args->'review') is distinct from 22 or jsonb_array_length(args->'answers') is distinct from 22 or jsonb_array_length(args->'elapsed') is distinct from 22
      then raise exception 'invalid_length'; end if;
    for i in 0..21 loop
      idx:=i+(part-1)*22;
      ans:=args->'answers'->i;
+     if (args->'review'->i)::text !~ '^[0-9]{1,7}$' or (args->'elapsed'->i)::text !~ '^[0-9]{1,7}$'
+       then raise exception 'invalid_time'; end if;
+     revisited:=(args->'review'->>i)::int;
+     a.review_ms:=jsonb_set(a.review_ms,array[idx::text],to_jsonb(revisited));
      ms:=(args->'elapsed'->>i)::int;
      if ms is null or ms not between 0 and 2100000 or
         (ans<>'null'::jsonb and case when questions->idx->>'kind'='grid'
@@ -155,9 +164,9 @@ begin
      a.answers:=jsonb_set(a.answers,array[idx::text],ans);
      a.elapsed:=jsonb_set(a.elapsed,array[idx::text],to_jsonb(ms));
    end loop;
-   if (select sum(value::int) from jsonb_array_elements_text(a.elapsed) with ordinality z(value,n)
-       where n between (part-1)*22+1 and part*22)>2101000 then raise exception 'invalid_time'; end if;
-   update student_care_private.seven_attempts set answers=a.answers,elapsed=a.elapsed where exam_id=eid and student_id=uid;
+   if (select sum(value::int+(a.review_ms->>(n::int-1))::int) from jsonb_array_elements_text(a.elapsed) with ordinality z(value,n)
+       where n between (part-1)*22+1 and part*22)>2100000 then raise exception 'invalid_time'; end if;
+   update student_care_private.seven_attempts set answers=a.answers,elapsed=a.elapsed,review_ms=a.review_ms where exam_id=eid and student_id=uid;
    if op='save' then return '{"saved":true}'; end if;
    if part=2 then
      perform student_care_private.seven_finish(eid,uid,cur);
@@ -169,7 +178,7 @@ begin
  end if;
  return (select jsonb_build_object('part',part,'deadline',deadline,'closes_at',deadline,'server_now',clock_timestamp(),
    'title',exam_title||' · Module '||part,
-   'answers',jsonb_agg(a.answers->k order by k),'elapsed',jsonb_agg(a.elapsed->k order by k),
+   'answers',jsonb_agg(a.answers->k order by k),'elapsed',jsonb_agg(a.elapsed->k order by k),'review',jsonb_agg(a.review_ms->k order by k),
    'questions',jsonb_agg(jsonb_build_object('prompt',questions->k->'prompt','choices',questions->k->'choices',
     'kind',questions->k->'kind') order by k))
    from generate_series((part-1)*22,part*22-1) k);

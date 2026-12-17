@@ -24,7 +24,9 @@ function changeChart(mode){
 }
 function timePage(items,ok,title,bottom){
  const secs=items.map(v=>v.ms/1000), ids=range(44)
- const a=total(secs.slice(0,22)),b=total(secs.slice(22)),sum=a+b
+ const sum=total(secs), review=total(items.map(q=>q.reviewMs/1000))
+ const [a,b]=data.moduleMs.map((ms,m)=>Math.max(ms/1000,total(items.slice(22*m,22*m+22).map(q=>(q.ms+q.reviewMs)/1000))))
+ const other=Math.max(0,a+b-sum-review)
  const enough=items.map(v=>!!v.timing)
  const avg=items.map(v=>v.timing?.mean)
  const boxStats=items.map(v=>v.timing?.box)
@@ -40,7 +42,7 @@ function timePage(items,ok,title,bottom){
    return `<div class="cap"><b>Module ${m+1}</b><b>${clock7(m?b:a)} / 35:00</b></div><div class="scroll7">
    <svg viewBox="0 0 785 184" role="img" aria-label="Module ${m+1} เวลารายข้อเทียบกับค่าเฉลี่ยของผู้ตอบถูก" font-size="12" text-anchor="middle" fill="#503c40">
    ${range(5).map(k=>`<path d="M49 ${y(k*step)}H781" stroke="#ebdfe1"/><text x="22" y="${y(k*step)+4}">${clock7(k*step)}</text>`).join('')}
-   ${set.map((j,k)=>`<g><title>${ref(j)} · ${empty(j)?'ว่าง':ok[j]?'ถูก':'ผิด'} · ${clock7(secs[j])} / เฉลี่ย ${meanLabel(j)} · ผู้ตอบถูก ${N-items[j].miss} คน</title>
+   ${set.map((j,k)=>`<g><title>${ref(j)} · ทบทวน ${clock7(items[j].reviewMs/1000)} · ${empty(j)?'ว่าง':ok[j]?'ถูก':'ผิด'} · ${clock7(secs[j])} / เฉลี่ย ${meanLabel(j)} · ผู้ตอบถูก ${N-items[j].miss} คน</title>
    <rect fill="${color(j)}" x="${x(k)-10}" y="${y(secs[j])}" width="20" height="${Math.max(1,122-y(secs[j]))}" rx="2"/>
    <text x="${x(k)}" y="138" font-weight="700">${k+1}${enough[j]?'':'*'}</text>
    <text x="${x(k)}" y="157" font-weight="700" fill="${color(j)}" font-size="11">${clock7(secs[j])}</text>
@@ -60,10 +62,10 @@ function timePage(items,ok,title,bottom){
    ${set.map((j,k)=>{
      const stats=boxStats[j],n=N-items[j].miss
      const label=`<text x="0" y="139" font-weight="700">${k+1}${stats?'':'*'}</text><text x="0" y="157" font-weight="700" font-size="11" fill="${color(j)}">${clock7(secs[j])}</text>`
-     if(!stats)return `<g class="insufficient" transform="translate(${x(k)},0)"><title>${ref(j)} · มีผู้ตอบถูก ${n} คน จึงเว้นกราฟ</title>${label}<text y="174">—</text></g>`
+     if(!stats)return `<g class="insufficient" transform="translate(${x(k)},0)"><title>${ref(j)} · ทบทวน ${clock7(items[j].reviewMs/1000)} · มีผู้ตอบถูก ${n} คน จึงเว้นกราฟ</title>${label}<text y="174">—</text></g>`
      const [lo,q1,mid,q3,hi]=stats
      return `<g class="distribution" transform="translate(${x(k)},0)">
-     <title>${ref(j)} · ผู้ตอบถูก ${n} คน · ${ok[j]?"รวมเวลาของคุณ":"ไม่รวมเวลาของคุณ"} · ต่ำสุด / Q1 / มัธยฐาน / Q3 / สูงสุด · ${stats.map(clock7).join(' / ')} · คุณ ${clock7(secs[j])}</title>
+     <title>${ref(j)} · ทบทวน ${clock7(items[j].reviewMs/1000)} · ผู้ตอบถูก ${n} คน · ${ok[j]?"รวมเวลาของคุณ":"ไม่รวมเวลาของคุณ"} · ต่ำสุด / Q1 / มัธยฐาน / Q3 / สูงสุด · ${stats.map(clock7).join(' / ')} · คุณ ${clock7(secs[j])}</title>
      <path d="M0 ${y(lo)}V${y(hi)} M-8 ${y(lo)}h16 M-8 ${y(hi)}h16" fill="none" stroke="#416488" stroke-width="1.4"/>
      <rect x="-9" width="18" y="${y(q3)}" height="${Math.max(1,y(q1)-y(q3))}" stroke="#4b7eaa" fill="#c5e4fa"/>
      <path d="M-9 ${y(mid)}h18" stroke="#153959" stroke-width="2.3"/>
@@ -77,9 +79,9 @@ function timePage(items,ok,title,bottom){
  const picks=longest.concat(ids.filter(j=>compare(j)&&!ok[j]&&!longest.includes(j)).sort((j,k)=>secs[k]-secs[j])).slice(0,3)
  const slowMiss=longest.filter(j=>!ok[j]),wrongTime=total(ids.filter(j=>!empty(j)&&!ok[j]).map(j=>secs[j]))
  const feedback=slowMiss.length?'ลองปักธง '+slowMiss.slice(0,2).map(ref).join(' และ ')+' แล้วกลับมาทำหลังเก็บข้อที่ถนัด เพราะใช้เวลาเกินค่าเฉลี่ยและยังตอบผิด':count[2]?'ลองตรวจเงื่อนไขและหน่วยซ้ำก่อนส่ง โดยเริ่มจากข้อที่ตอบผิดแต่ใช้เวลาไม่เกินค่าเฉลี่ย':count[4]?'เผื่อเวลาช่วงท้ายไว้ตรวจข้อที่ยังว่างก่อนส่ง':longest.length?'ลองหาวิธีทำที่สั้นลงใน '+ref(longest[0])+' โดยยังรักษาความแม่นยำไว้':count[5]?'ข้อที่มีข้อมูลไม่พอให้ทบทวนจากผลรายทักษะในหน้า 1':'ทำได้ครบและถูกต้องทุกข้อ ลองรักษาจังหวะนี้ในชุดถัดไป'
- return title(3,'Time Management Report','Module 1 + Module 2')+`<div class="inner tm" data-mode="${chartMode}">
- <div class="stats">${stats([['Total time',clock7(sum)],['Avg. per question',clock7(sum/44)],['Module 1',clock7(a)],['Module 2',clock7(b)]])}</div>
- <div class="navChart"><h2>Time spent per question</h2><div class="toggleChart screenOnly" role="group" aria-label="รูปแบบกราฟ"><button aria-pressed="${chartMode==='bar'}" onclick="changeChart('bar')">Bar Chart</button><button aria-pressed="${chartMode==='box'}" onclick="changeChart('box')">Boxplot</button></div></div>
+ return title(3,'Time Management Report','Other Time รวมหน้าสรุป เวลานอกข้อ และช่วงที่ไม่มีข้อมูลรายข้อ')+`<div class="inner tm" data-mode="${chartMode}">
+ <div class="stats">${stats([['Total Time',clock7(a+b)],['Solving Time',clock7(sum)],['Review Time',clock7(review)],['Other Time',clock7(other)]])}</div>
+ <div class="navChart"><h2>Solving time per question</h2><div class="toggleChart screenOnly" role="group" aria-label="รูปแบบกราฟ"><button aria-pressed="${chartMode==='bar'}" onclick="changeChart('bar')">Bar Chart</button><button aria-pressed="${chartMode==='box'}" onclick="changeChart('box')">Boxplot</button></div></div>
  <div class="flex legend">${['ตอบถูก','ตอบผิด','เว้นว่าง'].map((v,k)=>'<span><i class="swatch" style="background:'+colors[k]+'"></i>'+v+'</span>').join('')}<span class="barOnly"><i class="dash"></i>เฉลี่ยผู้ตอบถูกทุกคน รวมคุณเมื่อตอบถูก</span><span class="boxOnly"><i class="dash" style="border-color:#ab6910"></i>เวลาแบ่งเท่ากัน 01:35 ต่อข้อ</span><span>นาที:วินาที</span></div>
  <div class="barOnly">${chart(0)}${chart(1)}</div>
  <div class="boxOnly">

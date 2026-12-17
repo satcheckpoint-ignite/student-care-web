@@ -1,4 +1,5 @@
-import { createSeven, sevenTags } from './seven.js?v=1';
+import { createExamClock } from './exam-clock.js?v=1';
+import { createSeven, sevenTags } from './seven.js?v=2';
 import { t, dateFormatter } from './student-language.js?v=10';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=16';
 
@@ -729,19 +730,25 @@ export function createExams(db) {
     return question.kind === 'grid' ? String(answer) : labels[Number(answer)] || '—';
   }
 
-  function showExamReview(panel, { review, own_ms, average_ms }) {
+  function addTimingSummary(panel, solve, review, other) {
+    const sum = times => times.reduce((a,b)=>a+b,0);
+    add(panel,'p', 'Total '+formatTime(sum(solve)+sum(review)+other)+' · Solving '+formatTime(sum(solve))+
+      ' · Review '+formatTime(sum(review))+' · Other '+formatTime(other));
+  }
+  function showExamReview(panel, { review, own_ms, average_ms, review_ms, other_ms }) {
     panel.replaceChildren();
     panel.classList.add('exam-review');
     const score = review.filter(item => item.is_correct).length;
     const title = add(panel, 'h3', t('ตอบถูก') + ' ' + score + ' / ' + review.length + t(' ข้อ'));
     title.setAttribute('role', 'status');
+    if (review_ms) addTimingSummary(panel, own_ms, review_ms, other_ms);
     if (!average_ms) add(panel, 'p', t('ค่าเฉลี่ยจะแสดงเมื่อรอบนี้ปิดรับคำตอบ'));
     const scroller = add(panel, 'div');
     scroller.className = 'review-scroll';
     const table = add(scroller, 'table');
     table.setAttribute('aria-label', t('ผลตรวจรายข้อ'));
     const header = add(add(table, 'thead'), 'tr');
-    for (const text of ['ข้อ', 'คำตอบของคุณ', 'คำตอบที่ถูก', 'ผลตรวจ', 'เวลาที่คุณใช้', 'เฉลี่ยของคนที่ตอบถูก']) {
+    for (const text of ['ข้อ', 'คำตอบของคุณ', 'คำตอบที่ถูก', 'ผลตรวจ', ...(review_ms ? ['Solving','Review','Avg. solving (correct)'] : ['เวลาที่คุณใช้','เฉลี่ยของคนที่ตอบถูก'])]) {
       add(header, 'th', t(text)).scope = 'col';
     }
     const rows = add(table, 'tbody');
@@ -754,6 +761,7 @@ export function createExams(db) {
       add(result, 'span', t(item.is_correct ? 'ตอบถูก' : 'ตอบผิด')).className =
         item.is_correct ? 'review-right' : 'review-wrong';
       add(row, 'td', formatTime(own_ms?.[i]));
+      if (review_ms) add(row,'td',formatTime(review_ms[i]));
       add(row, 'td', average_ms ? formatTime(average_ms[i]) : '—');
     });
   }
@@ -897,9 +905,15 @@ export function createExams(db) {
     const examNow = () => Date.now() + timeOffset;
     let saved;
     try { if (storageKey) saved = JSON.parse(localStorage.getItem(storageKey)); } catch { /* Storage is optional. */ }
-    const localTime = full && Array.isArray(saved?.elapsed) ? saved.elapsed.reduce((a,b)=>a+b,0) : 0;
-    if (full && (localTime > 2100000 || localTime <= data.elapsed.reduce((a,b)=>a+b,0))) {
-      saved = { ...saved, answers: data.answers, elapsed: data.elapsed };
+    const limit = full ? 2100000 : 86400000;
+    const sumMs = values => values.reduce((a,b)=>a+b,0);
+    const validTimes = values => Array.isArray(values) && values.length===count &&
+      values.every(v=>Number.isInteger(v) && v>=0);
+    const localTime = validTimes(saved?.elapsed) && validTimes(saved?.review)
+      ? sumMs(saved.elapsed)+sumMs(saved.review) : -1;
+    const oldAttempt = !full && saved?.elapsed && !saved.review;
+    if (full && (localTime > limit || localTime <= sumMs(data.elapsed)+sumMs(data.review))) {
+      saved = { ...saved, answers: data.answers, elapsed: data.elapsed, review: data.review };
     }
     const answers = data.questions.map((question, i) => {
       if (reviewing) return question.answer;
@@ -910,7 +924,11 @@ export function createExams(db) {
     const elapsed = data.questions.map((_, i) =>
       Number.isInteger(saved?.elapsed?.[i]) && saved.elapsed[i] >= 0 && saved.elapsed[i] <= 86400000 ? saved.elapsed[i] : 0);
     let index = Number.isInteger(saved?.index) && saved.index >= 0 && saved.index < count ? saved.index : 0;
-    let lastTick = practice ? null : performance.now();
+    const reviewMs = validTimes(saved?.review) ? saved.review : Array(count).fill(0);
+    const split = practice ? null : createExamClock(elapsed,reviewMs,answers,limit,
+      !full && Number.isInteger(saved?.other) && saved.other>=0 ? saved.other : 0);
+    split?.visit(document.hidden ? null : index);
+    let lastTick = Math.round(performance.now());
     let pending = false;
     const form = add(body, 'form');
     form.className = 'exam-attempt cp-mode';
@@ -1016,23 +1034,20 @@ export function createExams(db) {
     let confirmed = false;
 
     function accountTime() {
-      const now = performance.now();
-      const untilClosed = Math.max(0, closes - examNow() + (now - lastTick));
-      if (!pending) {
-        const remaining = full ? Math.max(0, 2100000 - elapsed.reduce((a,b)=>a+b,0)) : Infinity;
-        elapsed[index] += Math.round(Math.min(now - lastTick, untilClosed, remaining));
-      }
+      const now = Math.round(performance.now());
+      if (!pending) split.tick(now-lastTick-Math.max(0,examNow()-closes));
       lastTick = now;
     }
 
     function persist() {
       if (practice) return;
-      try { localStorage.setItem(storageKey, JSON.stringify({ index, answers, elapsed, flags, cuts })); } catch { /* Storage is optional. */ }
+      try { localStorage.setItem(storageKey, JSON.stringify({ index, answers, elapsed, review:oldAttempt ? undefined : reviewMs, other:split.other, flags, cuts })); } catch { /* Storage is optional. */ }
     }
 
     function go(next) {
       if (!practice) accountTime();
       index = next;
+      split?.visit(document.hidden ? null : index);
       persist();
       render();
       status.textContent = '';
@@ -1048,6 +1063,21 @@ export function createExams(db) {
       });
     }
 
+    function switchTiming() {
+      if (!split) return;
+      accountTime();
+      split.visit(document.hidden || review.open ? null : index);
+      persist();
+    }
+    review.addEventListener('cancel', event => {
+      event.preventDefault();
+      closeReview();
+    });
+    function closeReview() {
+      if (!review.open) return;
+      review.close();
+      switchTiming();
+    }
     function openReview() {
       if (pending) return;
       review.replaceChildren();
@@ -1066,7 +1096,7 @@ export function createExams(db) {
         } else if (answer !== null) button.classList.add('done');
       });
       if (reviewing) {
-        action(review, 'Back', () => review.close());
+        action(review, 'Back', () => closeReview());
         review.showModal();
         return;
       }
@@ -1075,10 +1105,10 @@ export function createExams(db) {
       add(review, 'p', 'Mark for Review · ' + numbers((_, i) => flags[i]));
       const controls = add(review, 'div');
       controls.className = 'actions';
-      action(controls, 'Back', () => review.close());
+      action(controls, 'Back', () => closeReview());
       action(controls, 'Submit', () => {
         if (!full && answers.includes(null)) {
-          review.close();
+          closeReview();
           go(answers.indexOf(null));
           status.textContent = 'Answer all questions before submitting.';
           return;
@@ -1090,12 +1120,15 @@ export function createExams(db) {
         buttons.className = 'actions';
         action(buttons, 'Back', openReview);
         action(buttons, 'Confirm Submission', () => {
-          review.close();
+          closeReview();
           confirmed = true;
           form.requestSubmit();
         }, 'primary');
       }, 'primary');
-      if (!review.open) review.showModal();
+      if (!review.open) {
+        review.showModal();
+        switchTiming();
+      }
     }
 
     function render() {
@@ -1133,9 +1166,11 @@ export function createExams(db) {
       flag.setAttribute('aria-pressed', String(flags[index]));
       const question = data.questions[index];
       const change = answer => {
-        answers[index] = answer;
-        if (full) {
+        if (split) {
           accountTime();
+          split.change(answer);
+        } else answers[index] = answer;
+        if (full) {
           clearTimeout(saveDelay);
           saveDelay = setTimeout(autosave, 120);
         }
@@ -1198,7 +1233,7 @@ export function createExams(db) {
 
     let saveDelay, saving = false, queued = false, retryAt = 0;
     function snapshot() {
-      return { id: full, part: data.part, answers: answers.slice(), elapsed: elapsed.slice() };
+      return { id: full, part: data.part, answers: answers.slice(), elapsed: elapsed.slice(), review: reviewMs.slice() };
     }
     async function autosave() {
       if (saving) { queued = true; return; }
@@ -1255,7 +1290,7 @@ export function createExams(db) {
           if (full) {
             if (Date.now() < retryAt) return;
             retryAt = Date.now() + 4000;
-            review.close();
+            closeReview();
             confirmed = true;
             form.requestSubmit();
             return;
@@ -1265,6 +1300,7 @@ export function createExams(db) {
           status.textContent = t('หมดเวลาส่งคำตอบแล้ว');
         }
       }, 1000);
+      document.addEventListener('visibilitychange', switchTiming);
       window.addEventListener('pagehide', checkpoint);
       stopAttempt = () => {
         review.close();
@@ -1273,6 +1309,7 @@ export function createExams(db) {
         window.clearInterval(removalTimer);
         clearTimeout(saveDelay);
         document.removeEventListener('visibilitychange', checkRemoval);
+        document.removeEventListener('visibilitychange', switchTiming);
         window.removeEventListener('pagehide', checkpoint);
         checkpoint();
         stopAttempt = () => {};
@@ -1312,7 +1349,7 @@ export function createExams(db) {
         result = practice ? await db.rpc('submit_exam_practice', {
           p_slot: data.slot_id, p_answers: answers,
         }) : await db.rpc('submit_timed_slot_exam', {
-          p_slot_id: slot.id, p_answers: answers, p_elapsed_ms: elapsed,
+          p_slot_id: slot.id, p_answers: answers, p_elapsed_ms: oldAttempt ? elapsed : {solve:elapsed,review:reviewMs,other:split.other},
         });
       } catch (error) {
         result = { error };
@@ -1324,7 +1361,7 @@ export function createExams(db) {
         return;
       }
       if (error || outcome !== 'submitted') {
-        if (!practice) lastTick = performance.now();
+        if (!practice) lastTick = Math.round(performance.now());
         pending = false;
         dialog.scrollTop = 0;
         for (const button of form.querySelectorAll('button')) button.disabled = false;
@@ -1361,12 +1398,13 @@ export function createExams(db) {
       const detail = add(container, 'details');
       detail.className = 'exam-submission';
       add(detail, 'summary', record.name + ' · ' + record.score + '/' + data.questions.length + t(' คะแนน'));
+      if (record.review_ms) addTimingSummary(detail,record.elapsed_ms,record.review_ms,record.other_ms);
       if (record.submitted_at) add(detail, 'p', 'ส่ง ' + thaiTime().format(new Date(record.submitted_at)) + t(' เวลาไทย'));
       const wrapper = add(detail, 'div');
       wrapper.className = 'exam-timing';
       const table = add(wrapper, 'table');
       const header = add(add(table, 'thead'), 'tr');
-      for (const label of [t('ข้อ'), 'คำตอบที่ส่ง', 'เฉลย', 'ผลตรวจ', 'เวลาที่ใช้']) {
+      for (const label of [t('ข้อ'), 'คำตอบที่ส่ง', 'เฉลย', 'ผลตรวจ', ...(record.review_ms ? ['Solving','Review'] : ['เวลาที่ใช้'])]) {
         add(header, 'th', label).scope = 'col';
       }
       const rows = add(table, 'tbody');
@@ -1378,6 +1416,7 @@ export function createExams(db) {
         add(row, 'td', record.correct_by_question?.[i] == null ? '—'
           : record.correct_by_question[i] ? 'ถูก' : 'ผิด');
         add(row, 'td', formatTime(record.elapsed_ms?.[i]));
+        if (record.review_ms) add(row,'td',formatTime(record.review_ms[i]));
       });
     }
   }
