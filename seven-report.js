@@ -1,0 +1,136 @@
+import {skills,domains,domain,tips} from './seven-skills.js?v=1'
+const view=document.getElementById('view'), range=n=>Array.from({length:n},(_,i)=>i)
+const escapeText=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+function screen(html){view.innerHTML=html;scrollTo(0,0)}
+let data,N,bank
+function send(action){parent.postMessage({action},location.origin)}
+window.addEventListener('message',e=>{
+ if(e.origin!==location.origin||e.source!==parent||!e.data?.items||data)return
+ data=e.data
+ N=data.scores.length
+ bank=data.items.map(q=>skills.indexOf(q.skill))
+ report(1)
+})
+send('ready')
+const stats=pairs=>pairs.map(([title,num,sub])=>`<div>${title}<strong>${num}</strong>${sub||''}</div>`).join('')
+const total=a=>a.reduce((x,y)=>x+Number(y),0)
+const clock7=v=>[Math.floor(Math.round(v)/60),Math.round(v)%60].map(n=>String(n).padStart(2,'0')).join(':')
+let chartMode='box'
+function changeChart(mode){
+ chartMode=mode
+ const panel=view.querySelector('.tm')
+ panel.dataset.mode=mode
+ panel.querySelectorAll('.toggleChart button').forEach((btn,k)=>btn.setAttribute('aria-pressed',String(k===(mode==='bar'?0:1))))
+}
+function timePage(items,ok,title,bottom){
+ const secs=items.map(v=>v.ms/1000), ids=range(44)
+ const a=total(secs.slice(0,22)),b=total(secs.slice(22)),sum=a+b
+ const enough=items.map(v=>!!v.timing)
+ const avg=items.map(v=>v.timing?.mean)
+ const boxStats=items.map(v=>v.timing?.box)
+ const compare=j=>!empty(j)&&enough[j]
+ const meanLabel=j=>enough[j]?clock7(avg[j]):'—'
+ const empty=j=>items[j].blank
+ const kind=j=>empty(j)?4:!enough[j]?5:(ok[j]?0:2)+Number(secs[j]>avg[j])
+ const colors=['#177660','#bb3b46','#8b9098'],color=j=>colors[empty(j)?2:ok[j]?0:1]
+ const count=range(6).map(k=>ids.filter(j=>kind(j)===k).length)
+ const step=Math.max(60,Math.ceil(Math.max(...secs,...boxStats.map(v=>v?.[4]||0))/240)*60)
+ const chart=m=>{
+   const set=ids.slice(m*22,m*22+22),x=k=>67+k*33,y=v=>122-109*v/(4*step)
+   return `<div class="cap"><b>Module ${m+1}</b><b>${clock7(m?b:a)} / 35:00</b></div><div class="scroll7">
+   <svg viewBox="0 0 785 184" role="img" aria-label="Module ${m+1} เวลารายข้อเทียบกับค่าเฉลี่ยของผู้ตอบถูก" font-size="12" text-anchor="middle" fill="#503c40">
+   ${range(5).map(k=>`<path d="M49 ${y(k*step)}H781" stroke="#ebdfe1"/><text x="22" y="${y(k*step)+4}">${clock7(k*step)}</text>`).join('')}
+   ${set.map((j,k)=>`<g><title>${ref(j)} · ${empty(j)?'ว่าง':ok[j]?'ถูก':'ผิด'} · ${clock7(secs[j])} / เฉลี่ย ${meanLabel(j)} · ผู้ตอบถูก ${N-items[j].miss} คน</title>
+   <rect fill="${color(j)}" x="${x(k)-10}" y="${y(secs[j])}" width="20" height="${Math.max(1,122-y(secs[j]))}" rx="2"/>
+   <text x="${x(k)}" y="138" font-weight="700">${k+1}${enough[j]?'':'*'}</text>
+   <text x="${x(k)}" y="157" font-weight="700" fill="${color(j)}" font-size="11">${clock7(secs[j])}</text>
+   <text x="${x(k)}" y="174" fill="#37578b" font-size="11">${meanLabel(j)}</text></g>`).join('')}
+   <text x="22" y="138">ข้อ</text><text x="22" y="157">คุณ</text><text x="22" y="174" fill="#37578b">เฉลี่ย</text>
+   <path class="meanLine" d="${set.map((j,k)=>!enough[j]?'':(k&&enough[j-1]?'L':'M')+x(k)+','+y(avg[j])).join(' ')}" fill="none" stroke="#253f76" stroke-width="2" stroke-dasharray="5 3"/>
+   ${set.map((j,k)=>!enough[j]?'':`<circle cx="${x(k)}" cy="${y(avg[j])}" r="3" stroke="#253f76" stroke-width="1.6" fill="white"/>`).join('')}</svg></div>`
+ }
+ const missing=ids.filter(j=>!boxStats[j])
+ const budget=2100/22
+ const boxChart=m=>{
+   const set=ids.slice(m*22,m*22+22),x=k=>67+k*33,y=v=>122-111*v/(4*step)
+   return `<div class="cap"><b>Module ${m+1}</b><b>${clock7(m?b:a)} / 35:00</b></div><div class="scroll7">
+   <svg viewBox="0 0 785 184" role="img" aria-label="Module ${m+1} เวลาของคุณและการกระจายเวลาของทุกคนที่ตอบถูก" font-size="12" text-anchor="middle" fill="#503c40">
+   ${range(5).map(k=>`<path d="M49 ${y(k*step)}H781" stroke="#ebdfe1"/><text x="22" y="${y(k*step)+4}">${clock7(k*step)}</text>`).join('')}
+   <path d="M49 ${y(budget)}H781" stroke="#ab6910" stroke-width="1.7" stroke-dasharray="5 4"/>
+   ${set.map((j,k)=>{
+     const stats=boxStats[j],n=N-items[j].miss
+     const label=`<text x="0" y="139" font-weight="700">${k+1}${stats?'':'*'}</text><text x="0" y="157" font-weight="700" font-size="11" fill="${color(j)}">${clock7(secs[j])}</text>`
+     if(!stats)return `<g class="insufficient" transform="translate(${x(k)},0)"><title>${ref(j)} · มีผู้ตอบถูก ${n} คน จึงเว้นกราฟ</title>${label}<text y="174">—</text></g>`
+     const [lo,q1,mid,q3,hi]=stats
+     return `<g class="distribution" transform="translate(${x(k)},0)">
+     <title>${ref(j)} · ผู้ตอบถูก ${n} คน · ${ok[j]?"รวมเวลาของคุณ":"ไม่รวมเวลาของคุณ"} · ต่ำสุด / Q1 / มัธยฐาน / Q3 / สูงสุด · ${stats.map(clock7).join(' / ')} · คุณ ${clock7(secs[j])}</title>
+     <path d="M0 ${y(lo)}V${y(hi)} M-8 ${y(lo)}h16 M-8 ${y(hi)}h16" fill="none" stroke="#416488" stroke-width="1.4"/>
+     <rect x="-9" width="18" y="${y(q3)}" height="${Math.max(1,y(q1)-y(q3))}" stroke="#4b7eaa" fill="#c5e4fa"/>
+     <path d="M-9 ${y(mid)}h18" stroke="#153959" stroke-width="2.3"/>
+     <circle cx="0" cy="${y(secs[j])}" r="4.7" stroke="white" stroke-width="1.4" fill="${color(j)}"/>
+     ${label}<text y="174" fill="#37578b" font-size="11">${clock7(mid)}</text></g>`
+   }).join('')}
+   <text x="22" y="139">ข้อ</text><text x="22" y="157">คุณ</text><text x="22" y="174" fill="#37578b">Median</text>
+   </svg></div>`
+ }
+ const longest=ids.filter(j=>compare(j)&&secs[j]>avg[j]).sort((j,k)=>(secs[k]-avg[k])-(secs[j]-avg[j]))
+ const picks=longest.concat(ids.filter(j=>compare(j)&&!ok[j]&&!longest.includes(j)).sort((j,k)=>secs[k]-secs[j])).slice(0,3)
+ const slowMiss=longest.filter(j=>!ok[j]),wrongTime=total(ids.filter(j=>!empty(j)&&!ok[j]).map(j=>secs[j]))
+ const feedback=slowMiss.length?'ลองปักธง '+slowMiss.slice(0,2).map(ref).join(' และ ')+' แล้วกลับมาทำหลังเก็บข้อที่ถนัด เพราะใช้เวลาเกินค่าเฉลี่ยและยังตอบผิด':count[2]?'ลองตรวจเงื่อนไขและหน่วยซ้ำก่อนส่ง โดยเริ่มจากข้อที่ตอบผิดแต่ใช้เวลาไม่เกินค่าเฉลี่ย':count[4]?'เผื่อเวลาช่วงท้ายไว้ตรวจข้อที่ยังว่างก่อนส่ง':longest.length?'ลองหาวิธีทำที่สั้นลงใน '+ref(longest[0])+' โดยยังรักษาความแม่นยำไว้':count[5]?'ข้อที่มีข้อมูลไม่พอให้ทบทวนจากผลรายทักษะในหน้า 1':'ทำได้ครบและถูกต้องทุกข้อ ลองรักษาจังหวะนี้ในชุดถัดไป'
+ return title(3,'Time Management Report','Module 1 + Module 2')+`<div class="inner tm" data-mode="${chartMode}">
+ <div class="stats">${stats([['Total time',clock7(sum)],['Avg. per question',clock7(sum/44)],['Module 1',clock7(a)],['Module 2',clock7(b)]])}</div>
+ <div class="navChart"><h2>Time spent per question</h2><div class="toggleChart screenOnly" role="group" aria-label="รูปแบบกราฟ"><button aria-pressed="${chartMode==='bar'}" onclick="changeChart('bar')">Bar Chart</button><button aria-pressed="${chartMode==='box'}" onclick="changeChart('box')">Boxplot</button></div></div>
+ <div class="flex legend">${['ตอบถูก','ตอบผิด','เว้นว่าง'].map((v,k)=>'<span><i class="swatch" style="background:'+colors[k]+'"></i>'+v+'</span>').join('')}<span class="barOnly"><i class="dash"></i>เฉลี่ยผู้ตอบถูกทุกคน รวมคุณเมื่อตอบถูก</span><span class="boxOnly"><i class="dash" style="border-color:#ab6910"></i>เวลาแบ่งเท่ากัน 01:35 ต่อข้อ</span><span>นาที:วินาที</span></div>
+ <div class="barOnly">${chart(0)}${chart(1)}</div>
+ <div class="boxOnly">
+ <div class="boxHelp"><b>Boxplot</b> · จุดสีคือเวลาของคุณ คำนวณจากทุกคนที่ตอบถูก รวมคุณเมื่อคุณตอบถูก กล่องฟ้าแสดงช่วง Q1–Q3 เส้นกลางคือมัธยฐาน ปลายเส้นคือ Min–Max</div>
+ ${boxChart(0)}${boxChart(1)}
+ </div>
+ ${missing.length?`<div class="boxHelp low"><b>* ${missing.length>6?'มี '+missing.length+' ข้อที่ติดเครื่องหมาย *':missing.map(j=>ref(j)+' ('+(N-items[j].miss)+' คน)').join(', ')}</b> ผู้ตอบถูกน้อยกว่า 5 คน จึง<span class="barOnly">แสดงเฉพาะแท่งเวลาของคุณ</span><span class="boxOnly">เว้นกราฟไว้</span> และไม่นำข้อนี้มาเปรียบเทียบความเร็ว</div>`:''}
+ <div class="rule"><h2>Pace & accuracy</h2>
+ <div class="pace">${['ถูกและเร็ว','ถูกแต่ช้า','ผิดและเร็ว','ผิดและช้า','เว้นว่าง','ข้อมูลไม่พอ'].map((txt,k)=>`<div style="border-color:${[colors[0],'#dc9a24','#db7237',colors[1],colors[2],'#957395'][k]}">${txt}<br><b>${count[k]} ข้อ</b></div>`).join('')}</div>
+ <div class="note">เร็ว = ใช้เวลาไม่เกินค่าเฉลี่ยของทุกคนที่ตอบถูก รวมคุณเมื่อตอบถูก · ช้า = ใช้เวลามากกว่า · ข้อว่างนับแยก</div></div>
+ ${picks.length?`<h2>Questions worth reviewing</h2><table><tr><th>ข้อ</th><th>ผล</th><th>คุณ</th><th>เฉลี่ยผู้ตอบถูก</th><th>Skill</th></tr>
+ ${picks.map(j=>`<tr><td><b>${ref(j)}</b></td><td style="color:${color(j)}">${empty(j)?'ว่าง':ok[j]?'ถูก':'ผิด'}</td><td>${clock7(secs[j])}</td><td>${meanLabel(j)}</td><td>${skills[bank[j]]}</td></tr>`).join('')}</table>`:''}
+ <div class="coach"><b>เวลาที่ใช้กับข้อที่ตอบผิดรวม ${clock7(wrongTime)} นาที (ไม่รวมข้อว่าง)</b><br>${feedback}</div>
+ ${bottom(3)}</div>`
+}
+const ref=j=>'M'+(j<22?1:2)+' Q'+(j%22+1)
+const charts=['#f8ebed','#edc3ca','#db8996','#961931']
+function report(page){
+const items=data.items,ok=items.map(v=>v.ok),score=total(ok),m1=total(ok.slice(0,22)),m2=score-m1,blank=items.filter(v=>v.blank).length
+const groups=arr=>arr.map((name,k)=>{const ids=range(44).filter(j=>(arr===skills?bank[j]:domain(bank[j]))===k),bad=ids.filter(j=>!ok[j]);return {name,k,bad,n:ids.length,right:ids.length-bad.length}})
+const ds=groups(domains),sk=groups(skills),strong=ds.filter(g=>g.n).sort((a,b)=>b.right/b.n-a.right/a.n)[0],weak=ds.slice().sort((a,b)=>b.bad.length-a.bad.length)[0],lessons=sk.filter(g=>g.bad.length).sort((a,b)=>b.bad.length-a.bad.length)
+const title=(n,name,sub)=>`<div class="hero"><div class="cap">SAT Math &nbsp; / &nbsp; 7Days11Tests <b>${['Student','Class','Time'][n-1]} Report &nbsp; / &nbsp; 0${n}</b></div><h1>${name}</h1><p>${escapeText(data.name)} &nbsp; / &nbsp; ${escapeText(data.title)} &nbsp; / &nbsp; ${sub}</p></div>`
+const bottom=n=>`<div class="bottom cap">Checkpoint · 7Days11Tests <b>0${n} / 03</b></div>`
+const line=(g,cls)=>`<div class="${cls}"><span>${g.name}</span><span>${g.n?g.right+'/'+g.n:'—'}</span></div>`
+const first=title(1,'Full-test score report','Module 1 + Module 2')+`<div class="inner">
+<div class="stats">${stats([['RAW SCORE',score+' / 44'],['Accuracy',(100*score/44).toFixed(1)+'%'],['Module 1',m1+' / 22',22-m1+' missed'],['Module 2',m2+' / 22',22-m2+' missed']])}</div>
+<h2>${score?'จุดแข็งของคุณคือ '+strong.name+' ('+strong.right+'/'+strong.n+')':'เริ่มทบทวนจากทักษะพื้นฐาน'}</h2>
+<p>${score===44?'ตอบถูกครบทุกข้อ':weak.name+' เป็นบทที่เสียคะแนนมากที่สุด ('+weak.bad.length+' ข้อ) แนะนำให้เริ่มจาก '+lessons[0].name}</p>
+<div class="cols ${lessons.length>10?'compact':''}"><div class="rule"><h2>Results across all 19 skills</h2><div class="note">จำนวนข้อที่ถูก / จำนวนข้อที่สอบ · สีชมพูคือทักษะที่ควรทบทวน</div>
+${ds.map(d=>line(d,'domain')+sk.filter(g=>domain(g.k)===d.k).map(g=>line(g,'skill'+(g.bad.length?' miss':''))).join('')).join('')}</div>
+<div class="rule"><h2>Lessons to revisit</h2><div class="note">ตอบผิด ${44-score-blank} ข้อ · เว้นว่าง ${blank} ข้อ</div>
+${lessons.map(g=>`<div class="tip"><b>${g.name}</b><span>${g.bad.map(j=>ref(j)+(items[j].blank?' (ว่าง)':'')).join(' · ')}</span>${tips[g.k]}</div>`).join('')||'ไม่มีข้อที่ต้องแก้ไข'}</div></div>${bottom(1)}</div>`
+const scores=data.scores,below=scores.filter(x=>x<=score).length,miss=items.map(v=>v.miss)
+const peak=Math.max(...range(45).map(n=>scores.filter(v=>v===n).length))
+const x=v=>32+(v/44)*746,y=v=>155-v*Math.min(12,124/peak)
+const plot=range(45).map(n=>{let count=scores.filter(v=>v===n).length;return (n%5===0||n===44?`<text x="${x(n)}" y="181" font-size="12" text-anchor="middle">${n}</text>`:'')+range(count).map(z=>`<circle cx="${x(n)}" cy="${y(z)}" r="${Math.min(4.3,56/peak)}" fill="${n===score&&z===count-1?'#0069c5':'#9d4c59'}"><title>${n}/44 · ${count} คน</title></circle>`).join('')}).join('')
+const py=y(scores.filter(v=>v===score).length-1),color=v=>charts[v/N<.125?0:v/N<.25?1:v/N<.5?2:3]
+const second=title(2,'Class performance report',N+' students · Both modules')+`<div class="inner">
+<div class="stats">${stats([['Class mean',(total(scores)/N).toFixed(1)+' / 44'],['Class median',(scores[Math.floor((N-1)/2)]+scores[Math.floor(N/2)])/2+' / 44'],['Score range',scores[0]+'–'+scores[N-1]],[escapeText(data.name),score+' / 44']])}</div>
+<h2>Class score distribution</h2><div class="note">1 จุดแทนนักเรียน 1 คน · จุดสีน้ำเงินคือคุณ · คะแนนเต็ม 44</div>
+<div class="scroll7"><svg viewBox="0 0 810 190" role="img" aria-label="คะแนนของคุณ ${score} จาก 44"><path d="M20 165H790" stroke="#c49a9e"/>${plot}<path d="M${x(score)} ${py-6} V22" stroke="#0069c5"/><text y="16" x="${Math.min(730,Math.max(80,x(score)))}" text-anchor="middle" fill="#0069c5" font-size="15" font-weight="700">You are here · ${score}/44</text></svg></div>
+<p><b>เปอร์เซ็นไทล์ที่ ${Math.round(below/N*100)}</b> · ${below} จาก ${N} คน (${(below/N*100).toFixed(1)}%) ได้คะแนนไม่เกิน ${score} คะแนน</p>
+<div class="rule" style="margin-top:18px"><h2>Which questions did students miss?</h2><div class="note">จำนวนคนที่ตอบผิดหรือเว้นว่างในแต่ละข้อ จากผู้ส่ง ${N} คน</div>
+<div class="flex legend">${charts.map((c,j)=>'<span><i class="swatch" style="background:'+c+'"></i>'+['<12.5%','12.5–<25%','25–<50%','≥50%'][j]+'</span>').join('')}</div>
+${[0,1].map(m=>`<h3>Module ${m+1}</h3><div class="scroll7"><table class="heat"><tr><th>Question</th>${range(22).map(j=>'<th>'+(j+1)+'</th>').join('')}</tr><tr><td>Missed</td>${miss.slice(22*m,22*m+22).map(v=>'<td style="background:'+color(v)+';color:'+(v/N>=.5?'white':'inherit')+'">'+v+'</td>').join('')}</tr></table></div>`).join('')}</div>
+<h2>Questions to reteach first</h2><table><tr><th>Question</th><th>Missed</th><th>Lesson focus</th><th>What to model</th></tr>
+${range(44).filter(j=>miss[j]>0).sort((a,b)=>miss[b]-miss[a]).slice(0,3).map(j=>`<tr><td><b>${ref(j)}</b></td><td>${miss[j]}/${N}</td><td>${skills[bank[j]]}</td><td>${tips[bank[j]]}</td></tr>`).join('')}</table>${bottom(2)}</div>`
+screen(`<div class="nav7"><button onclick="send('close')">← Tests</button><div class="flex"><button class="${page===1?'on':''}" onclick="report(1)">01 Student</button><button class="${page===2?'on':''}" onclick="report(2)">02 Class</button><button class="${page===3?'on':''}" onclick="report(3)">03 Time</button></div><button onclick="print()">Print / PDF</button></div>
+<div class="sheet ${page===1?'':'printOnly'}">${first}</div><div class="sheet ${page===2?'':'printOnly'}">${second}</div><div class="sheet ${page===3?'':'printOnly'}">${timePage(items,ok,title,bottom)}</div>
+<div class="tools7"><div class="nav7"><button ${data.released?'':'disabled'} onclick="send('answers')">View Answers ${data.released?'':'· Locked'}</button><button class="primary" onclick="report(${page%3+1})">${['Class Report →','Time Report →','Student Report →'][page-1]}</button></div><div class="note">สถิติจากผู้ส่งครบทั้งสอง Module จำนวน ${N} คน · เปิดรายงานใหม่เพื่อดูข้อมูลล่าสุด</div></div>`)
+}
+
+
+Object.assign(window,{report,send,changeChart})

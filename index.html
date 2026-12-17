@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=94">
+  <link rel="stylesheet" href="style.css?v=95">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
 </head>
@@ -101,7 +101,7 @@
         <button id="show-operations" type="button" aria-controls="operations" aria-pressed="false" hidden>การดำเนินงานวันนี้</button>
         <button id="show-reports" type="button" aria-controls="exam-reports" aria-pressed="false" hidden>ผลคะแนนย้อนหลัง</button>
       </nav>
-      <section id="student-seven" aria-labelledby="show-student-seven" hidden></section>
+      <section id="student-seven" class="card" aria-labelledby="show-student-seven" hidden></section>
       <section id="course-panel" class="card" aria-labelledby="course-heading" hidden>
         <h2 id="course-heading" data-student-label>คอร์สที่ซื้อ</h2>
         <div id="profile-courses"></div>
@@ -211,6 +211,10 @@
         <form id="exam-author" novalidate>
           <h3 id="exam-author-mode">สร้างชุดข้อสอบ</h3>
           <label>ชื่อชุดข้อสอบ<small id="seven-title-hint" hidden>ระบบจะเติม “7Days11Tests · ” หน้าชื่อชุดให้อัตโนมัติ</small><input name="title" maxlength="120" required></label>
+          <div id="seven-settings" hidden>
+            <p>Module 1 และ Module 2 ใช้ชุดเดียวกันทุกคน · Module ละ 22 ข้อ 35 นาที · ต้องเลือก Domain และ Skill ทุกข้อ</p>
+            <label>วันที่เปิดสอบ เวลา 17:00 น. (ไทย)<input type="date" name="seven_date"></label>
+          </div>
           <label>เวลาทำข้อสอบ (นาที)<input name="exam_minutes" type="number" min="1" max="1440"></label>
           <div class="actions exam-author-navigation" aria-label="เลือกข้อที่จะแก้ไข">
             <button id="exam-previous-question" type="button" class="secondary">ก่อนหน้า</button>
@@ -234,6 +238,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=97"></script>
+  <script type="module" src="app.js?v=98"></script>
 </body>
 </html>

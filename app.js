@@ -4,7 +4,7 @@ import { t, dateFormatter, setLanguage } from './student-language.js?v=10';
 import { projectUrl, publishableKey } from './config.js';
 import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=35';
 import { createOperations } from './operations.js?v=7';
-import { createExams } from './exams.js?v=63';
+import { createExams } from './exams.js?v=64';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
@@ -208,6 +208,7 @@ async function selectSection(section) {
   byId('show-exams').setAttribute('aria-pressed', String(section === 'exams'));
   byId('show-reports').setAttribute('aria-pressed', String(section === 'reports'));
   if (section === 'appointments') return loadAppointments();
+  if (section === 'studentSeven') return exams.showSeven();
   if (section === 'practice') return exams.showPractice();
   if (section === 'operations') return operations.load();
   if (section === 'reports') return exams.showReports();
@@ -344,6 +345,7 @@ function updateSevenAccess(access) {
   tab.disabled = !allowed;
   tab.title = allowed ? '' : t('ไม่มีสิทธิ์');
   if (currentUser?.role === 'student') {
+    if (currentUser.studentSeven && !allowed) exams.revokeSeven();
     currentUser.studentSeven = allowed;
     if (!allowed && activeSection === 'studentSeven' && !tab.hidden) {
       selectSection(currentUser.booking ? 'booking' : 'papers');

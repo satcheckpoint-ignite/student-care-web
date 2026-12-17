@@ -1,3 +1,4 @@
+import { createSeven, sevenTags } from './seven.js?v=1';
 import { t, dateFormatter } from './student-language.js?v=10';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=16';
 
@@ -25,7 +26,7 @@ function selectOption(select, label, value) {
   select.add(new Option(label, value));
 }
 
-const subjects = new Map([
+const checkpointSubjects = new Map([
   ['Algebra', ['Linear Equations in One Variable', 'Linear Equations in Two Variables',
     'Linear Functions', 'Systems of Linear Equations', 'Linear Inequalities']],
   ['Advanced Math', ['Equivalent Expressions', 'Quadratic Equations', 'Nonlinear Equations',
@@ -36,17 +37,17 @@ const subjects = new Map([
     'Right Triangles and Trigonometry', 'Circles']],
 ]);
 
-function questionTags(editor) {
+function questionTags(editor, subjects) {
   const group = add(editor, 'div');
   group.className = 'question-tags';
   const domain = control(group, 'Domain', 'select');
-  const subject = control(group, 'Subject', 'select');
+  const subject = control(group, 'Skill', 'select');
   domain.required = subject.required = false;
   selectOption(domain, 'เลือก Domain', '');
   for (const name of subjects.keys()) selectOption(domain, name, name);
   function populate(value = '') {
     subject.replaceChildren();
-    selectOption(subject, 'เลือก Subject', '');
+    selectOption(subject, 'เลือก Skill', '');
     const options = subjects.get(domain.value) || [];
     for (const name of options) selectOption(subject, name, name);
     if (value && !options.includes(value)) selectOption(subject, value, value);
@@ -134,17 +135,36 @@ export function createExams(db) {
   let stopAttempt = () => {};
   let draft = [];
   let authorIndex = 0;
+  const seven = createSeven(db, (slot, data) => {
+    const request = ++dialogRequest;
+    stopAttempt();
+    status.textContent = '';
+    body.replaceChildren();
+    byId('exam-dialog-title').textContent = data.title || '7Days11Tests';
+    showExamMode(slot, data, request);
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+  });
+  const sevenDate = author.elements.seven_date;
+  const sevenLabel = i => 'Module ' + (i < 22 ? 1 : 2) + ' · Question ' + (i % 22 + 1) + ' / 22';
+  function sevenFields(loaded = false) {
+    const isSeven = collection === 'seven';
+    byId('seven-settings').hidden = !isSeven || loaded;
+    author.elements.exam_minutes.parentElement.hidden = isSeven;
+    sevenDate.required = isSeven && !loaded;
+    sevenDate.value = '';
+  }
 
   function updateQuestions() {
     authorIndex = Math.min(authorIndex, Math.max(0, draft.length - 1));
     draft.forEach((q, i) => {
-      q.legend.textContent = t('ข้อ ') + (i + 1);
+      q.legend.textContent = collection === 'seven' ? sevenLabel(i) : t('ข้อ ') + (i + 1);
       q.remove.disabled = draft.length === 1;
       q.row.hidden = i !== authorIndex;
     });
     previousQuestion.disabled = authorIndex === 0;
-    nextQuestion.disabled = authorIndex >= draft.length - 1 && (Boolean(selectedExam) || draft.length >= 50);
-    questionCount.textContent = t('ข้อ ') + (authorIndex + 1) + t(' จาก ') + draft.length;
+    nextQuestion.disabled = authorIndex >= draft.length - 1 && (Boolean(selectedExam) || draft.length >= (collection === 'seven' ? 44 : 50));
+    questionCount.textContent = collection === 'seven' ? sevenLabel(authorIndex) : t('ข้อ ') + (authorIndex + 1) + t(' จาก ') + draft.length;
     draft[authorIndex]?.updatePreview();
   }
 
@@ -162,7 +182,7 @@ export function createExams(db) {
     const kind = control(editor, 'รูปแบบคำตอบ', 'select');
     selectOption(kind, 'เลือกตอบ A–D', 'choice');
     selectOption(kind, 'Grid-in (กรอกตัวเลข)', 'grid');
-    const tags = questionTags(editor);
+    const tags = questionTags(editor, collection === 'seven' ? sevenTags : checkpointSubjects);
     const prompt = control(editor, 'โจทย์', 'textarea', 8000);
     prompt.rows = 9;
     prompt.placeholder = 'พิมพ์โจทย์ หรือใช้ปุ่มช่วยแทรกสมการ รูป และตาราง';
@@ -307,6 +327,7 @@ export function createExams(db) {
     author.elements.title.maxLength = titleLimit - (collection === 'seven' ? sevenPrefix.length : 0);
     author.elements.title.readOnly = false;
     author.reset();
+    sevenFields();
     questions.replaceChildren();
     draft = [];
     addQuestion();
@@ -434,6 +455,20 @@ export function createExams(db) {
       return;
     }
     const sets = result.data.filter(exam => exam.title.startsWith(sevenPrefix) === (collection === 'seven'));
+    if (collection === 'seven') {
+      let schedules;
+      try { schedules = await seven.rpc('list'); }
+      catch (e) { message.textContent = e.message; return; }
+      if (owner !== user || version !== listVersion) return;
+      message.textContent = sets.length ? '' : 'ยังไม่มีชุดข้อสอบ';
+      for (const exam of sets) {
+        const container = add(list, 'li');
+        const schedule = schedules.find(test => test.id === exam.id);
+        renderRow(container, exam, false, schedule);
+        seven.controls(container, exam, schedule, showSets);
+      }
+      return;
+    }
     const links = await Promise.all(sets.map(exam => db.rpc('admin_exam_practice_link', { p_source: exam.id })));
     if (owner !== user) return;
     if (version !== listVersion) return;
@@ -457,7 +492,7 @@ export function createExams(db) {
       }
     }
 
-    function renderRow(parent, exam, linked) {
+    function renderRow(parent, exam, linked, schedule) {
       const row = add(parent, 'div');
       row.className = 'exam-set-row';
       add(row, 'span', exam.title + ' · ' + exam.question_count + ' ข้อ · ' +
@@ -470,7 +505,8 @@ export function createExams(db) {
         button.setAttribute('aria-label', label + ' ' + exam.title);
         button.addEventListener('click', () => loadSet(exam, isCopy, button));
       }
-            if (!linked) {
+      if (schedule) return;
+      if (collection !== 'seven' && !linked) {
         const label = targets.has(exam.id) ? 'แก้ไขการผูกชุดฝึก' : 'ผูกชุดแบบฝึกหัดเสริม';
         const practice = add(row, 'button', label);
         practice.type = 'button';
@@ -478,7 +514,7 @@ export function createExams(db) {
         practice.setAttribute('aria-label', label + ' ' + exam.title);
         practice.addEventListener('click', () => linkPractice(exam, sets, practice));
       }
-const remove = add(row, 'button', 'ลบชุดข้อสอบ');
+      const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       remove.type = 'button';
       remove.className = 'secondary exam-remove';
       remove.setAttribute('aria-label', 'ลบชุดข้อสอบ ' + exam.title);
@@ -503,7 +539,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
   function hasUnsavedChanges() {
     const minutes = author.elements.exam_minutes.value;
     if (selectedExam) return annotationsChanged() || minutes !== String(selectedExam.duration_minutes ?? '');
-    return Boolean(minutes || author.elements.title.value.trim() || draft.some(q =>
+    return Boolean(sevenDate.value || minutes || author.elements.title.value.trim() || draft.some(q =>
       q.prompt.value.trim() || q.tags.read().length || q.solution.value.trim() || q.grid.value.trim() || q.kind.value === 'grid' || q.choices.some(c => c.value.trim()) || q.correct.value !== ''));
   }
 
@@ -543,6 +579,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     }
 
     loadedQuestions = data;
+    sevenFields(!isCopy);
     selectedExam = isCopy ? null : exam;
     const title = author.elements.title;
     byId('seven-title-hint').hidden = collection !== 'seven' || !isCopy;
@@ -568,7 +605,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
   previousQuestion.addEventListener('click', () => showAuthorQuestion(authorIndex - 1));
   nextQuestion.addEventListener('click', () => {
     if (authorIndex === draft.length - 1) {
-      if (selectedExam || draft.length >= 50) return;
+      if (selectedExam || draft.length >= (collection === 'seven' ? 44 : 50)) return;
       addQuestion();
     }
     showAuthorQuestion(authorIndex + 1);
@@ -581,7 +618,25 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     const button = saveButton;
     const minutes = author.elements.exam_minutes;
     if (!minutes.reportValidity()) return;
-    const value = minutes.value === '' ? null : minutes.valueAsNumber;
+    const value = collection === 'seven' ? 70 : minutes.value === '' ? null : minutes.valueAsNumber;
+    if (collection === 'seven') {
+      const bad = draft.findIndex(entry => {
+        const tags = entry.tags.read();
+        return tags.length !== 2 || !sevenTags.get(tags[0])?.includes(tags[1]);
+      });
+      if (bad >= 0) {
+        showAuthorQuestion(bad);
+        message.textContent = 'กรุณาเลือก Domain และ Skill · ' + sevenLabel(bad);
+        draft[bad].row.querySelector('.question-tags select').focus();
+        return;
+      }
+      if (!selectedExam && !sevenDate.reportValidity()) return;
+      if (!selectedExam && draft.length !== 44) {
+        message.textContent = 'กรุณาสร้างให้ครบ 44 ข้อ ขณะนี้มี ' + draft.length + ' ข้อ';
+        message.scrollIntoView({block:'center'});
+        return;
+      }
+    }
     if (selectedExam) {
       const exam = selectedExam;
       button.disabled = true;
@@ -635,6 +690,17 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     }
     button.disabled = true;
     try {
+      if (collection === 'seven') {
+        try {
+          await seven.rpc('create', {title, questions: values, date: sevenDate.value});
+          if (owner !== user) return;
+          resetDraft();
+          await showSets();
+          message.textContent = 'สร้างชุดข้อสอบแล้ว นักเรียนจะเห็นกำหนดเปิดสอบในแท็บ 7Days11Tests';
+        } catch (e) { message.textContent = e.message; }
+        message.scrollIntoView({block:'center'});
+        return;
+      }
       const { error } = await db.rpc('admin_create_rich_exam', {
         p_title: title, p_questions: values, p_minutes: value,
       });
@@ -820,6 +886,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
   }
 
   function showExamMode(slot, data, request, removedMessage) {
+    const full = slot?.sevenId;
     const practice = !slot;
     const reviewing = practice && Boolean(data.submitted_at);
     const count = data.questions.length;
@@ -830,6 +897,10 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     const examNow = () => Date.now() + timeOffset;
     let saved;
     try { if (storageKey) saved = JSON.parse(localStorage.getItem(storageKey)); } catch { /* Storage is optional. */ }
+    const localTime = full && Array.isArray(saved?.elapsed) ? saved.elapsed.reduce((a,b)=>a+b,0) : 0;
+    if (full && (localTime > 2100000 || localTime <= data.elapsed.reduce((a,b)=>a+b,0))) {
+      saved = { ...saved, answers: data.answers, elapsed: data.elapsed };
+    }
     const answers = data.questions.map((question, i) => {
       if (reviewing) return question.answer;
       const answer = saved?.answers?.[i];
@@ -843,6 +914,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     let pending = false;
     const form = add(body, 'form');
     form.className = 'exam-attempt cp-mode';
+    if (full || data.sevenReview) form.dataset.seven = 'true';
     const flags = answers.map((_, i) => saved?.flags?.[i] === true);
     const cuts = answers.map((a, i) => labels.map((_, j) => a !== j && saved?.cuts?.[i]?.[j] === true));
     function action(parent, label, handler, cls = 'secondary') {
@@ -946,7 +1018,10 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     function accountTime() {
       const now = performance.now();
       const untilClosed = Math.max(0, closes - examNow() + (now - lastTick));
-      if (!pending) elapsed[index] += Math.round(Math.min(now - lastTick, untilClosed));
+      if (!pending) {
+        const remaining = full ? Math.max(0, 2100000 - elapsed.reduce((a,b)=>a+b,0)) : Infinity;
+        elapsed[index] += Math.round(Math.min(now - lastTick, untilClosed, remaining));
+      }
       lastTick = now;
     }
 
@@ -1002,7 +1077,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       controls.className = 'actions';
       action(controls, 'Back', () => review.close());
       action(controls, 'Submit', () => {
-        if (answers.includes(null)) {
+        if (!full && answers.includes(null)) {
           review.close();
           go(answers.indexOf(null));
           status.textContent = 'Answer all questions before submitting.';
@@ -1010,7 +1085,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
         }
         review.replaceChildren();
         add(review, 'h3', 'Submit answers?');
-        add(review, 'p', 'You cannot change your answers after submission.');
+        add(review, 'p', full && data.part === 1 ? 'Module 2 starts immediately. You cannot return to Module 1.' : 'You cannot change your answers after submission.');
         const buttons = add(review, 'div');
         buttons.className = 'actions';
         action(buttons, 'Back', openReview);
@@ -1029,7 +1104,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       bar.className = 'cp-bar';
       add(bar, 'strong', String(index + 1));
       if (practice) {
-        add(page, 'small', 'Original question ' + data.source_numbers[index]).className = 'cp-source';
+        add(page, 'small', data.sevenReview ? sevenLabel(index) : 'Original question ' + data.source_numbers[index]).className = 'cp-source';
       }
       if (reviewing) {
         const result = data.questions[index];
@@ -1059,6 +1134,11 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       const question = data.questions[index];
       const change = answer => {
         answers[index] = answer;
+        if (full) {
+          accountTime();
+          clearTimeout(saveDelay);
+          saveDelay = setTimeout(autosave, 120);
+        }
         persist();
         updateNav();
       };
@@ -1116,6 +1196,33 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       status.textContent = removedMessage;
     }
 
+    let saveDelay, saving = false, queued = false, retryAt = 0;
+    function snapshot() {
+      return { id: full, part: data.part, answers: answers.slice(), elapsed: elapsed.slice() };
+    }
+    async function autosave() {
+      if (saving) { queued = true; return; }
+      if (!full || pending || request !== dialogRequest || !form.isConnected) return;
+      saving = true;
+      try {
+        const result = await seven.rpc('save', snapshot());
+        if (pending || request !== dialogRequest || !form.isConnected) return;
+        if (result.done || result.part) await transition(result);
+        else if (status.textContent.startsWith('Offline')) status.textContent = '';
+      } catch {
+        if (request === dialogRequest) status.textContent = 'Offline · Retrying save…';
+      } finally {
+        saving = false;
+        if (queued) { queued = false; void autosave(); }
+      }
+    }
+    async function transition(result) {
+      stopAttempt();
+      try { localStorage.removeItem(storageKey); } catch {}
+      form.remove();
+      if (result.done) dialog.close();
+      await seven.advance(full,result);
+    }
     let checkingRemoval = false;
     async function checkRemoval() {
       if (document.hidden || pending || checkingRemoval || request !== dialogRequest || !form.isConnected) return;
@@ -1138,12 +1245,21 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       };
       if (reviewing) return;
     } else {
-      const removalTimer = window.setInterval(() => void checkRemoval(), 3000);
-      document.addEventListener('visibilitychange', checkRemoval);
+      const removalTimer = window.setInterval(full ? autosave : checkRemoval, full ? 6000 : 3000);
+      if (!full) document.addEventListener('visibilitychange', checkRemoval);
       const timer = window.setInterval(() => {
         updateRemaining();
         checkpoint();
+        if (full && closes - examNow() < 7000 && examNow() < closes) void autosave();
         if (examNow() >= closes && !pending) {
+          if (full) {
+            if (Date.now() < retryAt) return;
+            retryAt = Date.now() + 4000;
+            review.close();
+            confirmed = true;
+            form.requestSubmit();
+            return;
+          }
           stopAttempt();
           form.remove();
           status.textContent = t('หมดเวลาส่งคำตอบแล้ว');
@@ -1155,6 +1271,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
         if (resources && form.isConnected) body.prepend(resources);
         window.clearInterval(timer);
         window.clearInterval(removalTimer);
+        clearTimeout(saveDelay);
         document.removeEventListener('visibilitychange', checkRemoval);
         window.removeEventListener('pagehide', checkpoint);
         checkpoint();
@@ -1168,13 +1285,13 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       if (!confirmed) return openReview();
       confirmed = false;
       const missing = answers.indexOf(null);
-      if (missing !== -1) {
+      if (!full && missing !== -1) {
         go(missing);
         status.textContent = t('กรุณาตอบให้ครบทุกข้อก่อนส่ง');
         return;
       }
-      const invalid = data.questions.findIndex((q, i) => q.kind === 'grid' && !validGridEntry(answers[i]));
-      if (invalid !== -1) {
+      const invalid = data.questions.findIndex((q, i) => q.kind === 'grid' && (!full || answers[i] !== null) && !validGridEntry(answers[i]));
+      if (invalid !== -1 && !(full && examNow() >= closes)) {
         go(invalid);
         status.textContent = t('ตรวจคำตอบ Grid-in ให้เป็นจำนวนเต็ม ทศนิยม หรือเศษส่วน ใช้ไม่เกิน 5 อักขระ หรือ 6 ถ้ามีเครื่องหมายลบ');
         return;
@@ -1184,6 +1301,14 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       for (const field of form.querySelectorAll('button, input')) field.disabled = true;
       let result;
       try {
+        if (full) {
+          const next = await seven.rpc('submit', snapshot());
+          if (request === dialogRequest) {
+            try { await transition(next); }
+            catch (err) { if (next.done) window.alert(err.message); else throw err; }
+          }
+          return;
+        }
         result = practice ? await db.rpc('submit_exam_practice', {
           p_slot: data.slot_id, p_answers: answers,
         }) : await db.rpc('submit_timed_slot_exam', {
@@ -1344,7 +1469,7 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
     const failed = links.find(link => link.error);
     if (failed) return failed;
     const practiceIds = new Set(links.map(link => link.data?.practice_id));
-    return { data: result.data.filter(exam => !practiceIds.has(exam.id)) };
+    return { data: result.data.filter(exam => !exam.title.startsWith(sevenPrefix) && !practiceIds.has(exam.id)) };
   }
 
   function showAdmin(slot, data, sets, request) {
@@ -1503,20 +1628,28 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
   }
 
   dialog.addEventListener('close', () => {
+    const wasSeven = dialog.querySelector('[data-seven]');
     stopAttempt();
     dialogRequest++;
+    if (wasSeven && user?.studentSeven && !byId('student-seven').hidden) void seven.show();
     byId('exam-dialog-title').textContent = t('ข้อสอบ');
     body.replaceChildren();
   });
 
   return {
     selectCollection,
+    showSeven() { seven.setUser(user); return seven.show(); },
+    revokeSeven() {
+      seven.setUser(null);
+      if (dialog.querySelector('[data-seven]')) dialog.close();
+    },
     showSets,
     showReports,
     showPractice,
     setPracticeCount,
     setUser(profile) {
       user = profile;
+      seven.setUser(profile);
       listVersion++;
       if (!profile) {
         collection = 'exams';

@@ -982,3 +982,13 @@ body:has(#exam-dialog[open] .cp-mode) { overflow:hidden; }
   .cp-head .cp-sizes { margin-right:auto; }
   .cp-sizes button.secondary { min-width:40px; }
 }
+.seven-card{border:1px solid var(--line);padding:1rem 1.3rem;border-radius:14px;margin-block:1rem}
+.seven-card h3,.seven-card p{margin:0 0 .65rem}
+.seven-manage{display:flex;align-items:end;gap:.65rem;flex-wrap:wrap;margin-block:.6rem 1.4rem}
+.seven-manage input{margin-top:.35rem}
+.seven-roster .actions{padding-block:.55rem;border-bottom:1px solid var(--line)}
+dialog.seven-report{width:100%;height:100dvh;max-height:none;max-width:none;padding:0;border:none;border-radius:0;background:#f5f0ec}
+dialog.seven-report iframe{width:100%;height:100%;display:block;border:0}
+body:has(.seven-report[open]){overflow:hidden}
+#seven-settings{padding:1rem;background:#fff6e8;border-radius:12px}
+#seven-settings p{margin:0 0 .5rem}
