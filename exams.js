@@ -838,6 +838,29 @@ const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       updateRemaining();
     }
     const tools = add(toolbar, 'div');
+    const sizes = add(tools, 'div');
+    sizes.className = 'cp-sizes';
+    sizes.setAttribute('role', 'group');
+    sizes.setAttribute('aria-label', 'Question size');
+    const sizeKey = 'checkpoint:exam-size:' + user.id;
+    function applySize(size) {
+      form.dataset.size = size;
+      for (const button of sizes.children) {
+        button.setAttribute('aria-pressed', String(button.dataset.size === size));
+      }
+    }
+    for (const [size, label] of [['Small', 'A−'], ['Standard', 'A'], ['Large', 'A+']]) {
+      const button = action(sizes, label, () => {
+        applySize(size);
+        try { localStorage.setItem(sizeKey, size); } catch { /* Storage is optional. */ }
+      });
+      button.dataset.size = size;
+      button.title = size + ' question size';
+      button.setAttribute('aria-label', label + ' · ' + button.title);
+    }
+    let preference;
+    try { preference = localStorage.getItem(sizeKey); } catch { /* Storage is optional. */ }
+    applySize(['Small', 'Large'].includes(preference) ? preference : 'Standard');
     const calc = action(tools, 'Desmos', () => calculator(panel.hidden));
     action(tools, 'Close', () => dialog.close());
     const desk = add(form, 'div');
