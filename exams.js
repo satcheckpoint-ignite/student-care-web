@@ -1,6 +1,6 @@
 import { adminIcon } from './admin-ui.js?v=1';
 import { createExamClock } from './exam-clock.js?v=1';
-import { createSeven, sevenTags, sevenWindow } from './seven.js?v=8';
+import { createSeven, sevenTags, sevenWindow } from './seven.js?v=9';
 import { t, dateFormatter } from './student-language.js?v=10';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=16';
 
@@ -1175,7 +1175,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         }
         review.replaceChildren();
         add(review, 'h3', 'Submit answers?');
-        add(review, 'p', full && data.part === 1 ? 'Module 1 will be saved. Enter the second password to start Module 2. You cannot return to Module 1.' : 'You cannot change your answers after submission.');
+        add(review, 'p', full && data.part === 1 ? 'You cannot change your answers after submission. You can then view your Module 1 score or start Module 2 with its password.' : 'You cannot change your answers after submission.');
         const buttons = add(review, 'div');
         buttons.className = 'actions';
         action(buttons, 'Back', openReview);

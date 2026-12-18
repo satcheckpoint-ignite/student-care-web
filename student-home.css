@@ -385,6 +385,59 @@ body.student-home:has(#dashboard) > .bar {
   .student-home #dashboard > .card, #home-side .card { border-radius: 16px; }
   #home-task img { max-width: 120px; }
 }
+/* A student's Module 1 result and the choice to continue the same test. */
+.seven-first-score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  max-width: 350px;
+  padding: 9px 14px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  color: var(--navy);
+  background: #fff4db;
+  font-weight: 600;
+}
+.seven-first-score strong { font-size: 1.2rem; white-space: nowrap; }
+.seven-card > label + button { margin-top: 12px; }
+html:has(.seven-next[open]) { overflow: hidden; }
+.seven-next {
+  width: min(492px, calc(100% - 24px));
+  max-height: 92dvh;
+  padding: clamp(16px, 4vw, 28px);
+  border: 0;
+  border-radius: 22px;
+  box-shadow: 0 18px 70px #2b101e38;
+  color: #30262a;
+  text-align: center;
+  font: 15px/1.55 Student, system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.seven-next::backdrop { background: #291e2880; }
+.seven-next-check {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  color: #16704e;
+  background: #e7f6ec;
+  font: 700 28px/1 system-ui;
+}
+.seven-next h2 { font-size: 1.4rem; margin: 0 0 8px; }
+.seven-next h2[tabindex="-1"]:focus { outline: none; }
+.seven-next > p { text-wrap: balance; color: #62575c; }
+.seven-next-step { text-align: left; background: #fbf8f4; border-radius: 14px; padding: 16px; margin: 20px 0; }
+.seven-next-step strong { color: var(--navy); font-size: 1.05rem; }
+.seven-next-step p { font-size: .88rem; margin: 4px 0 14px; color: #62575c; text-wrap: balance; }
+.seven-next-actions { display: flex; gap: 10px; }
+.seven-next-actions button { flex: 1 1 auto; padding-inline: 12px; }
+@media (max-width: 479px) {
+  .seven-next-actions { flex-direction: column-reverse; }
+}
 @media (max-width: 365px) {
   .student-home .checkpoint-tabs button { font-size: 11px; }
   .student-home #booking-subnav button { font-size: 12px; }

@@ -5,6 +5,14 @@ const date = new Intl.DateTimeFormat('th-TH-u-ca-gregory',{timeZone:'Asia/Bangko
 const closeTime = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'});
 const closeAt = test => test.closes ? Date.parse(test.closes) : Date.parse(test.opens) + 5*3600000;
 export const sevenWindow = test => date.format(new Date(test.opens))+'–'+closeTime.format(closeAt(test))+' น.';
+function startPrompt(part,remainingMs){
+  if(part===1)return 'Module 1 · เริ่มจับเวลาเมื่อรหัสถูกต้อง มีเวลาสูงสุด 35 นาที หรือถึง 22:00 น. แล้วแต่ว่าเวลาใดจะถึงก่อน แม้ปิดหน้าสอบเวลายังคงเดินต่อ เริ่มเลยไหม?';
+  const seconds=Math.floor(remainingMs/1000);
+  const duration=seconds>=35*60?'มีเวลา 35 นาที':
+    seconds>=60?'เหลือเวลา '+Math.floor(seconds/60)+' นาที '+seconds%60+' วินาที':
+    seconds>0?'เหลือเวลา '+seconds+' วินาที':'เหลือเวลาไม่ถึง 1 วินาที';
+  return 'Module 2 · เริ่มจับเวลาเมื่อรหัสถูกต้อง '+duration+' เริ่มเลยไหม?';
+}
 function node(parent, tag, text, cls=''){
   const el=document.createElement(tag);
   el.textContent=text;
@@ -78,7 +86,7 @@ export function createSeven(db, openExam){
     reportDialog.showModal();
   }
   async function advance(id,data,onStudentFinish){
-    if(data.waiting)return show();
+    if(data.waiting)return show(id);
     if(data.done){
       const owner=session;
       await show();
@@ -89,7 +97,44 @@ export function createSeven(db, openExam){
     }
     openExam({id:id+'-m'+data.part,sevenId:id},data);
   }
-  async function show(){
+  function offerModuleTwo(card,test,field,start,shortTime){
+    // Use the same password field and start handler as the list, including its checks.
+    const dialog=node(card,'dialog','','seven-next');
+    dialog.setAttribute('aria-labelledby','seven-next-title');
+    const mark=node(dialog,'span','✓','seven-next-check');
+    mark.setAttribute('aria-hidden','true');
+    const heading=node(dialog,'h2','ส่ง Module 1 สำเร็จ');
+    heading.id='seven-next-title';
+    heading.tabIndex=-1;
+    heading.autofocus=true;
+    node(dialog,'p',Number.isInteger(test.module1)
+      ? 'กลับไปดูคะแนน Module 1 ที่หน้า 7Days11Tests หรือเริ่ม Module 2 ได้เลย'
+      : 'กลับไปที่หน้า 7Days11Tests หรือเริ่ม Module 2 ได้เลย');
+    const step=node(dialog,'div','','seven-next-step');
+    node(step,'strong','Module 2 · '+test.secondTitle.replace(/^7Days11Tests · /,''));
+    node(step,'p',shortTime
+      ? 'เหลือเวลาน้อยกว่า 35 นาที ระบบจะส่งคำตอบอัตโนมัติเมื่อถึง 22:00 น.'
+      : 'รหัสถูกต้องจึงเริ่มจับเวลา สอบได้สูงสุด 35 นาที ปิดสอบ 22:00 น.','muted');
+    const label=field.parentElement;
+    step.append(label);
+    const actions=node(dialog,'div','','seven-next-actions');
+    button(actions,'Back to 7Days11Tests',()=>{if(!start.disabled)dialog.close()});
+    actions.append(start);
+    dialog.oncancel=e=>{if(start.disabled)e.preventDefault()};
+    dialog.onclose=()=>{
+      field.value='';
+      if(!card.isConnected)return;
+      card.append(label,start);
+      dialog.remove();
+      if(dialog.returnValue!=='started'){
+        card.tabIndex=-1;
+        card.focus({preventScroll:true});
+        card.scrollIntoView({block:'center'});
+      }
+    };
+    dialog.showModal();
+  }
+  async function show(afterFirstId){
     clearTimeout(refresh);
     const token=++version;
     target.replaceChildren();
@@ -116,6 +161,11 @@ export function createSeven(db, openExam){
         const end=closeAt(test);
         const closed=!done&&(test.status==='closed'||now()>=end);
         const locked=!done&&!closed&&test.status==='locked';
+        if(test.part===2&&Number.isInteger(test.module1)){
+          const score=node(card,'div','','seven-first-score');
+          node(score,'span','คะแนน Module 1');
+          node(score,'strong',test.module1+' / 22');
+        }
         if(closed){
           node(card,'p',test.part===2?'ปิดสอบแล้ว · บันทึก Module 1 แล้ว แต่ส่งไม่ครบทั้งสองชุด':'ปิดสอบแล้ว','muted');
           continue;
@@ -123,28 +173,36 @@ export function createSeven(db, openExam){
         if(!done)nextRefresh=Math.min(nextRefresh,locked?Date.parse(test.opens):end);
         if(done)node(card,'p',test.released?'ส่งครบแล้ว · เปิดเฉลยแล้ว':'ส่งครบแล้ว · รอ Admin เปิดเฉลย','muted');
         else if(test.part===2)node(card,'p','✓ บันทึก Module 1 แล้ว · Report จะเปิดเมื่อส่ง Module 2');
-        if(!done&&!locked&&!resume&&end-now()<(test.part===1?70:35)*60000){
+        const shortTime=end-now()<(test.part===1?70:35)*60000;
+        if(!done&&!locked&&!resume&&shortTime){
           node(card,'p','เวลาเหลือไม่พอสำหรับเวลาสอบเต็ม '+(test.part===1?'ทั้งสองชุด':'ชุดนี้')+' ระบบจะส่งคำตอบที่บันทึกไว้เมื่อถึง 22:00 น.');
         }
         const field=(!done&&!locked&&!resume)?password(card,test.part):null;
         const btn=button(card,done?'View Report':locked?'Not yet available':(resume?'Resume':'Start')+' Module '+test.part,async()=>{
           if(done)return report(test.id);
           if(field&&!field.reportValidity())return;
-          if(now()>=end)return show();
-          if(field&&!confirm('Module '+test.part+' · เริ่มจับเวลาเมื่อรหัสถูกต้อง มีเวลาสูงสุด 35 นาที หรือถึง 22:00 น. แล้วแต่ว่าเวลาใดจะถึงก่อน แม้ปิดหน้าสอบเวลายังคงเดินต่อ เริ่มเลยไหม?'))return;
+          const remaining=end-now();
+          if(remaining<=0)return show();
+          if(field&&!confirm(startPrompt(test.part,remaining)))return;
           if(now()>=end)return show();
           const request={id:test.id,part:test.part,password:field?.value.trim()};
           if(field)field.value='';
           const data=await rpc('start',request);
-          if(token===version&&!target.hidden)await advance(test.id,data);
+          if(token===version&&!target.hidden){
+            btn.closest('.seven-next')?.close('started');
+            await advance(test.id,data);
+          }
         },'primary');
         btn.disabled=locked;
         field?.addEventListener('keydown',e=>{if(e.key==='Enter')btn.click()});
+        if(test.id===afterFirstId&&test.status==='next'&&field&&!target.hidden){
+          offerModuleTwo(card,test,field,btn,shortTime);
+        }
       }
       if(Number.isFinite(nextRefresh)){
         const refreshList=()=>{
           if(token!==version||target.hidden)return;
-          if(document.querySelector('dialog[open]')||target.querySelector('[aria-busy]')){
+          if(document.querySelector('dialog[open]:not(.seven-next)')||target.querySelector('[aria-busy]')){
             refresh=setTimeout(refreshList,5000);
           }else void show();
         };
