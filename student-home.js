@@ -77,7 +77,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments 
   const legend = document.querySelector('.home-legend');
   const list = byId('home-upcoming');
   const nav = document.querySelector('.checkpoint-tabs');
-  const action = hero.querySelector('button');
+  const action = hero.querySelector('.home-actions button');
   const note = hero.querySelector('.home-actions span');
   const viewAll = side.querySelector('.home-side-heading button');
   const restore = [];
@@ -208,7 +208,6 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments 
     const today = day(now);
     const row = appointments?.[0];
     const date = row && new Date(row.starts_at);
-    hero.dataset.winter = String(today.slice(5, 7) === '12');
     hero.querySelector('.home-date span').textContent = dateLabel().format(now);
     const line = hero.querySelector('p');
     list.replaceChildren();

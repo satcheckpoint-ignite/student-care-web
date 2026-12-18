@@ -8,52 +8,6 @@ const dayLabel = dateFormatter({ timeZone: 'UTC', weekday: 'long', day: 'numeric
 const byId = (id) => document.getElementById(id);
 const modeLabels = { onsite: 'Onsite', online: 'Online' };
 
-// The banner follows the current month in Thailand, independently of the month being browsed.
-const seasons = [
-  ['ปีใหม่', 'New Year', '✨🎆✨', '#26214b', '#554585'],
-  ['วาเลนไทน์', 'Valentine’s Day', '🌷💌🌷', '#762345', '#963d63'],
-  ['ฤดูดอกไม้บาน', 'Spring in bloom', '🌼🌷🌱', '#264936', '#386847'],
-  ['สงกรานต์', 'Songkran', '💧🌺💦', '#124757', '#237081'],
-  ['ฤดูแห่งการเติบโต', 'Growing season', '🌿🪴🌿', '#23452f', '#41623f'],
-  ['ฤดูฝน', 'Rainy season', '💧☔💧', '#263858', '#44618a'],
-  ['ท้องฟ้าหลังฝน', 'After the rain', '☁️🌈☁️', '#224863', '#37687e'],
-  ['เดือนแห่งดอกมะลิ', 'Jasmine season', '🌿🌼🌿', '#244b47', '#376762'],
-  ['ค่ำคืนใต้แสงจันทร์', 'Moonlit nights', '✨🌕☁️', '#323250', '#534675'],
-  ['ฮาโลวีน', 'Halloween', '🦇🎃🦇', '#291c42', '#58375f'],
-  ['แสงโคมเดือนพฤศจิกายน', 'November lanterns', '✨🏮✨', '#53304b', '#79405b'],
-  ['คริสต์มาส', 'Christmas', '✨🎄🎁', '#103f36', '#286452'],
-];
-
-function initSeasonBanner(plainCalendar) {
-  const heading = document.querySelector('#calendar .calendar-heading');
-  const symbols = heading.querySelector('.season-art').children;
-  let timer;
-  function update() {
-    const now = Date.now();
-    const local = new Date(now + BANGKOK_OFFSET);
-    const month = local.getUTCMonth();
-    // The dashboard artwork lives outside the date grid.
-    const theme = plainCalendar() ? 'plain' : String(month + 1);
-    if (heading.dataset.month !== theme) {
-      const [thai, english, art, dark, light] = seasons[month];
-      heading.dataset.month = theme;
-      heading.querySelector('[lang="th"]').textContent = thai;
-      heading.querySelector('[lang="en"]').textContent = english;
-      const glyphs = Array.from(art.replaceAll('️', ''));
-      Array.from(symbols).forEach((node, index) => {
-        node.textContent = glyphs[index];
-      });
-      heading.style.setProperty('--season-dark', dark);
-      heading.style.setProperty('--season-light', light);
-    }
-    clearTimeout(timer);
-    timer = setTimeout(update, DAY - ((now + BANGKOK_OFFSET) % DAY));
-  }
-  update();
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
-  return update;
-}
-
 function firstOfMonth(date, offset = 0) {
   const value = new Date(date);
   return Date.UTC(value.getUTCFullYear(), value.getUTCMonth() + offset, 1);
@@ -117,7 +71,6 @@ export function createCalendar(db, openExam, onBookingChange) {
   const reset = byId('calendar-reset');
   const status = byId('calendar-status');
   let user = null;
-  const updateTheme = initSeasonBanner(() => Boolean(user));
   const dayDialog = byId('home-day');
   const statusHost = status.parentNode;
   function closeDay() {
@@ -735,7 +688,6 @@ export function createCalendar(db, openExam, onBookingChange) {
       cancellationChannel = null;
       closeDay();
       user = profile;
-      updateTheme();
       if (profile?.role === 'student') {
         cancellationChannel = db.channel('calendar-cancellations-' + profile.id)
           .on('postgres_changes', {event: 'INSERT', schema: 'public', table: 'calendar_cancelled_rounds'}, () => {

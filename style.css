@@ -662,69 +662,11 @@ body:has(#dashboard:not([hidden])) .brand-icon { color: #2c1716; }
 
 #identity.student-name { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 700; line-height: 1.3; color: #781921; overflow-wrap: anywhere; margin-block: .4rem 1rem; }
 
-/* Compact calendar controls; illustrations belong to the date grid. */
+/* Compact calendar controls. */
 #calendar .calendar-heading { align-items: center; gap: .4rem; }
 .calendar-heading h2 { margin: 0; font-size: 1.25rem; }
 .calendar-heading .actions { gap: .3rem; align-items: center; }
 .calendar-heading .actions button { min-height: 40px; padding: .35rem .65rem; }
-.calendar-heading .season-art,
-.calendar-heading[data-month="12"] .calendar-season { display: none; }
-.calendar-heading .calendar-season { margin: 0; font-size: .82rem; }
-html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=th] { display: none; }
-#calendar:has(.calendar-heading[data-month="12"]) { background: #fffcf5; border-color: #d9c7a5; }
-#calendar:has([data-month="12"]) #calendar-month { text-align: center; color: #4b341f; font-size: clamp(1.35rem,3.4vw,2.2rem); }
-#calendar:has([data-month="12"]) #calendar-month::before,
-#calendar:has([data-month="12"]) #calendar-month::after { content: "─ ❧ ─" / ""; padding: 0 .55em; color: #a58748; font-size: .6em; vertical-align: middle; }
-#calendar:has([data-month="12"]) .calendar-weekdays { color: #493820; }
-#calendar:has([data-month="12"]) .calendar-weekdays span { background: #f4e4c5; border-radius: 1rem; padding: .25rem 0; }
-#dashboard #calendar:has([data-month="12"]) .calendar-cell {
-  background: linear-gradient(140deg,#fffdf6,#fbf1df);
-  color: #662428; border: 1px solid #bdab82;
-  box-shadow: inset 0 0 0 3px #fff9e9,inset 0 0 0 4px #e7d9ba,0 2px 4px #64461c1a;
-  position: relative;
-}
-#dashboard #calendar:has([data-month="12"]) .calendar-cell[aria-current="date"] { outline: 2px dashed #946827; outline-offset: -3px; }
-#dashboard #calendar:has([data-month="12"]) .calendar-cell[aria-pressed="true"] { color: white; background: linear-gradient(125deg,#651321,#9d2730,#69151e); box-shadow: inset 0 0 0 3px #741f27,inset 0 0 0 4px #cfb274; }
-#calendar:has([data-month="12"]) #calendar-day-details { background: #fff7e7; border: 3px double #ccb98e; }
-
-
-/* Gilded frame around the December date grid. */
-#calendar:has([data-month="12"]) .calendar-frame {
-  --frame-gold: linear-gradient(126deg,#855a22,#edcf88 14%,#a17130 28%,#fff0bf 44%,#b38641 58%,#f1d593 77%,#93672b);
-  position: relative;
-  margin-top: .4rem;
-  overflow: hidden;
-  border: 3px solid transparent;
-  border-radius: 16px;
-  background:
-    linear-gradient(#fcf3df,#fffaf0) padding-box, var(--frame-gold) border-box;
-  box-shadow: inset 0 0 0 2px #fff8e5, inset 0 0 0 3px #cbb07a, 0 3px 8px #63461b21;
-}
-#calendar:has([data-month="12"]) .calendar-grid-content {
-  padding: clamp(.7rem, 2vw, 1.4rem) clamp(.65rem, 3vw, 2.4rem);
-  background: linear-gradient(180deg,#fff6dfdf,#fffaeb99 25%,#fff7e5b5);
-}
-.calendar-frame .frame-corner { display: none; }
-#calendar:has([data-month="12"]) .frame-corner {
-  display: block; position: absolute; width: clamp(1.6rem,5vw,3.8rem); aspect-ratio: 1;
-  background: url("storybook-leaves.svg") center/contain no-repeat; pointer-events: none;
-}
-.frame-corner.tl { top: 4px; left: 4px; }
-.frame-corner.tr { top: 4px; right: 4px; transform: rotate(90deg); }
-.frame-corner.br { bottom: 4px; right: 4px; transform: rotate(180deg); }
-.frame-corner.bl { bottom: 4px; left: 4px; transform: rotate(270deg); }
-#calendar:has([data-month="12"]) .calendar-frame #calendar-month { margin: .1rem 0 .75rem; }
-#dashboard #calendar:has([data-month="12"]) .calendar-cell {
-  border: 1px solid transparent;
-  background: linear-gradient(135deg,#fffaf0ed,#fff5e4dc);
-  border-color: #b18b4e;
-  box-shadow: none;
-}
-#dashboard #calendar:has([data-month="12"]) .calendar-cell[aria-pressed="true"] {
-  background: linear-gradient(125deg,#671322,#9b2832,#6e1722) padding-box,var(--frame-gold) border-box;
-  box-shadow: inset 0 0 0 2px #781e29,inset 0 0 0 3px #e0bd78,0 2px 5px #69351835;
-}
-#calendar:has([data-month="12"]) .calendar-cell:focus-visible { outline: 3px solid #145a51 !important; outline-offset: 1px !important; }
 
 @property --calendar-trace-angle {
   syntax: '<angle>';
@@ -747,14 +689,6 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
 @media (prefers-reduced-motion: reduce) {
   .calendar-gold-trace { visibility: hidden; }
 }
-
-
-#calendar:has([data-month="12"]) .calendar-cell { font-size: clamp(.96rem, 2vw, 1.4rem); }
-#calendar:has([data-month="12"]) .calendar-frame #calendar-month { color: #48331e; }
-@media (max-width:600px) {
-  #calendar:has([data-month="12"]) #calendar-month::before, #calendar:has([data-month="12"]) #calendar-month::after { content: '❧' / ''; }
-}
-
 .profile-identity { display: flex; align-items: center; gap: .8rem; }
 #profile-avatar { position: relative; background: transparent; padding: 0; border: 0; border-radius: 50%; }
 .avatar-face { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: 50%; color: #633d35; font-size: 1.8rem; font-weight: 700; line-height: 1; }
@@ -768,68 +702,6 @@ html:lang(th) .calendar-season [lang=en], html:lang(en) .calendar-season [lang=t
 #avatar-options label:has(:checked) { border-color: #85333a; background: #fbf3e7; }
 #avatar-options label:focus-within { outline: 2px solid #286259; outline-offset: -2px; }
 #avatar-dialog .actions { justify-content: flex-end; }
-
-
-.calendar-artwork { display: none; }
-#calendar:has([data-month="12"]) .calendar-artwork,
-.calendar-frame.show-snowtown .calendar-artwork {
-  display: block;
-  position: absolute;
-  inset: 0;
-  container: calendar-art / size;
-  pointer-events: none;
-  --illustration: url("december-snowtown-desktop.webp");
-  --scene-width: 150cqh;
-  --scene-ratio: 3 / 2;
-  overflow: hidden;
-}
-/* Fill spare space with a soft, proportionally scaled copy of the scene. */
-.calendar-artwork::before,
-.calendar-artwork::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--illustration) center / cover no-repeat;
-}
-.calendar-artwork::before {
-  filter: blur(14px);
-  inset: -24px;
-}
-.calendar-artwork::after {
-  width: min(100%, var(--scene-width));
-  height: min(100%, calc(100cqw / (var(--scene-ratio))));
-  aspect-ratio: var(--scene-ratio);
-  margin: auto;
-  mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent),
-              linear-gradient(to bottom, transparent, black 3%, black 97%, transparent);
-  mask-composite: intersect;
-}
-#calendar:has([data-month="12"]) .calendar-grid-content { position: relative; }
-@media (max-width: 600px) {
-  #calendar:has([data-month="12"]) .calendar-artwork,
-  .calendar-frame.show-snowtown .calendar-artwork {
-    --illustration: url("december-snowtown-mobile.webp");
-    --scene-width: 75cqh;
-    --scene-ratio: 3 / 4;
-  }
-}
-
-.calendar-frame.show-snowtown { position: relative; overflow: hidden; }
-.show-snowtown .calendar-grid-content { position: relative; }
-.calendar-snow {
-  z-index: 1;
-  position: absolute;
-  inset: -10px;
-  opacity: 0;
-  background-image: radial-gradient(circle at 18px 15px, #fff 1.3px, transparent 2px),
-                    radial-gradient(circle at 71px 47px, #fffe 1px, transparent 1.8px),
-                    radial-gradient(circle at 33px 68px, #fff9 .8px, transparent 1.5px);
-  background-size: 117px 89px, 153px 113px, 83px 103px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .calendar-snow { display: none; }
-}
-
 .operation-roster :is(td, th) { vertical-align: top; }
 .operation-roster button {
   display: block;

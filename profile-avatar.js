@@ -1,9 +1,32 @@
 import { portraits, drawPortrait, drawReader } from './avatar-art.js?v=1';
+import { sceneSVG } from './avatar-scenes.js?v=1';
 
 const text = (th, en) => document.documentElement.lang === 'en' ? en : th;
 const families = [['เพื่อนซี้','Friends'], ['ในป่า','Forest'], ['ใต้น้ำ','Ocean'], ['แฟนตาซี','Fantasy']];
 const moves = [['hello','ทักทาย','Hello'], ['jump','ดีใจ','Jump'], ['party','ฉลอง','Celebrate']];
 const get = id => document.getElementById(id);
+const familySize = 16;
+// Initials share the reading corner with the first family.
+const familyOf = item => Math.max(0, Math.floor(portraits.indexOf(item) / familySize));
+
+function paintScene(host, item, preview = false) {
+  const family = familyOf(item);
+  if (host.dataset.scene === String(family)) return;
+  const previous = host.firstElementChild;
+  host.dataset.scene = String(family);
+  host.innerHTML = sceneSVG(family, preview);
+  if (previous && host.offsetWidth && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // Start with the new scene underneath, then fade out the previous one.
+    host.append(previous);
+    const transition = previous.animate({ opacity: [1, 0] }, { duration: 520, easing: 'ease-out' });
+    transition.onfinish = () => previous.remove();
+  }
+}
+
+function clearScene(host) {
+  host.replaceChildren();
+  delete host.dataset.scene;
+}
 
 function replay(node, motion) {
   delete node.dataset.motion;
@@ -15,6 +38,9 @@ export function createAvatarPicker(db) {
   const opener = get('profile-avatar');
   const change = get('avatar-change');
   const hero = get('home-reader');
+  const scene = get('home-scene');
+  const previewScene = get('preview-scene');
+  const toggle = get('scene-toggle');
   const portrait = get('home-face');
   const dialog = get('avatar-dialog');
   const groups = get('avatar-groups');
@@ -27,8 +53,27 @@ export function createAvatarPicker(db) {
   const close = get('avatar-close');
   const gestures = get('avatar-moves');
   let profile, saved, draft, initial, revision = 0, busy = false, category = 0;
+  let paused = false;
+  try { paused = localStorage.getItem('checkpoint-scene-paused') === 'true'; } catch {}
+
+  function updatePause() {
+    scene.classList.toggle('still', paused);
+    previewScene.classList.toggle('still', paused);
+    toggle.title = toggle.ariaLabel = paused ? text('เล่นฉากต่อ', 'Resume background animation')
+      : text('พักฉาก', 'Pause background animation');
+  }
+  toggle.onclick = () => {
+    paused = !paused;
+    updatePause();
+    try { localStorage.setItem('checkpoint-scene-paused', String(paused)); } catch {}
+  };
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(([entry]) => scene.classList.toggle('offscreen', !entry.isIntersecting));
+    observer.observe(scene);
+  }
 
   function localize() {
+    updatePause();
     opener.title = opener.ariaLabel = text('เปลี่ยนรูปโปรไฟล์', 'Change profile picture');
     change.textContent = text('เปลี่ยน Avatar', 'Change avatar');
     hero.ariaLabel = text('เล่นท่าทักทายอีกครั้ง', 'Replay greeting');
@@ -49,8 +94,13 @@ export function createAvatarPicker(db) {
 
   function paint() {
     for (const id of ['avatar-face', 'home-face']) drawPortrait(get(id), saved, initial);
-    if (profile) drawReader(hero, saved, initial);
-    else hero.replaceChildren();
+    if (profile) {
+      drawReader(hero, saved, initial);
+      paintScene(scene, saved);
+    } else {
+      hero.replaceChildren();
+      clearScene(scene);
+    }
   }
 
   function celebrate(motion, container) {
@@ -86,6 +136,7 @@ export function createAvatarPicker(db) {
     letter.setAttribute('aria-pressed', String(!draft));
     get('avatar-preview-name').textContent = draft ? text(draft.name, draft.en) : letter.textContent;
     drawReader(preview, draft, initial);
+    paintScene(previewScene, draft, true);
     updateControls();
   }
 
@@ -93,7 +144,7 @@ export function createAvatarPicker(db) {
     category = index;
     Array.from(groups.children).forEach((el, i) => el.setAttribute('aria-pressed', String(i === index)));
     choices.replaceChildren();
-    for (const item of portraits.slice(index * 16, index * 16 + 16)) {
+    for (const item of portraits.slice(index * familySize, (index + 1) * familySize)) {
       const b = button(text(item.name, item.en), () => select(item));
       const face = document.createElement('span');
       face.className = 'avatar-face';
@@ -116,7 +167,7 @@ export function createAvatarPicker(db) {
   function open() {
     if (!profile || busy || dialog.open) return;
     draft = saved;
-    category = Math.max(0, Math.floor(portraits.indexOf(saved) / 16));
+    category = familyOf(saved);
     renderPicker();
     dialog.showModal();
   }
@@ -138,6 +189,7 @@ export function createAvatarPicker(db) {
     if (dialog.open) return;
     choices.replaceChildren();
     preview.replaceChildren();
+    clearScene(previewScene);
     delete preview.dataset.motion;
   });
   save.addEventListener('click', async () => {

@@ -9,36 +9,6 @@
 .avatar-fxStars > g { transform-box: fill-box; transform-origin: center; opacity: 0; }
 .avatar-joy, .avatar-actionLines { opacity: 0; }
 
-/* Keep the seasonal illustration in the distance behind the reader. */
-#home-hero { min-height: 240px; }
-#home-hero #home-reader {
-  position: absolute;
-  right: 7%;
-  bottom: 0;
-  width: min(29%, 320px);
-  height: 100%;
-  min-height: 0;
-  padding: 0;
-  background: transparent;
-  align-items: end;
-  border: 0;
-  border-radius: 45%;
-  isolation: isolate;
-  filter: none;
-}
-#home-reader::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-  inset: 0 -38% 0 auto;
-  width: 202%;
-  background: url(home-flight.svg) center bottom / cover no-repeat;
-  mask-image: linear-gradient(90deg, transparent, black 34%);
-  opacity: .85;
-}
-#home-reader:focus-visible { outline-offset: -5px; }
-#home-hero .home-actions { max-width: 60%; flex-wrap: wrap; gap: 8px 10px; }
 #home-hero .home-actions > span { flex-basis: 100%; }
 #home-hero .home-actions > span:empty { display: none; }
 #avatar-change { border-color: #dec6b8; gap: 7px; }
@@ -48,35 +18,6 @@
   height: 1.28em;
   background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23801b28' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M8 14q4 5 8 0M9 9v1m6-1v1'/%3E%3C/svg%3E");
 }
-@media (max-width: 920px) {
-  #home-hero { min-height: 222px; }
-  #home-hero #home-reader { width: 34%; right: 3.5%; }
-  #home-hero .home-actions button { font-size: 14px; padding: 9px 12px; }
-}
-@media (max-width: 640px) {
-  #home-hero { min-height: 0; display: grid; grid-template-columns: 56% 44%; }
-  #home-hero > :is(.home-date, h1, p) { grid-column: 1; max-width: 100%; }
-  #home-hero .home-date { font-size: 12px; }
-  #home-hero p { min-height: 44px; }
-  #home-hero .home-actions {
-    grid-column: 1 / -1; max-width: 100%;
-    flex-direction: row; align-items: stretch; gap: 8px;
-  }
-  #home-hero .home-actions button { font-size: 13px; padding: 7px; flex: 1 1 0; justify-content: center; min-height: 44px; }
-  #home-hero #home-reader {
-    grid-row: 1 / 4; grid-column: 2; width: 107%; max-width: none;
-    position: relative; right: auto; align-self: stretch; height: auto;
-  }
-  #home-reader > svg { position: absolute; bottom: 0; }
-  #home-reader::before {
-    width: 159%; right: -20%;
-    mask-image: linear-gradient(90deg, transparent 5%, black 34%);
-  }
-}
-@media (max-width: 365px) {
-  #home-hero .home-actions button { font-size: 12px; padding: 7px 4px; }
-}
-
 /* Four groups, with the preview, save and cancel controls outside the scrolling grid. */
 .student-home #avatar-dialog {
   width: min(640px, calc(100vw - 28px)); max-height: 92dvh;
@@ -95,9 +36,8 @@ html:has(#avatar-dialog[open]) { overflow: hidden; }
 #avatar-close { border: 0; border-radius: 50%; background: #faf5f2; padding: 0; width: 44px; font-size: 1.45rem; }
 .avatar-stage {
   margin: 0 22px; border-radius: 16px; background: #fff4df;
-  justify-content: center; gap: 20px; padding: 4px 0;
+  justify-content: space-between; overflow: hidden; padding-right: 18px;
 }
-#avatar-preview { width: min(132px, 15dvh); }
 #avatar-preview-name { display: block; text-align: center; margin: 4px 0; color: var(--navy); }
 #avatar-moves button, #avatar-groups button { color: #60525a; border: 0; font-size: .88rem; font-weight: 600; }
 #avatar-moves button { background: #fff; color: var(--navy); padding: 5px 14px; }
@@ -129,8 +69,7 @@ html:has(#avatar-dialog[open]) { overflow: hidden; }
 @media (max-width: 640px) {
   .avatar-heading { padding: 8px 12px 5px; }
   #avatar-dialog h2 { font-size: 1.12rem; }
-  .avatar-stage { margin: 0 10px; gap: 5px; }
-  #avatar-preview { width: min(25vw, 14dvh); }
+  .avatar-stage { margin: 0 10px; gap: 5px; padding-right: 6px; }
   #avatar-preview-name { font-size: .86rem; }
   #avatar-moves { gap: 4px; }
   #avatar-moves button { font-size: .75rem; padding: 4px clamp(5px, 2vw, 13px); }

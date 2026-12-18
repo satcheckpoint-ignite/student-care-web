@@ -146,31 +146,7 @@ body.student-home:has(#dashboard) > .bar {
   overflow: hidden;
   position: relative;
   border-radius: 22px;
-  background: linear-gradient(110deg,#fff3df 29%,#fff0ce 63%,#ffe4a5);
   box-shadow: 0 3px 12px #42280608;
-  padding: 28px 38px;
-}
-.home-scene {
-  position: absolute;
-  right: 0;
-  width: 65%;
-  height: 100%;
-  top: 0;
-  opacity: .23;
-  background: url(storybook-forest.webp) 50% 50% / cover;
-  z-index: -2;
-}
-#home-hero[data-winter=true] .home-scene {
-  background-image: url(december-snowtown-desktop.webp);
-  background-position: 50% 59%;
-  transform: scaleX(-1);
-}
-#home-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg,#fff4df 0%,#fff3dc 35%,transparent 68%);
-  z-index: -1;
 }
 #home-hero::after {
   content: "";
@@ -180,8 +156,8 @@ body.student-home:has(#dashboard) > .bar {
   box-shadow: inset 0 0 0 1px #6d3b1215;
   border-radius: inherit;
 }
-#home-hero > :not(.home-scene) { max-width: 48%; }
-#home-hero :is(h1, .home-date, .home-actions, button, .home-actions span),
+#home-hero :is(h1, .home-date, .home-actions, button),
+#home-hero .home-actions > span,
 #home-side :is(button, .home-side-heading, .home-meta, .home-online, .home-onsite) {
   display: flex;
   align-items: center;
@@ -190,8 +166,8 @@ body.student-home:has(#dashboard) > .bar {
 .home-date .home-icon, .home-actions span .home-icon { width: 17px; height: 17px; }
 #home-hero h1 { color: #5b1722; gap: 11px; font-size: 36px; line-height: 1.35; letter-spacing: -.03em; margin: 0; }
 #home-hero h1::after { content: ""; width: 36px; height: 36px; flex: none; background: url(home-spark.svg) center / contain no-repeat; }
-#home-hero p { font-size: 17px; margin: 4px 0 20px; color: #523c38; }
-.home-actions { gap: 8px 18px; flex-wrap: wrap; }
+#home-hero p { font-size: 17px; margin: 4px 0 20px; color: #523c38; text-wrap: balance; }
+.home-actions { gap: 8px 10px; flex-wrap: wrap; }
 .home-actions button, #home-task button { gap: 12px; border-radius: 11px; padding: 10px 17px; font-weight: 620; }
 .home-actions span { font-size: 14px; font-weight: 580; color: #78503b; gap: 6px; }
 #home-side { display: grid; gap: 20px; }
@@ -348,7 +324,6 @@ body.student-home:has(#dashboard) > .bar {
   .student-home .checkpoint-tabs button { font-size: 14px; gap: 5px; }
   .student-home .wordmark { font-size: 20px; }
   #home-account summary { padding-left: 10px; gap: 6px; }
-  #home-hero { padding: 25px 28px; }
   .student-home #dashboard:has(#home-side:not([hidden])) { grid-template-columns: minmax(0,1fr) 300px; gap: 14px; }
   .student-home #booking-subnav { gap: 20px; padding: 0 18px; }
   .student-home #booking-subnav button { font-size: 15px; }
@@ -372,11 +347,8 @@ body.student-home:has(#dashboard) > .bar {
   #home-face { width: 35px; height: 35px; }
   .student-home #dashboard:has(#home-side:not([hidden])) { grid-template-columns: minmax(0,1fr); }
   #home-side { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; align-items: start; }
-  #home-hero::before { background: linear-gradient(90deg,#fff4df 0%,#fff3dc 40%,#fff3dcb0 57%,transparent 80%); }
   #home-hero p { font-size: 15px; }
   #home-hero h1 { font-size: 30px; }
-  .home-actions { gap: 8px 12px; }
-  #home-hero[data-winter=true] .home-scene { background-position: 36% 54%; }
 }
 @media (max-width: 640px) {
   body.student-home:has(#dashboard) { --home-width: calc(100% - 28px); }
@@ -389,18 +361,11 @@ body.student-home:has(#dashboard) > .bar {
   .student-home .checkpoint-tabs .home-icon { width: 19px; height: 19px; }
   .student-home #booking-badge { left: calc(50% + 6px); top: 4px; }
   .student-home main { padding-top: 14px; }
-  #home-hero { padding: 18px 16px; border-radius: 17px; }
-  #home-hero > :not(.home-scene) { max-width: 57%; }
-  .home-scene { width: 59%; }
-  #home-hero[data-winter=true] .home-scene { background-position: 21% 53%; }
-  #home-hero::before { background: linear-gradient(90deg,#fff3dc 41%,#fff3dcf0 47%,#fff3dcb5 55%,#fff3dc00 74%); }
   #home-hero h1 { font-size: 25px; gap: 5px; }
   #home-hero h1::after { width: 24px; }
   .home-date { font-size: 11px; gap: 4px; margin-bottom: 5px; }
   .home-date .home-icon, .home-actions span .home-icon { width: 14px; height: 14px; }
   #home-hero p { font-size: 14px; margin: 3px 0 12px; }
-  #home-hero p span { display: block; }
-  #home-hero .home-actions { flex-direction: column; gap: 7px; align-items: flex-start; }
   .home-actions button { font-size: 13px; padding: 9px 12px; min-height: 40px; gap: 6px; }
   .home-actions span { font-size: 12px; }
   .student-home #booking-subnav { gap: 4px; justify-content: space-between; padding: 0 14px; }
@@ -426,7 +391,6 @@ body.student-home:has(#dashboard) > .bar {
   .student-home #booking-subnav { padding: 0 10px; }
   .student-home .calendar-cell-title { font-size: 9px; }
   .home-legend { font-size: 10px; column-gap: 6px; }
-  #home-hero { padding-left: 12px; }
   .home-date { font-size: 10px; }
   #home-hero h1 { font-size: 22px; }
   #home-hero p { font-size: 13px; }
