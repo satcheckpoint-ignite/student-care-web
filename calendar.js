@@ -3,6 +3,7 @@ import { adminPopup, closeAdminPopup, adminSession, updateSessionState, slotStat
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const BANGKOK_OFFSET = 7 * HOUR;
+const ADVANCE_LIMIT = 4;
 const monthLabel = dateFormatter({ timeZone: 'UTC', month: 'long', year: 'numeric' });
 const dayLabel = dateFormatter({ timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const byId = (id) => document.getElementById(id);
@@ -78,6 +79,8 @@ export function createCalendar(db, openExam, onBookingChange) {
   const save = byId('calendar-save');
   const reset = byId('calendar-reset');
   const status = byId('calendar-status');
+  const allowance = byId('advance-bookings');
+  let advanceUsed = null;
   let user = null;
   const dayDialog = byId('home-day');
   const statusHost = status.parentNode;
@@ -105,6 +108,46 @@ export function createCalendar(db, openExam, onBookingChange) {
   let editing = null;
   let request = 0;
   let cancellationChannel;
+
+  function advanceMessage() {
+    const en = document.documentElement.lang === 'en';
+    if (advanceUsed > ADVANCE_LIMIT) {
+      return en ? 'Your existing bookings are safe. You can book again with fewer than 4 future sessions.'
+        : 'นัดเดิมยังอยู่ครบ จองเพิ่มได้เมื่อเหลือนัดล่วงหน้าน้อยกว่า 4 รอบ';
+    }
+    return en ? 'You can book again when a class day arrives or you cancel a future booking.'
+      : 'จองล่วงหน้าครบแล้ว จองเพิ่มได้เมื่อถึงวันนัดหรือยกเลิกนัดล่วงหน้า';
+  }
+
+  function showAllowance(used) {
+    advanceUsed = used;
+    const en = document.documentElement.lang === 'en';
+    allowance.hidden = user?.role !== 'student';
+    allowance.replaceChildren();
+    if (allowance.hidden) return;
+    add(allowance, 'strong', en ? 'Advance bookings' : 'สิทธิ์จองล่วงหน้า');
+    if (used === null) {
+      const retry = add(allowance, 'button', en ? 'Retry' : 'โหลดสิทธิ์อีกครั้ง');
+      retry.type = 'button';
+      retry.onclick = () => load();
+      return;
+    }
+    const dots = add(allowance, 'span', '');
+    dots.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < ADVANCE_LIMIT; i++) {
+      add(dots, 'i', '').classList.toggle('used', i < used);
+    }
+    const value = used > ADVANCE_LIMIT ? (en ? used + ' booked' : 'จองแล้ว ' + used + ' รอบ')
+      : used + '/' + ADVANCE_LIMIT + (en ? '' : ' รอบ');
+    add(allowance, 'b', value);
+    add(allowance, 'small', used >= ADVANCE_LIMIT ? advanceMessage()
+      : en ? 'All topics combined, excluding today.' : 'รวมทุกบท ไม่นับนัดหมายวันนี้');
+  }
+
+  function advanceBlocked(slot, today) {
+    return advanceUsed >= ADVANCE_LIMIT && bangkokDay(slot.starts_at) > today
+      && !slot.booked_by_me && !slot.day_booked_by_me && slot.can_book && slot.is_open && slot.day_count < 20;
+  }
 
   function resetEditor() {
     editing = null;
@@ -154,6 +197,7 @@ export function createCalendar(db, openExam, onBookingChange) {
       already_booked: t('คุณจองรอบเรียนในวันนี้แล้ว'),
       full: t('ที่นั่งของวันนี้เต็มแล้ว'),
       lesson_limit: limitMessage(),
+      advance_limit: advanceMessage(),
       closed: t('รอบนี้ปิดรับจองแล้ว'),
       not_eligible: t('บัญชีนี้ยังไม่มีสิทธิ์จอง'),
       mode_required: t('กรุณาเลือกรูปแบบการเรียนก่อนจอง'),
@@ -339,13 +383,18 @@ export function createCalendar(db, openExam, onBookingChange) {
       p_start: new Date(month - BANGKOK_OFFSET).toISOString(),
       p_end: new Date(monthEnd - BANGKOK_OFFSET).toISOString(),
     }) : null;
-    const [results, owners, cancellation, published, deletable] = await Promise.all([
-      Promise.all(requests), ownersRequest, cancellationRequest, studentCancelled, eligibleForDelete
+    // Count all active calendar reservations from tomorrow, including other months.
+    // Legacy appointments without a slot do not reserve a seat.
+    const upcoming = student ? db.rpc('my_appointments_with_response').select('slot_id')
+      .eq('cancelled', false).gte('starts_at', new Date(currentDay + DAY - BANGKOK_OFFSET).toISOString()) : null;
+    const [results, owners, cancellation, published, deletable, reservations] = await Promise.all([
+      Promise.all(requests), ownersRequest, cancellationRequest, studentCancelled, eligibleForDelete, upcoming
     ]);
     const unusedIds = new Set((deletable?.data || []).map(row => row.id));
     const cancellationBySlot = new Map((cancellation?.data || []).map(s => [s.id, s.cancelled_at]));
     if (version !== request) return;
-    if (user.role === 'student' && firstOfMonth(bangkokDay()) !== currentMonth) return load();
+    if (student && bangkokDay() !== currentDay) return load();
+    if (student) showAllowance(reservations.error ? null : reservations.data.filter(row => row.slot_id).length);
     if (results.some(result => result.error)) {
       status.textContent = t('โหลดปฏิทินไม่สำเร็จ กรุณาลองใหม่');
       return;
@@ -416,12 +465,14 @@ export function createCalendar(db, openExam, onBookingChange) {
           } else if (user.role === 'student') {
             const end = Date.parse(slot.ends_at);
             if (end > now) nextChange = Math.min(nextChange, end);
-            const available = slot.is_open && slot.can_book && !slot.day_booked_by_me && slot.day_count < 20 &&
+            const limited = advanceBlocked(slot, today);
+            const available = !limited && slot.is_open && slot.can_book && !slot.day_booked_by_me && slot.day_count < 20 &&
               bookingWindow(slot.starts_at, now) !== 'cutoff';
             const state = slot.cancelled ? 'cancelled' : end <= now ? 'past'
               : slot.booked_by_me ? 'booked' : available ? 'available' : 'closed';
             label.dataset.state = state;
-            const text = slot.lesson_limit_reached && end > now ? limitMessage() : byId('home-legend-' + state)?.textContent;
+            const text = limited ? advanceMessage()
+              : slot.lesson_limit_reached && end > now ? limitMessage() : byId('home-legend-' + state)?.textContent;
             if (text) label.title = slot.lesson_title + ' · ' + text;
           }
         }
@@ -469,8 +520,8 @@ export function createCalendar(db, openExam, onBookingChange) {
       });
     }
     labelTimer = setTimeout(() => {
-      // At Bangkok midnight the displayed month may become current or fall out of range.
-      if (user.role === 'student' && firstOfMonth(today) !== firstOfMonth(bangkokDay())) return load();
+      // At Bangkok midnight today's reservations stop using the advance allowance.
+      if (user.role === 'student' && today !== bangkokDay()) return load();
       renderMonth(monthEnd);
     }, nextChange - now + 250);
   }
@@ -605,6 +656,8 @@ export function createCalendar(db, openExam, onBookingChange) {
         if (Date.parse(slot.starts_at) > Date.now()) cancellationControl(item, slot);
       } else if (!admin && slot.lesson_limit_reached && Date.parse(slot.starts_at) > Date.now()) {
         add(item, 'p', limitMessage()).className = 'calendar-quota';
+      } else if (!admin && advanceBlocked(slot, bangkokDay())) {
+        add(item, 'p', advanceMessage()).className = 'calendar-quota';
       } else if (!slot.day_booked_by_me && slot.is_open && bookingWindow(slot.starts_at) === 'cutoff') {
         add(item, 'p', cutoffMessage());
       } else if (slot.can_book && !slot.day_booked_by_me && slot.day_count < 20) {
@@ -722,6 +775,9 @@ export function createCalendar(db, openExam, onBookingChange) {
       cancellationChannel = null;
       closeDay();
       user = profile;
+      advanceUsed = null;
+      allowance.hidden = true;
+      allowance.replaceChildren();
       if (profile?.role === 'student') {
         cancellationChannel = db.channel('calendar-cancellations-' + profile.id)
           .on('postgres_changes', {event: 'INSERT', schema: 'public', table: 'calendar_cancelled_rounds'}, () => {
