@@ -1,7 +1,10 @@
-import { createMonitor } from './seven-monitor.js?v=1';
+import { createMonitor } from './seven-monitor.js?v=2';
 import {domains, skills, domain} from './seven-skills.js?v=1';
 export const sevenTags = new Map(domains.map((name,d)=>[name,skills.filter((_,i)=>domain(i)===d)]));
 const date = new Intl.DateTimeFormat('th-TH-u-ca-gregory',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'});
+const closeTime = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'});
+const closeAt = test => test.closes ? Date.parse(test.closes) : Date.parse(test.opens) + 5*3600000;
+export const sevenWindow = test => date.format(new Date(test.opens))+'–'+closeTime.format(closeAt(test))+' น.';
 function node(parent, tag, text, cls=''){
   const el=document.createElement(tag);
   el.textContent=text;
@@ -94,21 +97,38 @@ export function createSeven(db, openExam){
     try {
       const tests=await rpc('list');
       if(version!==token)return;
-      status.textContent=tests.length?'เวลาไทย · 2 Modules ชุดละ 22 ข้อ 35 นาที · สอบได้ครั้งเดียว':'ยังไม่มีชุดข้อสอบ';
+      status.textContent=tests.length?'เวลาไทย · สอบได้ครั้งเดียว · 2 Modules ชุดละ 22 ข้อ สูงสุด 35 นาทีต่อชุด · ปิดสอบทั้งสองชุดเวลา 22:00 น.':'ยังไม่มีชุดข้อสอบ';
+      const received=performance.now();
+      const reference=tests[0]?.serverNow?Date.parse(tests[0].serverNow):Date.now();
+      const now=()=>reference+performance.now()-received;
+      let nextRefresh=Infinity;
       for(const test of tests){
         const card=node(target,'article','','seven-card');
         const title=test.title.replace(/^7Days11Tests · /,'');
         node(card,'h3','Module 1 · '+title);
         node(card,'p','Module 2 · '+test.secondTitle.replace(/^7Days11Tests · /,''));
-        node(card,'p','เปิด '+date.format(new Date(test.opens))+' น.');
-        const done=test.status==='done', locked=test.status==='locked', resume=test.status==='resume';
+        node(card,'p','เวลาสอบ · '+sevenWindow(test));
+        const done=test.status==='done', resume=test.status==='resume';
+        const end=closeAt(test);
+        const closed=!done&&(test.status==='closed'||now()>=end);
+        const locked=!done&&!closed&&test.status==='locked';
+        if(closed){
+          node(card,'p',test.part===2?'ปิดสอบแล้ว · บันทึก Module 1 แล้ว แต่ส่งไม่ครบทั้งสองชุด':'ปิดสอบแล้ว','muted');
+          continue;
+        }
+        if(!done)nextRefresh=Math.min(nextRefresh,locked?Date.parse(test.opens):end);
         if(done)node(card,'p',test.released?'ส่งครบแล้ว · เปิดเฉลยแล้ว':'ส่งครบแล้ว · รอ Admin เปิดเฉลย','muted');
         else if(test.part===2)node(card,'p','✓ บันทึก Module 1 แล้ว · Report จะเปิดเมื่อส่ง Module 2');
+        if(!done&&!locked&&!resume&&end-now()<(test.part===1?70:35)*60000){
+          node(card,'p','เวลาเหลือไม่พอสำหรับเวลาสอบเต็ม '+(test.part===1?'ทั้งสองชุด':'ชุดนี้')+' ระบบจะส่งคำตอบที่บันทึกไว้เมื่อถึง 22:00 น.');
+        }
         const field=(!done&&!locked&&!resume)?password(card,test.part):null;
         const btn=button(card,done?'View Report':locked?'Not yet available':(resume?'Resume':'Start')+' Module '+test.part,async()=>{
           if(done)return report(test.id);
           if(field&&!field.reportValidity())return;
-          if(field&&!confirm('Module '+test.part+' · เมื่อกรอกรหัสถูกต้องจะเริ่มจับเวลา 35 นาทีทันที แม้ปิดหน้าสอบเวลายังคงเดินต่อ เริ่มเลยไหม?'))return;
+          if(now()>=end)return show();
+          if(field&&!confirm('Module '+test.part+' · เริ่มจับเวลาเมื่อรหัสถูกต้อง มีเวลาสูงสุด 35 นาที หรือถึง 22:00 น. แล้วแต่ว่าเวลาใดจะถึงก่อน แม้ปิดหน้าสอบเวลายังคงเดินต่อ เริ่มเลยไหม?'))return;
+          if(now()>=end)return show();
           const request={id:test.id,part:test.part,password:field?.value.trim()};
           if(field)field.value='';
           const data=await rpc('start',request);
@@ -117,14 +137,14 @@ export function createSeven(db, openExam){
         btn.disabled=locked;
         field?.addEventListener('keydown',e=>{if(e.key==='Enter')btn.click()});
       }
-      if(tests.some(t=>t.status==='locked')){
+      if(Number.isFinite(nextRefresh)){
         const refreshList=()=>{
           if(token!==version||target.hidden)return;
           if(document.querySelector('dialog[open]')||target.querySelector('[aria-busy]')){
             refresh=setTimeout(refreshList,5000);
           }else void show();
         };
-        refresh=setTimeout(refreshList,30000);
+        refresh=setTimeout(refreshList,Math.max(500,Math.min(nextRefresh-now()+100,2147483647)));
       }
     }catch(e){if(version===token)status.textContent=e.message}
   }
@@ -141,7 +161,7 @@ export function createSeven(db, openExam){
   function controls(parent,exam,schedule,reload,available,current){
     const id=exam.id;
     const panel=node(parent,'details','');
-    node(panel,'summary',schedule?'แก้ไขการผูกชุดและตั้งรหัสใหม่ · '+date.format(new Date(schedule.opens)):'ผูกชุด Module 2 และตั้งรหัสผ่าน');
+    node(panel,'summary',schedule?'แก้ไขการผูกชุดและตั้งรหัสใหม่ · '+sevenWindow(schedule):'ผูกชุด Module 2 และตั้งรหัสผ่าน');
     const choices=available.filter(e=>e.id!==id);
     if(current)choices.unshift(current);
     if(!choices.length){
@@ -155,7 +175,7 @@ export function createSeven(db, openExam){
     node(select,'option','เลือกชุดที่สอง').value='';
     for(const choice of choices)node(select,'option',choice.title).value=choice.id;
     if(current)select.value=current.id;
-    const field=node(node(config,'label','วันเปิดสอบ · 17:00 น. เวลาไทย'),'input','');
+    const field=node(node(config,'label','วันสอบ · 17:00–22:00 น. เวลาไทย'),'input','');
     field.type='date';
     field.required=true;
     if(schedule)field.value=new Date(Date.parse(schedule.opens)+7*3600000).toISOString().slice(0,10);
@@ -182,13 +202,13 @@ export function createSeven(db, openExam){
       for(const s of students){
         const row=node(roster,'div','','actions');
         node(row,'strong',s.name);
-        node(row,'span',s.submitted?s.score+'/44 · '+date.format(new Date(s.submitted)):s.second?'กำลังสอบ Module 2':s.first?'ส่ง Module 1 แล้ว · '+s.score+'/22':'กำลังสอบ Module 1');
+        node(row,'span',s.submitted?s.score+'/44 · '+date.format(new Date(s.submitted)):s.closed?'ปิดสอบแล้ว · ส่งเฉพาะ Module 1 · '+s.module1+'/22':s.second?'กำลังสอบ Module 2':s.first?'ส่ง Module 1 แล้ว · '+s.score+'/22':'กำลังสอบ Module 1');
         if(s.submitted)button(row,'View Report',()=>report(id,s.student));
       }
     });
   }
   const monitor=createMonitor(rpc,report);
-  return {rpc,controls,advance,show,monitor,setUser(profile){
+  return {rpc,controls,advance,show,monitor:enabled=>monitor(enabled&&session?.role==='admin'),setUser(profile){
     monitor(false);
     session=profile;
     version++;

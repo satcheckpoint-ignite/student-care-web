@@ -1,6 +1,6 @@
 import { adminIcon } from './admin-ui.js?v=1';
 import { createExamClock } from './exam-clock.js?v=1';
-import { createSeven, sevenTags } from './seven.js?v=6';
+import { createSeven, sevenTags, sevenWindow } from './seven.js?v=7';
 import { t, dateFormatter } from './student-language.js?v=10';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=16';
 
@@ -543,8 +543,8 @@ export function createExams(db, { onPracticeCount, onExamStatus } = {}) {
       const meta = add(info, 'small', exam.question_count + ' ข้อ · ' + minutes);
       meta.prepend(adminIcon('time'));
       if (schedule) {
-        const date = new Date(schedule.opens);
-        meta.append(' · ' + (date.getTime() <= Date.now() ? 'เปิดแล้ว ' : 'เปิด ') + thaiTime().format(date));
+        const state = schedule.status==='closed'?'ปิดสอบแล้ว':schedule.status==='locked'?'กำหนดสอบ':'เปิดสอบ';
+        meta.append(' · '+state+' '+sevenWindow(schedule));
       }
       for (const [label, isCopy] of [['ดูโจทย์', false], ['ทำสำเนา', true]]) {
         if (linked && isCopy) continue;
