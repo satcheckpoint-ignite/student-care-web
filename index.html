@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="style.css?v=98">
   <link rel="stylesheet" href="student-home.css?v=1">
+  <link rel="stylesheet" href="admin.css?v=1">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
 </head>
@@ -19,6 +20,7 @@
       <summary><span id="home-face" class="avatar-face" aria-hidden="true"></span><span id="home-name"></span></summary>
       <div id="home-menu"></div>
     </details>
+    <span id="admin-name" hidden></span>
     <button id="logout" class="secondary" hidden data-student-label>ออกจากระบบ</button>
   </header>
   <main>
@@ -132,6 +134,10 @@
           <button id="show-practice" type="button" aria-controls="exam-practice" aria-pressed="false" hidden data-student-label>แบบฝึกหัดเสริม <span id="practice-badge" class="practice-badge" hidden></span></button>
         </nav>
         <section id="calendar" class="card">
+          <div class="admin-heading" hidden>
+            <h2>จัดการรอบเรียน</h2>
+            <button type="button" id="admin-add-slot">เพิ่มรอบเรียน</button>
+          </div>
           <div class="calendar-heading">
             <div>
               <h2 data-student-label>ปฏิทิน</h2>
@@ -158,6 +164,11 @@
                 <span data-student-label>จ.</span><span data-student-label>อ.</span><span data-student-label>พ.</span><span data-student-label>พฤ.</span><span data-student-label>ศ.</span>
               </div>
               <div id="calendar-days"></div>
+              <div class="admin-legend" hidden>
+                <span data-state="available">เปิดจอง</span><span data-state="full">เต็ม</span>
+                <span data-state="closed">ปิดจอง</span><span data-state="past">ผ่านแล้ว</span>
+                <span data-state="cancelled">ยกเลิกแล้ว</span>
+              </div>
             </div>
           </div>
           <div class="home-legend" hidden></div>
@@ -221,24 +232,26 @@
         <div class="operation-content"></div>
       </section>
       <section id="seven-monitor" class="card" aria-labelledby="show-monitor" hidden>
-        <div class="watch-head">
-          <h2>ติดตามการสอบ 7Days11Tests</h2>
-          <button type="button" class="secondary" id="watch-reload">โหลดข้อมูลล่าสุด</button>
+        <h2>ติดตามการสอบ 7Days11Tests</h2>
+        <div class="admin-watch-controls">
+          <label>คู่ข้อสอบ<select id="watch-pair" disabled></select></label>
+          <span class="muted">ทุก 15 วินาที · เวลาไทย · <span id="watch-time">กำลังโหลด…</span></span>
+          <button type="button" class="secondary" id="watch-reload">อัปเดต</button>
         </div>
-        <p class="muted">อัปเดตทุก 15 วินาที · เวลาไทย · <span id="watch-time">กำลังโหลด…</span></p>
         <p id="watch-error" role="alert" hidden></p>
-        <label>คู่ข้อสอบ<select id="watch-pair" disabled></select></label>
         <div id="watch-counts" aria-label="กรองตามสถานะ"></div>
+        <div class="admin-roster">
         <div class="watch-head">
           <h3 id="watch-heading">รายชื่อนักเรียน</h3>
           <button type="button" id="watch-all" class="secondary" hidden>แสดงทั้งหมด</button>
         </div>
         <p id="watch-empty"></p>
-        <div id="watch-scroll" class="exam-timing" hidden>
+        <div id="watch-scroll" class="exam-timing" role="region" tabindex="0" aria-labelledby="watch-heading" hidden>
           <table aria-labelledby="watch-heading">
             <thead><tr><th>นักเรียน</th><th>Module 1</th><th>ส่ง M1</th><th>Module 2</th><th>ส่ง M2</th><th>รวม</th><th>Report</th></tr></thead>
             <tbody id="watch-rows"></tbody>
           </table>
+        </div>
         </div>
       </section>
       <section id="exam-reports" class="card" hidden>
@@ -260,9 +273,18 @@
         </div>
       </section>
       <section id="exam-sets" class="card" hidden>
-        <h2 id="exam-sets-title">ชุดข้อสอบ Checkpoint</h2>
+        <div class="admin-heading">
+          <h2 id="exam-sets-title">ชุดข้อสอบ Checkpoint</h2>
+          <button type="button" id="admin-new-set">สร้างชุดข้อสอบ</button>
+        </div>
         <p id="exam-list-status" class="muted" role="status"></p>
-        <ul id="exam-list"></ul>
+        <div class="admin-library">
+          <div class="admin-search">
+            <label>ค้นหาชุดข้อสอบ<input id="exam-search" type="search" placeholder="ชื่อชุดข้อสอบ"></label>
+            <span id="exam-matches" role="status"></span>
+          </div>
+          <ul id="exam-list"></ul>
+        </div>
         <form id="exam-author" novalidate>
           <h3 id="exam-author-mode">สร้างชุดข้อสอบ</h3>
           <label>ชื่อชุดข้อสอบ<small id="seven-title-hint" hidden>ระบบจะเติม “7Days11Tests · ” หน้าชื่อชุดให้อัตโนมัติ</small><input name="title" maxlength="120" required></label>
@@ -284,6 +306,13 @@
       </section>
     </section>
   </main>
+  <dialog id="admin-popup" aria-labelledby="admin-popup-title">
+    <div class="admin-heading">
+      <h2 id="admin-popup-title"></h2>
+      <button type="button" class="secondary">ปิด</button>
+    </div>
+    <div class="admin-popup-body"></div>
+  </dialog>
   <dialog id="exam-dialog" aria-labelledby="exam-dialog-title">
     <div class="exam-dialog-header">
       <h2 id="exam-dialog-title" data-student-label>ข้อสอบ</h2>
@@ -292,6 +321,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=103"></script>
+  <script type="module" src="app.js?v=104"></script>
 </body>
 </html>

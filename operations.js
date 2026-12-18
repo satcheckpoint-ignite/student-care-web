@@ -18,6 +18,9 @@ export function createOperations(db) {
   function table(parent, caption, columns) {
     const container = add(parent, 'div');
     container.className = 'operation-table';
+    container.tabIndex = 0;
+    container.setAttribute('role', 'region');
+    container.setAttribute('aria-label', caption);
     const table = add(container, 'table');
     add(table, 'caption', caption);
     const header = add(add(table, 'thead'), 'tr');
@@ -103,22 +106,27 @@ export function createOperations(db) {
     if (round.owners.length) add(section, 'p', 'ผู้รับผิดชอบ · ' + round.owners.join(', '));
     add(section, 'p', round.exam_title ? 'ชุดข้อสอบ · ' + round.exam_title : 'รอบนี้ยังไม่ได้ผูกชุดข้อสอบ');
     const cohort = round.students.filter(student => student.before_cutoff && student.correct?.length);
-    add(section, 'p', 'จอง ' + round.students.length + ' คน · ส่งก่อน 16:00 น. ' + cohort.length + ' คน');
+    const present = round.students.filter(student => student.checked_in);
+    add(section, 'p', 'จอง ' + round.students.length + ' คน · ส่งก่อน 16:00 น. ' + cohort.length +
+      ' คน · เช็คชื่อแล้ว ' + present.length + ' คน').className = 'admin-summary';
     const cancelled = round.cancelled_students || [];
     if (!round.students.length && !cancelled.length) return;
 
-    const roster = table(section, 'รายชื่อนักเรียนที่จอง', ['นักเรียน', 'รูปแบบ', 'ส่งข้อสอบ', 'คะแนน', 'Confirm ไหม', 'เช็คชื่อ', 'รับทราบ']);
+    const roster = table(section, 'รายชื่อนักเรียนที่จอง', ['นักเรียน', 'รูปแบบ', 'ส่งข้อสอบ', 'คะแนน', 'ยืนยันนัด', 'เช็คชื่อ', 'รับทราบ']);
     roster.className = 'operation-roster';
     for (const student of round.students) {
       const row = add(roster, 'tr');
       const wrong = student.correct?.flatMap((correct, i) => correct ? [] : [i + 1]);
-      add(row, 'th', student.name).scope = 'row';
+      const studentName = add(row, 'th', student.name);
+      studentName.scope = 'row';
+      studentName.dataset.initial = Array.from(student.name || '–')[0];
       add(row, 'td', { onsite: 'Onsite', online: 'Online' }[student.mode] || '—');
       add(row, 'td', student.submitted_at
         ? time.format(new Date(student.submitted_at)) + (student.before_cutoff ? '' : ' · หลังเวลาสรุป')
         : 'ยังไม่ส่ง');
       add(row, 'td', wrong ? (student.correct.length - wrong.length) + '/' + student.correct.length : '—');
-      const response = add(row, 'td', 'confirmed_at' in student ? 'รอตอบ' : '—');
+      const response = add(add(row, 'td'), 'span', 'confirmed_at' in student ? 'รอตอบ' : '—');
+      if ('confirmed_at' in student) response.className = 'attendance-pending';
       if (student.confirmed_at) {
         response.textContent = 'ยืนยันแล้ว · ' + time.format(new Date(student.confirmed_at));
         response.className = 'attendance-confirmed';
@@ -155,7 +163,12 @@ export function createOperations(db) {
         }
         const button = add(action, 'button', 'รับทราบ');
         button.type = 'button';
-        if (wrong?.length) add(action, 'p', 'แบบฝึกข้อ ' + wrong.join(', ') + ' จาก ' + round.practice_title).className = 'practice-note';
+        if (wrong?.length) {
+          const note = add(action, 'details');
+          note.className = 'practice-note';
+          add(note, 'summary', 'แบบฝึก ' + wrong.length + ' ข้อ');
+          add(note, 'p', 'ข้อ ' + wrong.join(', ') + ' จาก ' + round.practice_title);
+        }
         button.setAttribute('aria-label', 'รับทราบผลสอบของ ' + student.name);
         button.addEventListener('click', async () => {
           button.disabled = true;
@@ -182,16 +195,20 @@ export function createOperations(db) {
       add(row, 'td', '—');
       add(row, 'td', '—');
     }
-    const present = round.students.filter(student => student.checked_in);
     add(section, 'h4', 'นักเรียนที่เช็คชื่อแล้ว · ' + present.length + ' คน');
     if (present.length) {
       add(section, 'p', present.map(student => student.name + (student.submitted_at ? '' : ' (ยังไม่ส่งข้อสอบ)')).join(', '));
-      if (round.questions && present.some(student => student.correct?.length)) {
-        attendanceChart(section, present, round.questions);
-      }
+    }
+    const respondents = present.filter(student => student.correct?.length);
+    if (round.questions && respondents.length) {
+      attendanceChart(section, respondents, round.questions);
+    } else if (round.questions) {
+      add(section, 'p', 'ยังไม่มีผู้มาเรียนที่ส่งคำตอบสำหรับแสดงกราฟ').className = 'muted';
     }
     if (round.questions && cohort.length) {
-      wrongAnswers(section, 'ข้อที่นักเรียนตอบผิดจากคำตอบที่ส่งก่อน 16:00 น.', cohort, round.questions);
+      const early = add(section, 'details');
+      add(early, 'summary', 'ข้อที่ตอบผิดจากผู้ส่งก่อน 16:00 น. ทั้งหมด · ' + cohort.length + ' คน');
+      wrongAnswers(early, 'ข้อที่นักเรียนตอบผิดจากคำตอบที่ส่งก่อน 16:00 น.', cohort, round.questions);
     }
   }
 

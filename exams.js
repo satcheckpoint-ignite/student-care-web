@@ -1,3 +1,4 @@
+import { adminIcon } from './admin-ui.js?v=1';
 import { createExamClock } from './exam-clock.js?v=1';
 import { createSeven, sevenTags } from './seven.js?v=4';
 import { t, dateFormatter } from './student-language.js?v=10';
@@ -99,11 +100,29 @@ export function createExams(db, { onPracticeCount, onExamStatus } = {}) {
   let collection = 'exams';
   let listVersion = 0;
 
+  const search = byId('exam-search');
+  const matches = byId('exam-matches');
+  function filterSets() {
+    const term = search.value.trim().toLowerCase();
+    const groups = byId('exam-list').children;
+    let count = 0;
+    for (const group of groups) {
+      // Keep linked sets together even if only one title matches.
+      group.hidden = !!term && !Array.from(group.querySelectorAll('.admin-set-title'))
+        .some(title => title.textContent.toLowerCase().includes(term));
+      if (!group.hidden) count++;
+    }
+    matches.textContent = !groups.length ? '' : count ? 'แสดง ' + count + ' รายการ' : 'ไม่พบชุดข้อสอบที่ค้นหา';
+  }
+  search.addEventListener('input', filterSets);
+
   function selectCollection(next) {
     if (user?.role !== 'admin') return false;
     if (next !== collection) {
       if (saveButton.disabled || (hasUnsavedChanges() && !window.confirm('เปลี่ยนแท็บแล้วละทิ้งการแก้ไขที่ยังไม่ได้บันทึกหรือไม่?'))) return false;
       collection = next;
+      search.value = '';
+      matches.textContent = '';
       resetDraft();
       byId('exam-list').replaceChildren();
       message.textContent = '';
@@ -446,6 +465,7 @@ export function createExams(db, { onPracticeCount, onExamStatus } = {}) {
     const owner = user;
     const version = ++listVersion;
     const list = byId('exam-list');
+    matches.textContent = '';
     const result = await db.rpc('admin_exam_sets_with_duration');
     if (owner !== user || version !== listVersion) return;
     list.replaceChildren();
@@ -475,6 +495,7 @@ export function createExams(db, { onPracticeCount, onExamStatus } = {}) {
         }
         seven.controls(container,exam,schedule,showSets,available,second);
       }
+      filterSets();
       return;
     }
     const links = await Promise.all(sets.map(exam => db.rpc('admin_exam_practice_link', { p_source: exam.id })));
@@ -500,17 +521,38 @@ export function createExams(db, { onPracticeCount, onExamStatus } = {}) {
       }
     }
 
+    filterSets();
+
     function renderRow(parent, exam, linked, schedule) {
       const row = add(parent, 'div');
       row.className = 'exam-set-row';
-      add(row, 'span', exam.title + ' · ' + exam.question_count + ' ข้อ · ' +
-        (exam.duration_minutes ? exam.duration_minutes + t(' นาที ') : 'ยังไม่ได้กำหนดเวลา '));
+      const isSeven = collection === 'seven';
+      const role = isSeven ? (schedule ? (linked ? 'Module 2' : 'Module 1') : 'ยังไม่ผูกชุด')
+        : linked ? 'แบบฝึกหัดเสริม' : 'ต้นฉบับ';
+      const symbol = add(row, 'span');
+      symbol.className = 'admin-set-icon';
+      symbol.setAttribute('aria-hidden', 'true');
+      if (schedule) symbol.textContent = linked ? 'M2' : 'M1';
+      else symbol.append(adminIcon(linked ? 'link' : 'paper'));
+      const info = add(row, 'div');
+      info.className = 'admin-set-info';
+      const title = add(info, 'strong', isSeven ? exam.title.slice(sevenPrefix.length) : exam.title);
+      title.className = 'admin-set-title';
+      add(info, 'span', role).className = 'admin-set-role';
+      const minutes = exam.duration_minutes ? exam.duration_minutes + t(' นาที ') : 'ยังไม่ได้กำหนดเวลา';
+      const meta = add(info, 'small', exam.question_count + ' ข้อ · ' + minutes);
+      meta.prepend(adminIcon('time'));
+      if (schedule) {
+        const date = new Date(schedule.opens);
+        meta.append(' · ' + (date.getTime() <= Date.now() ? 'เปิดแล้ว ' : 'เปิด ') + thaiTime().format(date));
+      }
       for (const [label, isCopy] of [['ดูโจทย์', false], ['ทำสำเนา', true]]) {
         if (linked && isCopy) continue;
         const button = add(row, 'button', label);
         button.type = 'button';
         button.className = 'secondary';
         button.setAttribute('aria-label', label + ' ' + exam.title);
+        if (!isCopy) button.prepend(adminIcon('eye'));
         button.addEventListener('click', () => loadSet(exam, isCopy, button));
       }
       if (schedule) return;
@@ -603,6 +645,17 @@ export function createExams(db, { onPracticeCount, onExamStatus } = {}) {
     title.focus();
     if (isCopy) title.select();
   }
+
+  byId('admin-new-set').addEventListener('click', () => {
+    if (saveButton.disabled) return;
+    if (selectedExam || hasUnsavedChanges()) {
+      if (hasUnsavedChanges() && !window.confirm('ละทิ้งการแก้ไขที่ยังไม่ได้บันทึกเพื่อสร้างชุดใหม่หรือไม่?')) return;
+      resetDraft();
+    }
+    loadVersion++;
+    author.scrollIntoView({ block: 'start' });
+    author.elements.title.focus({ preventScroll: true });
+  });
 
   resetButton.addEventListener('click', () => {
     if (saveButton.disabled || (hasUnsavedChanges() && !window.confirm('ละทิ้งการแก้ไขที่ยังไม่ได้บันทึกหรือไม่?'))) return;
@@ -1402,9 +1455,21 @@ export function createExams(db, { onPracticeCount, onExamStatus } = {}) {
       add(container, 'p', 'ยังไม่มีผู้ส่งคำตอบ');
       return;
     }
+    const search = add(add(container, 'label', 'ค้นหาชื่อนักเรียน'), 'input');
+    search.type = 'search';
+    search.placeholder = 'ชื่อนักเรียน';
+    const noMatch = add(container, 'p', 'ไม่พบชื่อนักเรียนในรอบนี้');
+    noMatch.hidden = true;
+    const records = [];
+    search.addEventListener('input', () => {
+      const term = search.value.trim().toLowerCase();
+      for (const [name, row] of records) row.hidden = !name.includes(term);
+      noMatch.hidden = !records.some(([,row]) => !row.hidden);
+    });
     for (const record of data.submissions) {
       const detail = add(container, 'details');
       detail.className = 'exam-submission';
+      records.push([String(record.name).toLowerCase(), detail]);
       add(detail, 'summary', record.name + ' · ' + record.score + '/' + data.questions.length + t(' คะแนน'));
       if (record.review_ms) addTimingSummary(detail,record.elapsed_ms,record.review_ms,record.other_ms);
       if (record.submitted_at) add(detail, 'p', 'ส่ง ' + thaiTime().format(new Date(record.submitted_at)) + t(' เวลาไทย'));

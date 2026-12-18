@@ -1,11 +1,12 @@
+import { mountAdmin, resetAdmin } from './admin-ui.js?v=1';
 import { createStudentHome } from './student-home.js?v=1';
 import { privacy } from './privacy.js?v=1';
 import { createAvatarPicker } from './profile-avatar.js?v=2';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=10';
 import { projectUrl, publishableKey } from './config.js';
-import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=36';
-import { createOperations } from './operations.js?v=7';
-import { createExams } from './exams.js?v=68';
+import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=37';
+import { createOperations } from './operations.js?v=8';
+import { createExams } from './exams.js?v=69';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
@@ -276,7 +277,7 @@ async function renderPaperPlan(target, data, user) {
     const heading = String(row.heading || '').trim();
     if (heading && heading !== group) {
       group = heading;
-      if (plan && /^\d{4}$/.test(group)) {
+      if ((plan || !student) && /^\d{4}$/.test(group)) {
         if (!years.has(group)) {
           const year = addText(target, 'details', '');
           year.className = 'paper-year';
@@ -291,7 +292,7 @@ async function renderPaperPlan(target, data, user) {
     }
     if (valid(row)) {
       if (!plan) {
-        link(sectionList, row.title).href = row.url;
+        link(sectionList, (row.title || row.heading || 'ข้อสอบ').replace(/^\s*▶\uFE0F?\s*/, '')).href = row.url;
       } else {
         const title = (row.title || row.heading || text('ข้อสอบ', 'Paper')).replace(/^\s*▶\uFE0F?\s*/, '');
         const line = addText(sectionList, 'div', '');
@@ -329,7 +330,7 @@ async function renderPaperPlan(target, data, user) {
       }
     }
     if (row.note) {
-      const intro = plan && !valid(row) && !entries.size;
+      const intro = (plan || !student) && !valid(row) && !entries.size && !years.size;
       if (intro && !guidance) {
         guidance = addText(target, 'details', '');
         addText(guidance, 'summary', text('แนะนำวิธีฝึกก่อนเริ่มทำ', 'Practice tips'));
@@ -438,6 +439,7 @@ let viewVersion = 0;
 
 async function showSession(authUser) {
   const version = ++viewVersion;
+  resetAdmin();
   home.reset();
   privacy.reset();
   stopCancellationNotices();
@@ -528,6 +530,7 @@ async function showSession(authUser) {
   byId('show-appointments').hidden = !currentUser.appointments;
   byId('show-exams').hidden = !admin;
   const papersTab = byId('show-papers');
+  if (admin) mountAdmin(byId('identity').textContent);
   if (admin) bookingTab.closest('.checkpoint-tabs').prepend(papersTab);
   else bookingTab.after(papersTab);
   byId('show-seven').hidden = !admin;

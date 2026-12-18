@@ -1,0 +1,567 @@
+/* Checkpoint Admin. Reuse the local Noto Sans Thai faces declared in student-home.css. */
+html:has(.admin-view) { scroll-padding-top: 5rem; }
+body.admin-view:has(#dashboard) {
+  --navy: #801b28;
+  --lime: #ffbf27;
+  --line: #ebe5df;
+  --muted: #746d70;
+  --canvas: #fbf9f5;
+  --ink: #30262a;
+  --pad: 24px;
+  background: var(--canvas);
+  color: var(--ink);
+  font: .9375rem/1.55 Student, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.admin-view main, .admin-view main:has(#exam-sets:not([hidden])) {
+  max-width: 1120px;
+  width: 93%;
+  padding: 0 0 3rem;
+}
+body.admin-view:has(#dashboard:not([hidden])) > .bar {
+  background: white;
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  min-height: 70px;
+  gap: 16px;
+  padding: 10px max(3.5%, (100% - 1120px) / 2);
+}
+.admin-view .wordmark { font-size: 1.4375rem; letter-spacing: -.045em; }
+.admin-view .wordmark-app { font-weight: 800; }
+.admin-view:has(#dashboard) .brand-icon { color: var(--navy); width: 35px; border-radius: 11px; }
+.admin-view .wordmark::after {
+  content: "Admin";
+  color: var(--navy);
+  border-left: 1px solid #ded7d2;
+  padding-left: 16px;
+  margin-left: 6px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -.025em;
+}
+#admin-name { margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #65585a; font-size: .875rem; }
+.admin-view #logout { margin-left: auto; }
+.admin-view #dashboard > :is(.profile-identity, #title, #identity),
+.admin-view #notice:empty, .admin-view #dashboard [role=status]:empty { display: none; }
+.admin-view #admin-name:not([hidden]) ~ #logout { margin-left: 0; }
+.admin-view #dashboard .card { padding: 0; border: 0; background: transparent; min-width: 0; }
+.admin-view :is(.admin-heading, .admin-line, .admin-watch-controls, .admin-search) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.admin-view :is(.admin-heading, .operation-header, #dashboard > section > h2) { margin: 0 0 20px; }
+.admin-view #dashboard :is(.admin-heading, .operation-header) h2, .admin-view #dashboard > section > h2 {
+  font-size: 2.25rem;
+  line-height: 1.35;
+  letter-spacing: -.02em;
+  color: var(--ink);
+  font-weight: 720;
+  overflow-wrap: anywhere;
+}
+.admin-view #dashboard :is(.admin-heading, .operation-header) h2 { margin: 0; }
+.admin-view #dashboard #seven-monitor > h2 { margin-bottom: 20px; }
+.admin-view :is(button, select, input, textarea) { font-family: inherit; }
+.admin-view :is(#dashboard, #admin-popup) :is(select, input, textarea) {
+  font-size: .9375rem;
+  font-weight: 450;
+  border-color: #887e80;
+  min-width: 0;
+}
+.admin-view button { font-weight: 620; line-height: 1.45; }
+.admin-view button.secondary { border-color: #e3d7d4; }
+.admin-view button.secondary:not(:disabled):hover { background: #fdf5f4; border-color: #d5b8b8; filter: none; }
+.admin-view :is(.admin-heading, .admin-round-actions, .admin-info, .admin-watch-controls, .checkpoint-tabs, .calendar-heading, .admin-line, .calendar-lesson, .exam-set-row) :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.admin-view #dashboard .admin-heading > button {
+  font-size: .9375rem;
+  min-height: 46px;
+  padding: 10px 19px;
+}
+.admin-view .admin-heading > button:not(.secondary):hover { background: #600714; }
+.admin-icon { flex: none; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.admin-view #dashboard .checkpoint-tabs {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 23px;
+  align-items: end;
+  padding-block: 16px;
+  margin: 0 0 28px;
+  background: white;
+  box-shadow: 0 1px var(--line), 0 0 0 100vmax white;
+  clip-path: inset(0 -100vmax -1px);
+  border-bottom: 1px solid var(--line);
+}
+.admin-view #dashboard .checkpoint-tabs .tab-group {
+  display: flex;
+  gap: 6px 5px;
+  padding-left: 23px;
+  border-left: 1px solid var(--line);
+  min-width: 0;
+}
+@media (min-width: 55.01rem) {
+  .admin-view #dashboard .checkpoint-tabs .seven-tabs { display: grid; grid-template-columns: auto auto; }
+}
+.admin-view #dashboard .tab-group-title { color: var(--navy); font-size: .875rem; line-height: 1.45; }
+.admin-view #dashboard .checkpoint-tabs button {
+  color: #595154;
+  padding: 0 13px;
+  border-color: transparent;
+  font-size: .9375rem;
+  white-space: nowrap;
+}
+.admin-view #dashboard .checkpoint-tabs #show-papers { border-color: var(--line); }
+.admin-view #dashboard .checkpoint-tabs button:hover { background: #faf4f2; filter: none; }
+.admin-view #dashboard .checkpoint-tabs button[aria-pressed=true] { color: white; background: var(--navy); }
+.admin-view :is(.admin-library, .admin-roster, .operation-round, #exam-author, #paper-links, #exam-reports > .exam-timing, .exam-report-filters) {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The return-to-calendar link is needed only when the day panel stacks. */
+.admin-view #calendar {
+  display: grid;
+  grid-template-columns: minmax(0,1.84fr) minmax(345px,1fr);
+  grid-template-rows: auto auto 1fr;
+  column-gap: 22px;
+  align-items: start;
+}
+.admin-view #calendar .admin-heading { grid-column: 1 / -1; }
+.admin-view #calendar .calendar-heading {
+  grid-column: 1;
+  padding: 19px 22px 16px;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 19px 19px 0 0;
+  min-width: 0;
+  background: white;
+}
+.admin-view .calendar-heading > div:first-of-type, .admin-view .admin-back { display: none; }
+.admin-view #calendar-month { margin: 0; font-size: 1.375rem; color: var(--ink); letter-spacing: -.02em; }
+.admin-view .calendar-heading .actions button {
+  min-width: 44px;
+  min-height: 44px;
+  color: #493f42;
+  font-size: .875rem;
+  border-color: var(--line);
+}
+.admin-view .calendar-heading #calendar-today { padding-inline: 14px; }
+.admin-view #calendar .calendar-frame {
+  background: white;
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 19px 19px;
+  padding: 0 22px 18px;
+  grid-column: 1;
+  min-width: 0;
+}
+.admin-view #calendar :is(.calendar-weekdays, #calendar-days) { gap: 0; }
+.admin-view .calendar-weekdays {
+  background: #f8f6f2;
+  border: 1px solid var(--line);
+  padding-block: 10px;
+  border-radius: 10px 10px 0 0;
+  color: #655b5b;
+  font-size: .875rem;
+  font-weight: 610;
+}
+.admin-view #calendar-days {
+  border-left: 1px solid var(--line);
+  border-radius: 0 0 12px 12px;
+  overflow: hidden;
+  box-shadow: inset -1px -1px var(--line);
+  background: #fdfcfa;
+}
+.admin-view #dashboard #calendar .calendar-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  justify-content: flex-start;
+  align-items: flex-start;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  min-height: 82px;
+  padding: 9px 7px 11px;
+  font-size: .9375rem;
+  line-height: 1.35;
+  font-weight: 500;
+  background: white;
+  color: var(--ink);
+  text-align: left;
+}
+.admin-view #dashboard #calendar .calendar-cell:hover { filter: none; background: #fcf8f5; }
+.admin-view #dashboard #calendar .calendar-cell[aria-pressed=true] { background: #fffbf0; }
+.admin-view .calendar-cell[aria-pressed=true]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid #d69718;
+  border-radius: 9px;
+  pointer-events: none;
+}
+.admin-view .calendar-cell:focus-visible { outline-offset: -4px; }
+.admin-view .calendar-cell > span:first-child { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 50%; }
+.admin-view .calendar-cell[aria-current=date] > span:first-child { background: var(--navy); color: white; font-weight: 700; }
+.admin-view .calendar-cell[aria-current=date]::before {
+  content: "วันนี้"; position: absolute; top: 15px; left: 40px; font-size: .6875rem; color: var(--navy); font-weight: 650;
+}
+.admin-view [data-state=available] { --label: #865215; --tint: #fff1d2; --dot: #d38a13; }
+.admin-view [data-state=past] { --label: #686064; --tint: #f3f2f1; --dot: #a49e9b; }
+.admin-view [data-state=full] { --label: #455478; --tint: #e9edf5; --dot: #778ab8; }
+.admin-view [data-state=closed] { --label: #455478; --tint: #ecebf2; --dot: #645c83; }
+.admin-view [data-state=cancelled] { --label: #804844; --tint: #f7efee; --dot: #c3787a; }
+.admin-view :is(.admin-chip, .calendar-cell-title) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--label);
+  background: var(--tint);
+  font-weight: 590;
+  border-radius: 7px;
+  padding: 5px 6px;
+  margin: 0;
+  max-width: 100%;
+  font-size: .75rem;
+  line-height: 1.4;
+  letter-spacing: -.015em;
+}
+.admin-view .calendar-cell-title { width: 100%; }
+.admin-view .calendar-cell-title small { display: none; }
+.admin-view .admin-chip { padding: 4px 10px; border-radius: 18px; }
+.admin-view .calendar-owner-tag { color: #6b5b55; background: none; text-align: left; font-size: .75rem; padding: 0 6px; }
+.admin-view :is(.admin-chip, .calendar-cell-title, .admin-legend span)::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--dot); flex: none;
+}
+.admin-view .admin-legend {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; color: var(--muted); font-size: .8125rem; margin-top: 18px;
+}
+.admin-view .admin-legend span { display: inline-flex; gap: 6px; align-items: center; }
+
+/* Selected day and real slot actions */
+.admin-view #dashboard #calendar-day-details {
+  grid-column: 2; grid-row: 2 / span 2;
+  min-width: 0; margin: 0; padding: 0; background: transparent; overflow-wrap: anywhere;
+}
+.admin-view #calendar-day-details:not(:has(article)):not(:empty), .admin-view #dashboard #calendar-day-details article {
+  padding: 0 var(--pad) 22px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  background: white;
+  overflow: hidden;
+}
+.admin-view #calendar-day-details:not(:has(article)):not(:empty) { padding-top: 28px; text-align: center; }
+.admin-view #calendar-day-details .muted { margin: 8px 0 16px; }
+.admin-view #dashboard #calendar-day-details article + article { margin-top: 16px; }
+.admin-view .calendar-lesson {
+  background: #731625 url('admin-geometry.svg') right center / auto min(150px,100%) no-repeat;
+  padding: 20px var(--pad) 16px;
+  margin: 0 calc(-1 * var(--pad));
+  color: white;
+  align-items: center;
+  gap: 4px 10px;
+  isolation: isolate;
+  text-decoration: none;
+}
+.admin-view .admin-when, .admin-view .calendar-time { display: flex; align-items: center; gap: 7px; font-size: .875rem; }
+.admin-view .admin-when { flex: 0 0 100%; color: #ffe4bc; font-weight: 510; }
+.admin-view .calendar-time { color: white; min-height: 36px; }
+.admin-view .calendar-lesson strong {
+  flex: 0 0 100%; padding-right: 29%; font-size: 1.6875rem; line-height: 1.3;
+  margin-top: 8px; letter-spacing: -.02em;
+}
+.admin-view .calendar-lesson.cancelled-date strong { text-decoration: line-through; }
+.admin-view .calendar-lesson .admin-icon, .admin-view .admin-info .admin-icon { width: 17px; height: 17px; }
+.admin-view .calendar-lesson .calendar-edit {
+  color: #fff4e6; background: #731625; border-color: #edc5bb99; font-size: .8125rem;
+  height: 34px; gap: 5px; border-radius: 8px;
+}
+.admin-view .calendar-lesson .calendar-edit:hover { background: #600714; }
+.admin-view .calendar-lesson .calendar-edit .admin-icon { width: 14px; height: 14px; }
+.admin-view .admin-capacity { padding: 16px 0 13px; }
+.admin-view .admin-capacity .admin-line { min-height: 36px; font-weight: 590; gap: 4px; }
+.admin-view .admin-capacity strong { font-size: 1.1875rem; }
+.admin-view .admin-capacity small { color: var(--muted); font-size: .8125rem; font-weight: 450; }
+.admin-view .admin-capacity progress {
+  width: 100%; height: 7px; margin: 6px 0 9px; display: block;
+  border: 0; border-radius: 8px; overflow: hidden; appearance: none; background: #f2eee9;
+}
+.admin-capacity progress::-webkit-progress-bar { background: #f2eee9; }
+.admin-capacity progress::-webkit-progress-value { background: var(--lime); border-radius: 8px; }
+.admin-capacity progress::-moz-progress-bar { background: var(--lime); border-radius: 8px; }
+.admin-view .admin-link, .admin-view .admin-info a {
+  color: var(--navy); font-size: .875rem; gap: 6px; padding: 0; background: transparent; font-weight: 620;
+  border: 0; min-height: 40px; text-decoration: none;
+}
+.admin-view .admin-link .admin-icon, .admin-view .admin-info a .admin-icon { width: 16px; height: 16px; }
+.admin-view .admin-link:hover, .admin-view .admin-info a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.admin-view .admin-resources { border-top: 1px solid var(--line); padding-top: 9px; }
+.admin-view .admin-resources h3 { font-size: 1rem; margin: 0; }
+.admin-view .admin-resources .admin-line { min-height: 46px; }
+.admin-view .admin-info { display: flex; gap: 10px; align-items: center; min-height: 43px; font-size: .875rem; color: #6b6062; }
+.admin-view .admin-info b { margin-left: auto; max-width: 50%; text-align: right; color: var(--ink); font-weight: 590; }
+.admin-view .admin-round-actions { display: flex; gap: 8px; margin-top: 20px; }
+.admin-view .admin-round-actions button { padding: 6px; font-size: .875rem; min-width: 44px; }
+.admin-view .admin-round-actions .calendar-exam { flex: 1; margin: 0; }
+.admin-view #admin-popup {
+  border-radius: 20px; border: 0; width: min(94%, 580px); max-width: 94%; max-height: 90dvh;
+  padding: 0; overflow: auto; color: var(--ink); box-shadow: 0 22px 60px #2b171b30;
+}
+.admin-view:has(#admin-popup[open]) { overflow: hidden; }
+#admin-popup::backdrop { background: #241b2166; }
+#admin-popup .admin-heading {
+  position: sticky; top: 0; background: white; padding: 14px var(--pad); z-index: 1;
+  border-bottom: 1px solid var(--line); margin: 0; flex-wrap: nowrap;
+}
+#admin-popup h2 { font-size: 1.25rem; line-height: 1.4; margin: 0; overflow-wrap: anywhere; }
+#admin-popup .admin-popup-body { padding: 20px var(--pad); overflow-wrap: anywhere; }
+#admin-popup .admin-popup-body > p:first-child { margin-top: 0; }
+#admin-popup .slot-settings, #admin-popup .slot-settings label { display: grid; grid-template-columns: minmax(0,1fr); margin: 0; gap: 14px; }
+#admin-popup .slot-settings label { gap: 6px; }
+#admin-popup .slot-settings > * { grid-area: auto; }
+#admin-popup .calendar-roster li { padding: 10px 0; border-top: 1px solid var(--line); }
+#admin-popup .admin-danger-zone > * + * { margin-top: 20px; }
+#admin-popup .admin-danger-zone summary { padding: 12px; background: #fff1df; color: #804844; border-radius: 10px; cursor: pointer; font-weight: 620; }
+#admin-popup .admin-danger-zone form { margin-top: 12px; }
+#admin-popup .admin-danger-zone button { background: #a61b2b; color: white; }
+
+/* Reports, roster and live filters */
+.admin-view :is(#operations, #seven-monitor, #exam-reports, #exam-dialog) table {
+  font-size: .875rem; border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums;
+}
+.admin-view :is(#operations, #seven-monitor, #exam-reports) :is(td, th) {
+  padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--line); line-height: 1.5;
+}
+.admin-view :is(#operations, #seven-monitor, #exam-reports) thead th {
+  color: #695d5d; background: #f8f6f3; font-size: .8125rem; white-space: nowrap; font-weight: 600;
+}
+.admin-view :is(#operations, #seven-monitor, #exam-reports) tbody tr:last-child > * { border-bottom: 0; }
+.admin-view :is(#operations, #seven-monitor, #exam-reports) tbody tr:hover { background: #fefbf7; }
+.admin-view :is(#operations, #seven-monitor, #exam-reports) table button { font-size: .875rem; white-space: nowrap; }
+.admin-view .admin-roster, .admin-view .operation-round, .admin-view #exam-reports > .exam-timing { overflow: hidden; }
+.admin-view #exam-reports > .exam-timing { overflow-x: auto; }
+.admin-view .exam-report-filters { padding: var(--pad); }
+.admin-view .admin-watch-controls { margin: 20px 0; }
+.admin-view #seven-monitor .admin-watch-controls label {
+  display: flex; align-items: center; gap: 12px; width: min(500px,100%); font-size: .875rem;
+}
+.admin-view #watch-pair { flex: 1; }
+.admin-view .admin-watch-controls > span { margin-left: auto; font-size: .875rem; }
+.admin-view .admin-watch-controls > span::before {
+  display: inline-block; content: ""; width: 8px; height: 8px; margin-right: 8px;
+  box-shadow: 0 0 0 4px #def2e8; background: #16704e; border-radius: 50%;
+}
+.admin-view #seven-monitor:has(#watch-error:not([hidden])) .admin-watch-controls > span::before { background: #922636; box-shadow: none; }
+.admin-view #watch-counts { margin: 0 0 22px; gap: 14px; }
+.admin-view #watch-counts button { position: relative; border-radius: 15px; padding: 16px 18px; overflow-wrap: anywhere; }
+.admin-view #watch-counts button:hover { border-color: currentColor; filter: none; }
+.admin-view #watch-counts button[aria-pressed=true]::after { content: "✓"; position: absolute; right: 14px; bottom: 18px; }
+.admin-view #watch-counts strong { font-size: 1.5rem; margin-top: 6px; }
+.admin-view .admin-roster .watch-head { padding: 20px var(--pad); }
+.admin-view #watch-scroll { margin: 0; }
+.admin-view #watch-rows button { color: var(--navy); background: white; border: 1px solid #e3d7d4; }
+.admin-view #watch-rows button:hover { background: #fdf5f4; filter: none; }
+.admin-view #watch-scroll :is(th,td):first-child { padding-left: var(--pad); }
+.admin-view #watch-empty { margin: 0; border: 0; }
+.admin-view .operation-round { padding: 20px 0 0; }
+.admin-view .operation-round > :is(h3, h4, p) { padding-inline: var(--pad); }
+.admin-view .operation-round h3 { color: var(--ink); font-size: 1.25rem; }
+.admin-view .operation-round p { margin-block: 6px; color: var(--muted); font-size: .875rem; }
+.admin-view .operation-round .admin-summary { color: var(--ink); margin-top: 10px; }
+.admin-view .operation-round h4 { margin: 16px 0 2px; }
+.admin-view .operation-round > details { border-top: 1px solid var(--line); margin-top: 12px; }
+.admin-view .operation-round summary { padding: 15px var(--pad); cursor: pointer; font-weight: 620; background: #fffaf2; color: var(--navy); }
+.admin-view .operation-table caption { padding-inline: var(--pad); font-size: .9375rem; }
+.admin-view .operation-roster { overflow-wrap: anywhere; }
+.admin-view .operation-roster :is(td, th):not(:last-child) { vertical-align: top; white-space: nowrap; }
+.admin-view .operation-roster td:last-child { max-width: 19rem; vertical-align: top; }
+.admin-view #operations .operation-roster :is(td:nth-child(-n+5), th) { line-height: 44px; }
+.admin-view #operations .operation-roster td { vertical-align: top; }
+.admin-view #operations .operation-roster th[data-initial] { max-width: 12rem; white-space: normal; }
+.admin-view .operation-roster th[data-initial]::before {
+  display: inline-grid; place-items: center; content: attr(data-initial); width: 34px; height: 34px;
+  line-height: 1.2; border-radius: 50%; background: #f7ebed; color: var(--navy); margin-right: 9px;
+}
+.admin-view .operation-roster tr:nth-child(3n+2) th::before { color: #84540f; background: #fff2d7; }
+.admin-view .operation-roster tr:nth-child(3n) th::before { color: #29635f; background: #e7f1f1; }
+.admin-view .operation-roster :is(.attendance-pending, .attendance-confirmed) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 18px;
+  padding: 4px 10px;
+  font-size: .8125rem;
+  font-weight: 590;
+  line-height: 1.45;
+}
+.admin-view .operation-roster .attendance-pending { color: #865215; background: #fff1d2; }
+.admin-view .operation-roster .attendance-confirmed { color: #16704e; background: #e2f5ed; }
+.admin-view .operation-roster .attendance-confirmed::before { content: "✓"; }
+.admin-view .operation-roster .practice-note summary { padding: 4px; font-weight: 520; color: var(--navy); background: transparent; }
+.admin-view .operation-roster button { width: 7.6rem; height: 44px; margin: 0; }
+.admin-view .operation-roster button[aria-pressed=true] { background: #e2f5ed; color: #16704e; border-color: #a8d2bd; }
+.admin-view .operation-roster button[aria-pressed=true]::before { content: "✓ "; }
+.admin-view .operation-roster .practice-note { margin: 6px 0 0; font-size: .8125rem; }
+.admin-view .wrong-chart { margin-bottom: 0; padding: 18px var(--pad); border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+.admin-view .wrong-plot button span { background: var(--navy); }
+.admin-view .wrong-detail { background: var(--canvas); }
+
+/* Keep the existing authoring, pairing and publishing forms. */
+.admin-view .admin-library { overflow: hidden; }
+.admin-view .admin-search { padding: 16px var(--pad); }
+.admin-view .admin-search label { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.admin-view #exam-search { width: 290px; max-width: 100%; }
+.admin-view #exam-matches { color: var(--muted); font-size: .875rem; }
+.admin-view #exam-list { list-style: none; padding: 0; margin: 0; }
+.admin-view #exam-list > li { margin: 0; padding: 18px var(--pad); border-top: 1px solid var(--line); }
+.admin-view #exam-list .exam-set-row { gap: 8px; }
+.admin-view .admin-set-icon {
+  display: grid; place-items: center; width: 43px; height: 47px; flex: none;
+  font-weight: 700; border-radius: 11px; background: #fbefed; color: var(--navy);
+}
+.admin-view .admin-set-info { min-width: 0; flex: 1 1 240px; margin-inline: 6px; }
+.admin-view .admin-set-info strong { font-size: 1rem; }
+.admin-view .admin-set-info small { display: flex; align-items: center; gap: 5px; font-size: .8125rem; margin-top: 4px; color: var(--muted); }
+.admin-view .admin-set-info .admin-icon { width: 15px; height: 15px; }
+.admin-view .admin-set-role { display: inline-block; margin-left: 6px; color: #865215; background: #fff1d2; font-size: .75rem; padding: 3px 9px; border-radius: 18px; }
+.admin-view .exam-practice-branch { margin: 18px 0 0 21px; padding: 0 0 0 36px; }
+.admin-view .exam-practice-branch::before { height: 38px; width: 24px; top: -14px; border-color: #b9816f; border-width: 2px; }
+.admin-view .exam-practice-branch :is(.admin-set-icon,.admin-set-role) { background: #f3f1ef; color: #615458; }
+.admin-view #exam-list details { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+.admin-view #exam-list summary { cursor: pointer; padding: 8px 0; color: var(--navy); font-weight: 620; }
+.admin-view #exam-list .seven-manage { margin: 8px 0 0; }
+.admin-view #exam-list .seven-manage label { min-width: 0; max-width: 100%; }
+.admin-view #exam-list .seven-manage select { max-width: 100%; }
+.admin-view #exam-list button, .admin-view #exam-author > .actions button { min-height: 42px; padding: 7px 12px; font-size: .875rem; }
+.admin-view #exam-list button.exam-remove { color: #922636; border-color: transparent; }
+.admin-view #exam-author { margin-top: 22px; padding: var(--pad); }
+.admin-view #exam-author-mode { margin: 0; }
+.admin-view #exam-author .exam-editor, .admin-view #exam-author .exam-preview { min-width: 0; }
+.admin-view #paper-links { display: block; overflow: hidden; }
+.admin-view #paper-links:empty { display: none; }
+.admin-view #paper-links details { padding: 0; border: 0; border-radius: 0; border-bottom: 1px solid var(--line); }
+.admin-view #paper-links summary { padding: 17px var(--pad); background: #fffaf2; font-weight: 650; }
+.admin-view #paper-links a {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink);
+  text-decoration: none; margin: 0; padding: 16px var(--pad); font-size: 1rem;
+  font-weight: 590; border: 0; border-top: 1px solid var(--line); border-radius: 0;
+}
+.admin-view #paper-links a::after { content: "เปิด ↗"; flex: none; padding: 9px 14px; font-size: .875rem; color: var(--navy); border: 1px solid #e3d7d4; border-radius: 10px; }
+.admin-view #paper-links a:hover::after { background: #fdf5f4; }
+.admin-view #paper-links :is(.paper-note, h3) { margin: 14px var(--pad); }
+.admin-view #exam-dialog .exam-submission { padding: 12px; border-radius: 12px; border-color: var(--line); }
+.admin-view #exam-dialog .exam-submission summary { cursor: pointer; font-weight: 620; }
+
+@media (max-width: 1160px) {
+  .admin-view #dashboard .checkpoint-tabs { gap: 14px; }
+  .admin-view #dashboard .checkpoint-tabs .tab-group { padding-left: 14px; }
+  .admin-view #dashboard .checkpoint-tabs button { font-size: .875rem; padding-inline: 9px; gap: 6px; }
+  .admin-view #calendar { column-gap: 16px; }
+  .admin-view #operations :is(td, th) { padding-inline: 12px; }
+}
+@media (min-width: 55.01rem) and (max-width: 1040px) {
+  .admin-view #dashboard .checkpoint-tabs .admin-icon { display: none; }
+  .admin-view #calendar :is(.calendar-frame,.calendar-heading) { padding-inline: 13px; }
+  .admin-view #dashboard #calendar .calendar-cell { padding-inline: 5px; }
+  .admin-view .calendar-cell-title { font-size: .6875rem; padding-inline: 4px; }
+  .admin-view .calendar-lesson { background-size: 138px auto; }
+}
+@media (max-width: 55rem) {
+  body.admin-view:has(#dashboard) { --pad: 18px; }
+  body.admin-view:has(#dashboard:not([hidden])) > .bar { min-height: 60px; padding-block: 8px; }
+  .admin-view:has(#dashboard) .brand-icon { width: 31px; }
+  .admin-view .wordmark { font-size: 1.25rem; }
+  .admin-view #dashboard .checkpoint-tabs { padding-block: 8px; margin-bottom: 20px; grid-template-columns: minmax(0,1fr); gap: 6px; }
+  .admin-view #dashboard .checkpoint-tabs .tab-group { padding: 6px 0 0; border-left: 0; border-top: 1px solid var(--line); gap: 4px; align-items: center; }
+  .admin-view #dashboard .checkpoint-tabs #show-papers { border: 0; }
+  .admin-view #dashboard .checkpoint-tabs .tab-group-title { flex-basis: 120px; }
+  .admin-view #dashboard :is(.admin-heading, .operation-header) h2, .admin-view #dashboard > section > h2 { font-size: 1.75rem; }
+  .admin-view #calendar { grid-template-columns: minmax(0,1fr); grid-template-rows: auto; }
+  .admin-view #dashboard #calendar-day-details { grid-column: 1; grid-row: auto; margin-top: 16px; }
+  .admin-view .admin-back { display: inline-flex; margin-top: 12px; }
+  .admin-view #seven-monitor .admin-watch-controls label { width: 100%; }
+  .admin-view .admin-watch-controls > span { margin-left: 0; }
+  .admin-view .calendar-lesson .calendar-edit { min-height: 42px; }
+  .admin-view .admin-info a, .admin-view .admin-link, .admin-view #exam-list button { min-height: 44px; }
+  .admin-view .admin-set-info { flex-basis: calc(100% - 68px); }
+  .admin-view .admin-set-icon { width: 38px; }
+}
+@media (max-width: 760px) {
+  .admin-view #dashboard .checkpoint-tabs .tab-group-title { flex-basis: 100%; }
+  .admin-view #watch-counts { gap: 9px; }
+  .admin-view #watch-counts button { padding: 12px; font-size: .875rem; }
+  .admin-view #watch-counts strong { font-size: 1.375rem; }
+  .admin-view #operations .operation-table, .admin-view #watch-scroll { scroll-padding-left: 7rem; }
+  .admin-view #operations .operation-table tr > :first-child {
+    position: sticky; left: 0; background: white; min-width: 6rem; max-width: 7rem;
+    z-index: 1; box-shadow: 1px 0 var(--line); overflow-wrap: anywhere;
+  }
+  .admin-view #operations .operation-table thead tr > :first-child { background: #f8f6f3; }
+  .admin-view .operation-roster th[data-initial]::before { display: none; }
+  .admin-view #operations .operation-roster td:last-child { min-width: 11rem; }
+  .admin-view #watch-scroll :is(th,td), .admin-view #watch-scroll :is(th,td):first-child { padding: 11px; }
+  .admin-view #exam-reports table { min-width: 580px; }
+  .admin-view #exam-reports :is(th,td) { padding: 10px; }
+}
+@media (max-width: 600px) {
+  body.admin-view:has(#dashboard) { --pad: 16px; }
+  .admin-view main, .admin-view main:has(#exam-sets:not([hidden])) { width: calc(100% - 28px); }
+  .admin-view #admin-name { display: none; }
+  .admin-view #admin-name:not([hidden]) ~ #logout { margin-left: auto; padding: 6px 10px; font-size: .875rem; }
+  body.admin-view:has(#dashboard:not([hidden])) > .bar { gap: 5px; }
+  .admin-view .wordmark { gap: 7px; font-size: 1.125rem; }
+  .admin-view .wordmark::after { margin: 0; padding-left: 8px; font-size: .875rem; }
+  .admin-view #dashboard .checkpoint-tabs .tab-group { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 3px; }
+  .admin-view #dashboard .checkpoint-tabs .tab-group-title { grid-column: 1/-1; font-size: .8125rem; }
+  .admin-view #dashboard .checkpoint-tabs button { justify-content: start; padding-inline: 7px; }
+  .admin-view .checkpoint-tabs .admin-icon { width: 16px; }
+  .admin-view #dashboard :is(.admin-heading, .operation-header) h2, .admin-view #dashboard > section > h2 { font-size: 1.5625rem; }
+  .admin-view #dashboard .admin-heading > button { min-height: 44px; font-size: .875rem; padding: 8px 11px; }
+  .admin-view #calendar .calendar-frame { padding: 0 9px 13px; }
+  .admin-view #calendar .calendar-heading { padding: 12px; }
+  .admin-view #calendar-month { font-size: 1.0625rem; }
+  .admin-view .calendar-heading .actions button { min-width: 36px; min-height: 40px; padding-inline: 6px; }
+  .admin-view .calendar-heading #calendar-today { padding-inline: 8px; font-size: .8125rem; }
+  .admin-view .calendar-weekdays { font-size: .75rem; }
+  .admin-view #dashboard #calendar .calendar-cell { min-height: 61px; padding: 4px 2px; font-size: .8125rem; align-items: center; }
+  .admin-view .calendar-cell > span:first-child { width: 23px; height: 23px; }
+  .admin-view .calendar-cell[aria-current=date]::before, .admin-view .calendar-cell-title::before { display: none; }
+  .admin-view .calendar-cell-title, .admin-view .calendar-owner-tag { display: block; padding: 3px 1px; text-align: center; line-height: 1.25; font-size: .6875rem; }
+  .admin-view .admin-legend { gap: 7px 11px; font-size: .6875rem; margin-top: 13px; }
+  .admin-view .admin-legend span { gap: 4px; }
+  .admin-view .calendar-lesson { background-size: 126px auto; }
+  .admin-view .calendar-lesson strong { font-size: 1.5rem; }
+  .admin-view :is(.admin-when, .calendar-time, .admin-info, .admin-info a, .admin-link) { font-size: .8125rem; }
+  .admin-view .admin-search label, .admin-view #exam-search { width: 100%; }
+  .admin-view #exam-list .exam-set-row { gap: 6px; }
+  .admin-view #exam-list button { font-size: .8125rem; padding: 6px 8px; }
+  .admin-view .exam-practice-branch { margin-left: 16px; padding-left: 20px; }
+  .admin-view .exam-practice-branch::before { width: 14px; }
+  .admin-view .admin-watch-controls > span { font-size: .8125rem; }
+  .admin-view #watch-pair { width: 0; }
+  .admin-view #watch-reload { padding: 6px 9px; font-size: .875rem; }
+}
+@media (max-width: 370px) {
+  .admin-view .wordmark::after { display: none; }
+  .admin-view #dashboard .checkpoint-tabs button { font-size: .8125rem; padding-inline: 4px; }
+  .admin-view #dashboard .admin-heading > h2 { font-size: 1.375rem; }
+  .admin-view .calendar-lesson { background-size: 92px auto; }
+  .admin-view .calendar-cell-title, .admin-view .calendar-owner-tag { font-size: .625rem; }
+  .admin-view #calendar-month { font-size: .9375rem; }
+  .admin-view #watch-counts button { font-size: .75rem; padding: 9px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .admin-view button { transition: background-color .14s, color .14s, border-color .14s; }
+}
