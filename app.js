@@ -1,5 +1,5 @@
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=1';
-import { createStudentHome } from './student-home.js?v=3';
+import { createStudentHome } from './student-home.js?v=4';
 import { privacy } from './privacy.js?v=1';
 import { createAvatarPicker } from './profile-avatar.js?v=5';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=10';

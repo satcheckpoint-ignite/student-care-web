@@ -4,6 +4,7 @@ const byId = id => document.getElementById(id);
 const text = (th, en) => document.documentElement.lang === 'en' ? en : th;
 const format = options => dateFormatter({ timeZone: 'Asia/Bangkok', ...options });
 const dateLabel = format({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const classDate = format({ day: 'numeric', month: 'short', year: 'numeric' });
 const monthLabel = format({ month: 'short' });
 const dayLabel = format({ day: 'numeric' });
 const timeLabel = format({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -76,6 +77,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments 
   const task = byId('home-task');
   const legend = document.querySelector('.home-legend');
   const list = byId('home-upcoming');
+  const appointmentCard = list.closest('section');
   const nav = document.querySelector('.checkpoint-tabs');
   const action = hero.querySelector('.home-actions button');
   const note = hero.querySelector('.home-actions span');
@@ -156,7 +158,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments 
     });
     account.querySelector('summary').ariaLabel = text('โปรไฟล์ ', 'Profile ') + user.display_name;
     hero.querySelector('h1 span').textContent = text('สวัสดี ', 'Hello ') + user.display_name + '!';
-    side.querySelector('h2').textContent = text('นัดหมายของฉัน', 'My appointments');
+    appointmentCard.querySelector('h2').textContent = text('นัดหมายอื่น ๆ', 'Other appointments');
     viewAll.replaceChildren(text('ดูทั้งหมด', 'View all'), icon('next'));
     legend.replaceChildren();
     for (const [state, th, en] of [
@@ -167,13 +169,18 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments 
     renderPractice();
   }
 
+  function updateSidebar() {
+    appointmentCard.hidden = section === 'appointments' || !list.childElementCount;
+    side.hidden = !user?.booking || section === 'studentSeven' || (appointmentCard.hidden && task.hidden);
+  }
+
   function select(name) {
     if (!user) return;
     const first = !section;
     section = name;
     hero.hidden = name !== 'booking';
     if (hero.hidden) delete byId('home-reader').dataset.motion;
-    side.hidden = !user.booking || name === 'studentSeven';
+    updateSidebar();
     indicators.forEach(indicator => indicator.update());
     if (first && user.booking && name !== 'appointments') refresh();
     if (!first && window.scrollY > 0) window.scrollTo(0, 0);
@@ -182,6 +189,12 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments 
   function open(row) {
     if (!row?.slot_id) return selectSection('appointments');
     return exams.open({ ...row, id: row.slot_id, lesson_title: row.title });
+  }
+
+  function renderMode(parent, row) {
+    const online = row.attendance_mode === 'online';
+    const mode = online ? 'Online' : row.attendance_mode === 'onsite' ? 'Onsite' : row.location;
+    if (mode) add(parent, 'span', mode, online ? 'home-online' : 'home-onsite').prepend(icon(online ? 'video' : 'pin'));
   }
 
   function renderAppointment(row) {
@@ -196,9 +209,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments 
     const description = add(item, 'span');
     add(description, 'strong', row.title);
     add(description, 'span', times(row), 'home-meta').prepend(icon('time'));
-    const online = row.attendance_mode === 'online';
-    const mode = online ? 'Online' : row.attendance_mode === 'onsite' ? 'Onsite' : row.location;
-    if (mode) add(description, 'span', mode, online ? 'home-online' : 'home-onsite').prepend(icon(online ? 'video' : 'pin'));
+    renderMode(description, row);
     item.append(icon('next'));
   }
 
@@ -211,22 +222,24 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments 
     hero.querySelector('.home-date span').textContent = dateLabel().format(now);
     const line = hero.querySelector('p');
     list.replaceChildren();
+    appointments?.slice(1, 3).forEach(renderAppointment);
+    updateSidebar();
     note.replaceChildren();
     action.hidden = !appointments;
     if (!row) {
       line.textContent = failed ? t('โหลดนัดหมายไม่สำเร็จ กรุณาเปิดแท็บนี้อีกครั้ง')
         : !appointments ? t('กำลังโหลดนัดหมาย…') : text('เลือกรอบเรียนถัดไปจากปฏิทินได้เลย', 'Choose your next class on the calendar.');
-      add(list, 'p', appointments ? t('ยังไม่มีนัดหมายที่กำลังจะมาถึง') : line.textContent);
       action.replaceChildren(t('ปฏิทิน'), icon('go'));
       action.onclick = () => byId('calendar').scrollIntoView({ block: 'start' });
       return;
     }
-    appointments.slice(0, 2).forEach(renderAppointment);
     const sameDay = day(date) === today;
     line.replaceChildren(sameDay ? text('วันนี้มีเรียน ', 'Today’s class · ') : text('นัดถัดไป ', 'Next class · '));
     add(line, 'strong', row.title);
-    const when = sameDay ? '' : dayLabel().format(date) + ' ' + monthLabel().format(date) + ' · ';
-    add(line, 'span', ' ' + when + text('เวลา ', '') + times(row));
+    const meta = add(line, 'span', '', 'home-class-meta');
+    const when = sameDay ? '' : classDate().format(date) + ' · ';
+    add(meta, 'span', when + times(row)).prepend(icon(sameDay ? 'time' : 'cal'));
+    renderMode(meta, row);
     const status = exam?.status;
     let label = row.slot_id ? t('ข้อสอบและข้อมูลเข้าเรียน') : t('นัดหมาย');
     if (status === 'ready' || status === 'open') {
@@ -291,6 +304,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments 
 
   function renderPractice() {
     task.hidden = !user?.practice || !count;
+    updateSidebar();
     if (task.hidden) return;
     task.querySelector('h2').textContent = t('แบบฝึกหัดเสริม');
     task.querySelector('h3').textContent = nextTask?.practice_title || text('รอทำ ' + count + ' ชุด', 'Pending · ' + count);

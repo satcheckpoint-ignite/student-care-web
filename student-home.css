@@ -167,6 +167,28 @@ body.student-home:has(#dashboard) > .bar {
 #home-hero h1 { color: #5b1722; gap: 11px; font-size: 36px; line-height: 1.35; letter-spacing: -.03em; margin: 0; }
 #home-hero h1::after { content: ""; width: 36px; height: 36px; flex: none; background: url(home-spark.svg) center / contain no-repeat; }
 #home-hero p { font-size: 17px; margin: 4px 0 20px; color: #523c38; text-wrap: balance; }
+#home-hero .home-class-meta, #home-hero .home-class-meta > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#home-hero .home-class-meta {
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  margin-top: 5px;
+  font-size: .91em;
+  font-weight: 520;
+}
+.home-class-meta .home-icon { width: 1.1em; height: 1.1em; }
+.home-class-meta :is(.home-online, .home-onsite) {
+  margin: 0;
+  padding: 2px 9px;
+  border-radius: 20px;
+  font-size: .9em;
+  font-weight: 640;
+  background: #fff0d7;
+}
+.home-class-meta .home-online { background: #dcf5e8; }
 .home-actions { gap: 8px 10px; flex-wrap: wrap; }
 .home-actions button, #home-task button { gap: 12px; border-radius: 11px; padding: 10px 17px; font-weight: 620; }
 .home-actions span { font-size: 14px; font-weight: 580; color: #78503b; gap: 6px; }
@@ -177,7 +199,6 @@ body.student-home:has(#dashboard) > .bar {
 #home-side button:not(.secondary) { background: none; border: 0; padding: 0; border-radius: 0; }
 #home-side .home-side-heading button { min-height: 30px; font-size: 13px; color: var(--navy); gap: 2px; white-space: nowrap; }
 .home-side-heading button:hover { text-decoration: underline; }
-#home-upcoming > p { margin: 12px 0 0; color: var(--muted); }
 #home-side #home-upcoming .home-item {
   width: 100%;
   text-align: left;
@@ -374,6 +395,7 @@ body.student-home:has(#dashboard) > .bar {
   #home-face { width: 35px; height: 35px; }
   .student-home #dashboard:has(#home-side:not([hidden])) { grid-template-columns: minmax(0,1fr); }
   #home-side { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; align-items: start; }
+  #home-side:has(> .card[hidden]) { grid-template-columns: minmax(0,1fr); }
   #home-hero p { font-size: 15px; }
   #home-hero h1 { font-size: 30px; }
 }
