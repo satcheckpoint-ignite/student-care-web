@@ -6,12 +6,11 @@ const closeTime = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Bangkok',hour:
 const closeAt = test => test.closes ? Date.parse(test.closes) : Date.parse(test.opens) + 5*3600000;
 export const sevenWindow = test => date.format(new Date(test.opens))+'–'+closeTime.format(closeAt(test))+' น.';
 function startPrompt(part,remainingMs){
-  if(part===1)return 'Module 1 · เริ่มจับเวลาเมื่อรหัสถูกต้อง มีเวลาสูงสุด 35 นาที หรือถึง 22:00 น. แล้วแต่ว่าเวลาใดจะถึงก่อน แม้ปิดหน้าสอบเวลายังคงเดินต่อ เริ่มเลยไหม?';
   const seconds=Math.floor(remainingMs/1000);
   const duration=seconds>=35*60?'มีเวลา 35 นาที':
     seconds>=60?'เหลือเวลา '+Math.floor(seconds/60)+' นาที '+seconds%60+' วินาที':
     seconds>0?'เหลือเวลา '+seconds+' วินาที':'เหลือเวลาไม่ถึง 1 วินาที';
-  return 'Module 2 · เริ่มจับเวลาเมื่อรหัสถูกต้อง '+duration+' เริ่มเลยไหม?';
+  return 'Module '+part+' · เริ่มจับเวลาเมื่อรหัสถูกต้อง '+duration+' เริ่มเลยไหม?';
 }
 function node(parent, tag, text, cls=''){
   const el=document.createElement(tag);
