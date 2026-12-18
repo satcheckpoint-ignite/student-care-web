@@ -1,95 +1,187 @@
-const portraits = [
-  ['deer', '🦌', 'กวาง', 'Deer', '#f3e3c6'],
-  ['fox', '🦊', 'จิ้งจอก', 'Fox', '#fae2ce'],
-  ['rabbit', '🐰', 'กระต่าย', 'Rabbit', '#f1e0e9'],
-  ['owl', '🦉', 'นกฮูก', 'Owl', '#e2e1ed'],
-  ['bear', '🐻', 'หมี', 'Bear', '#e9dccd'],
-  ['cat', '🐱', 'แมว', 'Cat', '#f8edc5'],
-  ['panda', '🐼', 'แพนด้า', 'Panda', '#dcece3'],
-  ['penguin', '🐧', 'เพนกวิน', 'Penguin', '#dfebf2'],
-];
+import { portraits, drawPortrait, drawReader } from './avatar-art.js?v=1';
+
 const text = (th, en) => document.documentElement.lang === 'en' ? en : th;
+const families = [['เพื่อนซี้','Friends'], ['ในป่า','Forest'], ['ใต้น้ำ','Ocean'], ['แฟนตาซี','Fantasy']];
+const moves = [['hello','ทักทาย','Hello'], ['jump','ดีใจ','Jump'], ['party','ฉลอง','Celebrate']];
+const get = id => document.getElementById(id);
+
+function replay(node, motion) {
+  delete node.dataset.motion;
+  void node.offsetWidth;
+  node.dataset.motion = motion;
+}
 
 export function createAvatarPicker(db) {
-  const get = id => document.getElementById(id);
   const opener = get('profile-avatar');
+  const change = get('avatar-change');
+  const hero = get('home-reader');
+  const portrait = get('home-face');
   const dialog = get('avatar-dialog');
+  const groups = get('avatar-groups');
   const choices = get('avatar-options');
+  const preview = get('avatar-preview');
+  const letter = get('avatar-initial');
   const notice = get('avatar-notice');
   const save = get('avatar-save');
-  let profile, saved, draft, revision = 0, busy = false;
+  const cancel = get('avatar-cancel');
+  const close = get('avatar-close');
+  const gestures = get('avatar-moves');
+  let profile, saved, draft, initial, revision = 0, busy = false, category = 0;
 
-  function paint(node, key) {
-    const item = portraits.find(row => row[0] === key);
-    node.textContent = item?.[1] || Array.from(profile?.display_name?.trim() || '•')[0];
-    node.style.backgroundColor = item?.[4] || '#f0e6d5';
-  }
-  function render() {
+  function localize() {
     opener.title = opener.ariaLabel = text('เปลี่ยนรูปโปรไฟล์', 'Change profile picture');
-    paint(get('avatar-face'), saved);
-    paint(get('home-face'), saved);
-    get('avatar-title').textContent = text('เลือกรูปโปรไฟล์', 'Choose a profile picture');
-    get('avatar-cancel').textContent = text('ยกเลิก', 'Cancel');
+    change.textContent = text('เปลี่ยน Avatar', 'Change avatar');
+    hero.ariaLabel = text('เล่นท่าทักทายอีกครั้ง', 'Replay greeting');
+    get('avatar-title').textContent = text('เลือก Avatar', 'Choose your avatar');
+    cancel.textContent = text('ยกเลิก', 'Cancel');
+    close.ariaLabel = text('ปิด', 'Close');
+    groups.ariaLabel = text('หมวด Avatar', 'Avatar categories');
+    gestures.ariaLabel = text('ลองท่าทาง', 'Preview animations');
+    letter.textContent = text('อักษรชื่อ', 'Initial');
+    updateControls();
+  }
+
+  function updateControls() {
     save.textContent = busy ? text('กำลังบันทึก…', 'Saving…') : text('บันทึก', 'Save');
+    for (const button of dialog.querySelectorAll('button')) button.disabled = busy;
     save.disabled = busy || draft === saved;
+  }
+
+  function paint() {
+    for (const id of ['avatar-face', 'home-face']) drawPortrait(get(id), saved, initial);
+    if (profile) drawReader(hero, saved, initial);
+    else hero.replaceChildren();
+  }
+
+  function celebrate(motion, container) {
+    if (!profile || !container) return;
+    const reader = document.createElement('span');
+    reader.className = 'avatar-reader avatar-reward';
+    reader.setAttribute('aria-hidden', 'true');
+    drawReader(reader, saved, initial);
+    reader.dataset.motion = motion;
+    if (motion === 'party') {
+      const banner = document.createElement('div');
+      banner.className = 'avatar-completed';
+      banner.setAttribute('role','status');
+      banner.append(reader, text('ส่งครบทั้ง 2 Module แล้ว', 'Both modules submitted'));
+      container.prepend(banner);
+    } else {
+      container.prepend(reader);
+    }
+  }
+
+  function button(label, onClick) {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.textContent = label;
+    el.onclick = onClick;
+    return el;
+  }
+
+  function select(item) {
+    draft = item;
+    notice.textContent = '';
+    for (const b of choices.children) b.setAttribute('aria-pressed', String(b.dataset.avatar === draft?.id));
+    letter.setAttribute('aria-pressed', String(!draft));
+    get('avatar-preview-name').textContent = draft ? text(draft.name, draft.en) : letter.textContent;
+    drawReader(preview, draft, initial);
+    updateControls();
+  }
+
+  function showGroup(index) {
+    category = index;
+    Array.from(groups.children).forEach((el, i) => el.setAttribute('aria-pressed', String(i === index)));
     choices.replaceChildren();
-    for (const [key, , th, en] of [[null, '', 'อักษรชื่อ', 'Initial'], ...portraits]) {
-      const label = document.createElement('label');
-      const input = document.createElement('input');
-      input.type = 'radio';
-      input.name = 'profile-portrait';
-      input.checked = key === draft;
-      input.disabled = busy;
-      input.addEventListener('change', () => { draft = key; save.disabled = saved === draft; notice.textContent = ''; });
+    for (const item of portraits.slice(index * 16, index * 16 + 16)) {
+      const b = button(text(item.name, item.en), () => select(item));
       const face = document.createElement('span');
       face.className = 'avatar-face';
       face.setAttribute('aria-hidden', 'true');
-      paint(face, key);
-      label.append(input, face, document.createTextNode(text(th, en)));
-      choices.append(label);
+      drawPortrait(face, item);
+      b.dataset.avatar = item.id;
+      b.prepend(face);
+      choices.append(b);
     }
+    choices.scrollTop = 0;
+    select(draft);
   }
-  opener.addEventListener('click', () => {
+
+  function renderPicker() {
+    groups.replaceChildren(...families.map(([th,en], i) => button(text(th,en), () => showGroup(i))));
+    gestures.replaceChildren(...moves.map(([motion,th,en]) => button(text(th,en), () => replay(preview, motion))));
+    showGroup(category);
+  }
+
+  function open() {
+    if (!profile || busy || dialog.open) return;
     draft = saved;
-    notice.textContent = '';
-    render();
+    category = Math.max(0, Math.floor(portraits.indexOf(saved) / 16));
+    renderPicker();
     dialog.showModal();
-  });
-  get('avatar-cancel').addEventListener('click', () => { if (!busy) dialog.close(); });
+  }
+  const greet = () => {
+    if (profile) replay(get('home-hero').hidden ? portrait : hero, 'hello');
+  };
+  // Leave the greeting at rest when switching tabs or returning to the calendar.
+  for (const node of [hero, portrait]) {
+    node.addEventListener('animationend', event => {
+      if (event.animationName === (node === hero ? 'cp-wave' : 'cp-tilt')) delete node.dataset.motion;
+    });
+  }
+  hero.onclick = greet;
+  opener.onclick = change.onclick = open;
+  letter.onclick = () => select(null);
+  close.onclick = cancel.onclick = () => { if (!busy) dialog.close(); };
   dialog.addEventListener('cancel', e => { if (busy) e.preventDefault(); });
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    choices.replaceChildren();
+    preview.replaceChildren();
+    delete preview.dataset.motion;
+  });
   save.addEventListener('click', async () => {
     if (!profile || busy || saved === draft) return;
     const version = revision, owner = profile.id, selected = draft;
     busy = true;
-    get('avatar-cancel').disabled = true;
-    render();
+    notice.textContent = '';
+    updateControls();
     try {
       const { data: auth, error: authError } = await db.auth.getSession();
       if (version !== revision) return;
       if (authError || auth.session?.user.id !== owner) throw Error();
-      const { data, error } = await db.auth.updateUser({ data: { checkpoint_avatar: selected } });
+      const { data, error } = await db.auth.updateUser({ data: { checkpoint_avatar: selected?.id ?? null } });
       if (version !== revision) return;
       if (error || data.user?.id !== owner) throw Error();
       saved = selected;
+      paint();
       dialog.close();
+      greet();
     } catch {
       if (version === revision) notice.textContent = text('บันทึกรูปไม่สำเร็จ กรุณาลองอีกครั้ง', 'Could not save your picture. Please try again.');
     } finally {
-      if (version === revision) { busy = false; get('avatar-cancel').disabled = false; render(); }
+      if (version === revision) { busy = false; updateControls(); }
     }
   });
   return {
-    refreshLanguage: render,
+    greet, celebrate,
+    refreshLanguage() {
+      localize();
+      if (dialog.open) renderPicker();
+    },
     setUser(person, key) {
       revision++;
       profile = person;
-      saved = portraits.some(row => row[0] === key) ? key : null;
+      initial = Array.from(profile?.display_name?.trim() || '•')[0];
+      saved = portraits.find(item => item.id === key) || null;
       draft = saved;
       busy = false;
-      get('avatar-cancel').disabled = false;
+      delete hero.dataset.motion;
+      delete portrait.dataset.motion;
       if (dialog.open) dialog.close();
       opener.hidden = !person;
-      render();
+      localize();
+      paint();
     },
   };
 }

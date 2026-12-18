@@ -1,12 +1,12 @@
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=1';
-import { createStudentHome } from './student-home.js?v=1';
+import { createStudentHome } from './student-home.js?v=2';
 import { privacy } from './privacy.js?v=1';
-import { createAvatarPicker } from './profile-avatar.js?v=2';
+import { createAvatarPicker } from './profile-avatar.js?v=3';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=10';
 import { projectUrl, publishableKey } from './config.js';
-import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=37';
+import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=38';
 import { createOperations } from './operations.js?v=8';
-import { createExams } from './exams.js?v=72';
+import { createExams } from './exams.js?v=73';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
@@ -192,7 +192,6 @@ async function selectSection(section, practiceSlot) {
   const examSection = section === 'exams' || section === 'seven';
   if (examSection && !exams.selectCollection(section)) return;
   activeSection = section;
-  home.select(section);
   byId('seven-monitor').hidden = section !== 'monitor';
   byId('show-monitor').setAttribute('aria-pressed', String(section === 'monitor'));
   exams.monitor(section === 'monitor');
@@ -221,6 +220,7 @@ async function selectSection(section, practiceSlot) {
   byId('show-seven').setAttribute('aria-pressed', String(section === 'seven'));
   byId('show-exams').setAttribute('aria-pressed', String(section === 'exams'));
   byId('show-reports').setAttribute('aria-pressed', String(section === 'reports'));
+  home.select(section);
   if (section === 'appointments') return loadAppointments();
   if (section === 'studentSeven') return exams.showSeven();
   if (section === 'practice') return practiceSlot ? exams.startPractice(practiceSlot) : exams.showPractice();
@@ -541,6 +541,7 @@ async function showSession(authUser) {
   notify('');
   const appointmentLink = location.hash === '#appointments' && currentUser.appointments;
   selectSection(appointmentLink ? 'appointments' : rights.booking ? 'booking' : 'papers');
+  if (!admin) avatar.greet();
   if (rights.booking) calendar.showFor(currentUser);
 }
 
@@ -679,6 +680,7 @@ async function start() {
     db = createClient(projectUrl, publishableKey);
     avatar = createAvatarPicker(db);
     exams = createExams(db, {
+      onStudentFinish: avatar.celebrate,
       onPracticeCount: count => home?.practiceCount(count),
       onExamStatus: (id, data) => home.examStatus(id, data),
     });

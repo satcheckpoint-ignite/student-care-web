@@ -77,11 +77,15 @@ export function createSeven(db, openExam){
     reportDialog.replaceChildren(frame);
     reportDialog.showModal();
   }
-  async function advance(id,data){
+  async function advance(id,data,onStudentFinish){
     if(data.waiting)return show();
     if(data.done){
+      const owner=session;
       await show();
-      return report(id);
+      if(owner!==session)return;
+      await report(id);
+      if(owner===session && reportDialog.open)onStudentFinish?.('party',reportDialog);
+      return;
     }
     openExam({id:id+'-m'+data.part,sevenId:id},data);
   }

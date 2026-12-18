@@ -41,6 +41,33 @@ function add(parent, tag, content, className) {
   return node;
 }
 
+// The same nav is moved back to Admin on logout. Keep the indicator student-only.
+function trackTab(nav) {
+  const bar = add(nav, 'span', '', 'student-tab-line');
+  bar.setAttribute('aria-hidden', 'true');
+  let previous;
+  function update() {
+    const selected = nav.querySelector('button[aria-pressed="true"]');
+    if (!selected?.offsetWidth) {
+      previous = null;
+      bar.hidden = true;
+      return;
+    }
+    const rect = selected.getBoundingClientRect();
+    const parent = nav.getBoundingClientRect();
+    bar.hidden = false;
+    bar.style.transitionProperty = previous ? '' : 'none';
+    bar.style.transform = 'translateX(' + (rect.left - parent.left) + 'px)';
+    bar.style.width = rect.width + 'px';
+    bar.style.top = (rect.bottom - parent.top - 4) + 'px';
+    previous = selected;
+  }
+  const observer = new ResizeObserver(update);
+  observer.observe(nav);
+  nav.querySelectorAll('button').forEach(b => observer.observe(b));
+  return { update, remove() { observer.disconnect(); bar.remove(); } };
+}
+
 export function createStudentHome({ db, exams, selectSection, fetchAppointments }) {
   const account = byId('home-account');
   const menu = byId('home-menu');
@@ -54,6 +81,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments 
   const note = hero.querySelector('.home-actions span');
   const viewAll = side.querySelector('.home-side-heading button');
   const restore = [];
+  const indicators = [];
   let user, section, appointments, exam, nextTask, count, failed, timer, lastRefresh;
   let version = 0, taskVersion = 0, statusVersion = 0;
 
@@ -93,6 +121,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments 
       restore.push(() => symbol.remove());
     }
     account.hidden = false;
+    indicators.push(trackTab(nav), trackTab(byId('booking-subnav')));
     byId('home-name').textContent = user.display_name;
     legend.hidden = false;
     localize();
@@ -107,6 +136,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments 
     failed = false;
     account.open = false;
     account.hidden = hero.hidden = side.hidden = task.hidden = legend.hidden = true;
+    while (indicators.length) indicators.pop().remove();
     while (restore.length) restore.pop()();
     document.body.classList.remove('student-home');
     byId('home-name').textContent = '';
@@ -142,7 +172,9 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments 
     const first = !section;
     section = name;
     hero.hidden = name !== 'booking';
+    if (hero.hidden) delete byId('home-reader').dataset.motion;
     side.hidden = !user.booking || name === 'studentSeven';
+    indicators.forEach(indicator => indicator.update());
     if (first && user.booking && name !== 'appointments') refresh();
     if (!first && window.scrollY > 0) window.scrollTo(0, 0);
   }

@@ -1,6 +1,6 @@
 import { adminIcon } from './admin-ui.js?v=1';
 import { createExamClock } from './exam-clock.js?v=1';
-import { createSeven, sevenTags, sevenWindow } from './seven.js?v=7';
+import { createSeven, sevenTags, sevenWindow } from './seven.js?v=8';
 import { t, dateFormatter } from './student-language.js?v=10';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=16';
 
@@ -74,7 +74,7 @@ function questionTags(editor, subjects) {
   return { load, read };
 }
 
-export function createExams(db, { onPracticeCount, onExamStatus } = {}) {
+export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish } = {}) {
   const dialog = byId('exam-dialog');
   const body = byId('exam-dialog-body');
   const status = byId('exam-dialog-status');
@@ -1316,7 +1316,7 @@ export function createExams(db, { onPracticeCount, onExamStatus } = {}) {
       try { localStorage.removeItem(storageKey); } catch {}
       form.remove();
       if (result.done || result.waiting) dialog.close();
-      await seven.advance(full,result);
+      await seven.advance(full,result,onStudentFinish);
     }
     let checkingRemoval = false;
     async function checkRemoval() {
@@ -1436,8 +1436,13 @@ export function createExams(db, { onPracticeCount, onExamStatus } = {}) {
         const tasks = await showPractice();
         if (request !== dialogRequest) return;
         const savedTask = tasks?.find(item => item.slot_id === data.slot_id && item.submitted_at);
-        if (Array.isArray(savedTask?.questions)) openPractice(savedTask);
-        else status.textContent = 'Submitted. Reopen Extra Practice to view answers.';
+        if (Array.isArray(savedTask?.questions)) {
+          openPractice(savedTask);
+          onStudentFinish?.('jump', body.querySelector('.cp-overview'));
+        } else {
+          status.textContent = 'Submitted. Reopen Extra Practice to view answers.';
+          onStudentFinish?.('jump', status);
+        }
         return;
       }
       try { localStorage.removeItem(storageKey); } catch { /* Storage is optional. */ }

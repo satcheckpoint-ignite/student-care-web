@@ -123,6 +123,7 @@ export function createCalendar(db, openExam, onBookingChange) {
   function closeDay() {
     if (!dayDialog?.open) return;
     dayDialog.close();
+    status.querySelector('.booking-check')?.remove();
     statusHost.insertBefore(status, statusHost.querySelector('.calendar-weekdays'));
     dayDialog.after(details);
   }
@@ -177,6 +178,7 @@ export function createCalendar(db, openExam, onBookingChange) {
   let recentLateSlot;
   async function book(slot, mode, control) {
     const owner = user;
+    const day = selectedDay;
     control.disabled = true;
     const { data, error } = await db.rpc('book_calendar_slot', { p_slot_id: slot.id, p_mode: mode });
     if (owner !== user) return;
@@ -193,9 +195,20 @@ export function createCalendar(db, openExam, onBookingChange) {
       mode_required: t('กรุณาเลือกรูปแบบการเรียนก่อนจอง'),
     };
     await load();
-    if (owner === user) status.textContent = error
+    if (owner !== user || selectedDay !== day) return;
+    status.textContent = error
       ? t('จองไม่สำเร็จ กรุณาตรวจสถานะแล้วลองใหม่')
       : message[data] || t('ตรวจสถานะการจองไม่สำเร็จ');
+    if (dayDialog?.open && !error && (data === 'booked' || data === 'booked_late')) {
+      status.insertAdjacentHTML('afterbegin', `
+        <svg class="booking-check" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="41" fill="#def5e9"/>
+          <circle cx="50" cy="50" r="31" fill="#187352"/>
+          <path pathLength="1" d="M35 51L45 61L65 39" stroke="white" fill="none" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+          <g fill="#f4aa17"><path d="M9 16Q10 25 18 26Q10 27 9 36Q8 27 0 26Q8 25 9 16M81 4Q82 11 88 12Q82 13 81 20Q80 13 74 12Q80 11 81 4M91 66Q92 75 100 76Q92 77 91 86Q90 77 82 76Q90 75 91 66"/></g>
+        </svg>`);
+      dayDialog.scrollTop = 0;
+    }
   }
 
   function cancellationControl(item, slot) {
