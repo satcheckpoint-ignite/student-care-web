@@ -82,7 +82,9 @@ export function createCalendar(db, openExam, onBookingChange) {
   function closeDay() {
     if (!dayDialog?.open) return;
     dayDialog.close();
-    status.querySelector('.booking-check')?.remove();
+    // Dismiss the dialog's feedback with it, keeping the calendar header in place.
+    if (days.childElementCount) status.replaceChildren();
+    else status.querySelector('.booking-check')?.remove();
     statusHost.insertBefore(status, statusHost.querySelector('.calendar-weekdays'));
     dayDialog.after(details);
   }
@@ -422,6 +424,16 @@ export function createCalendar(db, openExam, onBookingChange) {
         }
         const labels = Array.from(cell.querySelectorAll('.calendar-cell-title'), label => label.title || label.textContent);
         cell.setAttribute('aria-label', dayLabel().format(date) + ' ' + labels.join(', '));
+        // Keep the student's two-line preview compact. The day dialog lists every session.
+        if (user.role === 'student' && slots.length > 2) {
+          const featured = cell.querySelector('[data-state=booked]') || cell.querySelector('[data-state=available]')
+            || cell.querySelector('.calendar-cell-title');
+          cell.replaceChildren(dayNumber, featured);
+          const count = slots.length - 1;
+          const more = add(cell, 'span', document.documentElement.lang === 'en' ? `+${count} more` : `อีก ${count} รอบ`);
+          more.className = 'calendar-cell-title';
+          more.title = labels.join('\n');
+        }
         if (user.role === 'admin') {
           const names = [...new Set(slots.filter(slot => slot.is_open).flatMap(slot => slot.owners))];
           for (const name of names) add(cell, 'span', name).className = 'calendar-owner-tag';

@@ -221,6 +221,8 @@ body.student-home:has(#dashboard) > .bar {
 .student-home .practice-badge { color: #764212; background: #ffedbb; }
 .student-home #booking-subnav ~ .card { padding: 20px 24px 22px; }
 .student-home .calendar-heading > div:first-of-type, .student-home #calendar > #calendar-day-details { display: none; }
+.student-home .calendar-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.student-home .calendar-heading .actions { flex-wrap: nowrap; }
 .student-home #calendar-month { font-size: 20px; letter-spacing: -.02em; margin: 0; }
 .student-home .calendar-heading button { min-height: 35px; min-width: 35px; padding: 4px 9px; color: inherit; border-color: var(--line); }
 .student-home :is(#calendar-prev, #calendar-next):disabled { opacity: .35; cursor: not-allowed; }
@@ -235,20 +237,37 @@ body.student-home:has(#dashboard) > .bar {
   font-weight: 600;
   color: #645e5c;
 }
-.student-home #calendar-days { gap: 0; border-bottom: 1px solid #efece8; }
+/* At most five Monday–Friday rows. Shorter months share the same space. */
+.student-home #calendar-days {
+  height: calc(5 * 78px + 1px);
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 0;
+  border-bottom: 1px solid #efece8;
+}
+/* Loading and error messages occupy the empty grid, without moving the weekdays. */
+.student-home .calendar-grid-content:has(#calendar-days:empty) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.student-home .calendar-grid-content:has(#calendar-days:empty) > #calendar-status {
+  grid-area: 2 / 1;
+  place-self: center;
+  text-align: center;
+}
+.student-home #calendar-days:empty { grid-area: 2 / 1; }
 .student-home #dashboard #calendar-days .calendar-cell {
   display: flex;
   flex-direction: column;
   justify-content: start;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
   border: 0;
   background: transparent;
   border-radius: 0;
   border-bottom: 1px solid #efece8;
-  min-height: 68px;
+  min-height: 0;
   margin-bottom: -1px;
-  padding: 6px 3px;
+  padding: 4px 3px;
   color: #41373a;
   font-size: 15px;
   font-weight: 560;
@@ -260,13 +279,21 @@ body.student-home:has(#dashboard) > .bar {
 .student-home .calendar-cell-title {
   font-size: 12px;
   font-weight: 625;
-  line-height: 1.45;
-  padding: 3px 9px;
+  line-height: 1.4;
+  padding: 2px 9px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   max-width: 100%;
   margin: 0;
   border-radius: 7px;
   background: #f3f2f1;
   color: #645f61;
+}
+.student-home .calendar-cell:has(.calendar-cell-title + .calendar-cell-title) .calendar-cell-title {
+  -webkit-line-clamp: 1;
+  padding-block: 1px;
 }
 .student-home .calendar-cell-title[data-state=available] { color: #865215; background: #fff1d2; }
 .student-home .calendar-cell-title[data-state=available]::before { content: "+ "; }
@@ -289,7 +316,6 @@ body.student-home:has(#dashboard) > .bar {
 #home-legend-available::before { background: #e8a936; }
 #home-legend-booked::before { background: #49ad82; }
 #home-legend-cancelled::before { background: #cd9998; }
-#calendar:not(:has([data-state=closed])) #home-legend-closed { display: none; }
 .student-home .calendar-cell-title[data-state=closed] { background: #e9edf5; color: #455478; }
 #home-legend-closed::before { background: #8195ba; }
 #home-day {
@@ -329,7 +355,7 @@ body.student-home:has(#dashboard) > .bar {
   .student-home #booking-subnav { gap: 20px; padding: 0 18px; }
   .student-home #booking-subnav button { font-size: 15px; }
   .student-home #booking-subnav ~ .card, #home-side .card { padding: 18px; }
-  .student-home .calendar-cell-title { font-size: 11px; padding: 3px 5px; }
+  .student-home .calendar-cell-title { font-size: 11px; padding-inline: 5px; }
   .home-legend { column-gap: 10px; }
   #home-task img { width: 31%; }
 }
@@ -377,8 +403,9 @@ body.student-home:has(#dashboard) > .bar {
   .student-home #calendar-today { padding-inline: 7px; }
   :lang(en) .student-home #calendar-month { font-size: 15px; }
   .student-home .calendar-weekdays { font-size: 12px; margin-top: 13px; }
-  .student-home #dashboard #calendar-days .calendar-cell { font-size: 13px; padding: 6px 1px; min-height: 59px; }
-  .student-home .calendar-cell-title { font-size: 10px; padding: 3px 1px; letter-spacing: -.03em; width: 98%; }
+  .student-home #calendar-days { height: calc(5 * 70px + 1px); }
+  .student-home #dashboard #calendar-days .calendar-cell { font-size: 13px; padding: 3px 1px; }
+  .student-home .calendar-cell-title { font-size: 10px; padding-inline: 1px; letter-spacing: -.03em; width: 98%; }
   .home-legend { font-size: 11px; }
   .home-legend span { gap: 4px; }
   .home-legend span::before { width: 7px; height: 7px; }
@@ -440,6 +467,7 @@ html:has(.seven-next[open]) { overflow: hidden; }
   .seven-next-actions { flex-direction: column-reverse; }
 }
 @media (max-width: 365px) {
+  .student-home #calendar-month { font-size: 15px; }
   .student-home .checkpoint-tabs button { font-size: 11px; }
   .student-home #booking-subnav button { font-size: 12px; }
   .student-home #booking-subnav { padding: 0 10px; }
