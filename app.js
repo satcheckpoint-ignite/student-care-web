@@ -1,7 +1,7 @@
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=1';
 import { createStudentHome } from './student-home.js?v=3';
 import { privacy } from './privacy.js?v=1';
-import { createAvatarPicker } from './profile-avatar.js?v=4';
+import { createAvatarPicker } from './profile-avatar.js?v=5';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=10';
 import { projectUrl, publishableKey } from './config.js';
 import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=39';

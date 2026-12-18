@@ -3,7 +3,6 @@ import { sceneSVG } from './avatar-scenes.js?v=1';
 
 const text = (th, en) => document.documentElement.lang === 'en' ? en : th;
 const families = [['เพื่อนซี้','Friends'], ['ในป่า','Forest'], ['ใต้น้ำ','Ocean'], ['แฟนตาซี','Fantasy']];
-const moves = [['hello','ทักทาย','Hello'], ['jump','ดีใจ','Jump'], ['party','ฉลอง','Celebrate']];
 const get = id => document.getElementById(id);
 const familySize = 16;
 // Initials share the reading corner with the first family.
@@ -51,7 +50,6 @@ export function createAvatarPicker(db) {
   const save = get('avatar-save');
   const cancel = get('avatar-cancel');
   const close = get('avatar-close');
-  const gestures = get('avatar-moves');
   let profile, saved, draft, initial, revision = 0, busy = false, category = 0;
   let paused = false;
   try { paused = localStorage.getItem('checkpoint-scene-paused') === 'true'; } catch {}
@@ -81,7 +79,6 @@ export function createAvatarPicker(db) {
     cancel.textContent = text('ยกเลิก', 'Cancel');
     close.ariaLabel = text('ปิด', 'Close');
     groups.ariaLabel = text('หมวด Avatar', 'Avatar categories');
-    gestures.ariaLabel = text('ลองท่าทาง', 'Preview animations');
     letter.textContent = text('อักษรชื่อ', 'Initial');
     updateControls();
   }
@@ -130,13 +127,21 @@ export function createAvatarPicker(db) {
   }
 
   function select(item) {
+    const changed = item !== draft;
     draft = item;
     notice.textContent = '';
     for (const b of choices.children) b.setAttribute('aria-pressed', String(b.dataset.avatar === draft?.id));
     letter.setAttribute('aria-pressed', String(!draft));
     get('avatar-preview-name').textContent = draft ? text(draft.name, draft.en) : letter.textContent;
-    drawReader(preview, draft, initial);
-    paintScene(previewScene, draft, true);
+    // Opening the picker shows the saved avatar. Browsing categories keeps the preview at rest.
+    if (changed || !dialog.open) {
+      delete preview.dataset.motion;
+      drawReader(preview, draft, initial);
+      paintScene(previewScene, draft, true);
+      if (changed && draft && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        preview.dataset.motion = 'hello';
+      }
+    }
     updateControls();
   }
 
@@ -160,7 +165,6 @@ export function createAvatarPicker(db) {
 
   function renderPicker() {
     groups.replaceChildren(...families.map(([th,en], i) => button(text(th,en), () => showGroup(i))));
-    gestures.replaceChildren(...moves.map(([motion,th,en]) => button(text(th,en), () => replay(preview, motion))));
     showGroup(category);
   }
 
@@ -175,9 +179,9 @@ export function createAvatarPicker(db) {
     if (profile) replay(get('home-hero').hidden ? portrait : hero, 'hello');
   };
   // Leave the greeting at rest when switching tabs or returning to the calendar.
-  for (const node of [hero, portrait]) {
+  for (const node of [hero, portrait, preview]) {
     node.addEventListener('animationend', event => {
-      if (event.animationName === (node === hero ? 'cp-wave' : 'cp-tilt')) delete node.dataset.motion;
+      if (event.animationName === (node === portrait ? 'cp-tilt' : 'cp-wave')) delete node.dataset.motion;
     });
   }
   hero.onclick = greet;

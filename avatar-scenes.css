@@ -83,22 +83,18 @@
 .avatar-preview-art {
   position: relative;
   display: flex;
-  flex: 1;
   justify-content: center;
   align-items: end;
-  height: clamp(93px, 15dvh, 120px);
-  min-width: 0;
+  height: clamp(110px, 19dvh, 175px);
   overflow: hidden;
 }
-#preview-scene { mask-image: linear-gradient(90deg, black 83%, transparent); }
-#preview-scene > svg {
-  width: max(120%, 225px);
-  max-width: none;
-  left: 50%;
-  transform: translateX(-60%);
+/* Leave space between the centered reader and the scenery on the left. */
+#preview-scene > svg { left: -12%; width: 112%; max-width: none; }
+#avatar-preview {
+  position: relative;
+  height: 94%;
+  aspect-ratio: 320 / 250;
 }
-#avatar-preview { position: relative; width: min(56%, 18dvh, 144px); }
-#avatar-moves button { white-space: nowrap; }
 
 @media (max-width: 1050px) {
   #home-scene { mask-image: linear-gradient(90deg, transparent, #0001 19%, #0004 26%, black 35%); }
@@ -144,8 +140,8 @@
   #home-hero .home-actions button { min-height: 44px; justify-content: center; }
 }
 @media (max-width: 640px) {
-  .avatar-preview-art { height: clamp(86px, 13dvh, 107px); }
-  #avatar-preview { width: min(81%, 14dvh, 130px); }
+  .avatar-preview-art { height: clamp(94px, 15dvh, min(36vw, 135px)); }
+  #preview-scene > svg { left: -16%; width: 116%; }
   #home-hero #scene-toggle { top: 1px; left: 2px; right: auto; padding: 7px; }
 }
 @media (max-width: 540px) {
@@ -178,7 +174,6 @@
 }
 @media (max-width: 365px) {
   .home-welcome { padding-inline: 10px; }
-  #avatar-moves button { padding-inline: 4px; }
 }
 
 /* Only the visible illustration runs. The avatar gestures use their own animation rules. */
