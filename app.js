@@ -1,10 +1,10 @@
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=1';
-import { createStudentHome } from './student-home.js?v=4';
+import { createStudentHome } from './student-home.js?v=5';
 import { privacy } from './privacy.js?v=1';
 import { createAvatarPicker } from './profile-avatar.js?v=5';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=10';
 import { projectUrl, publishableKey } from './config.js';
-import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=41';
+import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=42';
 import { createOperations } from './operations.js?v=8';
 import { createExams } from './exams.js?v=75';
 
@@ -684,7 +684,7 @@ async function start() {
       onPracticeCount: count => home?.practiceCount(count),
       onExamStatus: (id, data) => home.examStatus(id, data),
     });
-    home = createStudentHome({ db, exams, selectSection, fetchAppointments });
+    home = createStudentHome({ db, exams, selectSection, fetchAppointments, refreshCalendar: () => calendar.refresh() });
     operations = createOperations(db);
     calendar = createCalendar(db, slot => exams.open(slot), () => home.refresh());
     db.auth.onAuthStateChange((event, session) => {

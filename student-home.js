@@ -11,6 +11,7 @@ const timeLabel = format({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' 
 const day = value => new Date(+new Date(value) + 7 * 3600000).toISOString().slice(0, 10);
 const time = date => timeLabel().format(new Date(date));
 const times = row => time(row.starts_at) + (row.ends_at ? '–' + time(row.ends_at) : '') + text(' น.', '');
+const lessonTopics = ['Algebra', 'Coordinates & Graphs', 'Function', 'Problem Solving', 'Data Analysis', 'Geometry & Trigonometry'];
 
 const paths = {
   cal: 'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2zM7 3v4m10-4v4M3 10h18M7 14h1m3 0h1m4 0h1M7 17h1m3 0h1',
@@ -69,7 +70,7 @@ function trackTab(nav) {
   return { update, remove() { observer.disconnect(); bar.remove(); } };
 }
 
-export function createStudentHome({ db, exams, selectSection, fetchAppointments }) {
+export function createStudentHome({ db, exams, selectSection, fetchAppointments, refreshCalendar }) {
   const account = byId('home-account');
   const menu = byId('home-menu');
   const hero = byId('home-hero');
@@ -82,6 +83,10 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments 
   const action = hero.querySelector('.home-actions button');
   const note = hero.querySelector('.home-actions span');
   const viewAll = side.querySelector('.home-side-heading button');
+  const historyButton = byId('show-learning-history');
+  const historyDialog = byId('learning-history');
+  const historyBody = byId('lesson-list');
+  let historyVersion = 0;
   const restore = [];
   const indicators = [];
   let user, section, appointments, exam, nextTask, count, failed, timer, lastRefresh;
@@ -91,6 +96,56 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments 
   hero.querySelector('.home-date').prepend(icon('cal'));
   viewAll.onclick = () => selectSection('appointments');
   task.querySelector('button').onclick = () => selectSection('practice', nextTask?.slot_id);
+  historyButton.onclick = () => {
+    account.open = false;
+    account.querySelector('summary').focus();
+    historyDialog.showModal();
+    loadHistory();
+  };
+  historyDialog.addEventListener('close', () => {
+    historyVersion++;
+    historyBody.replaceChildren();
+    if (user?.booking && section === 'booking') refreshCalendar();
+  });
+
+  async function loadHistory() {
+    const id = ++historyVersion;
+    const status = byId('lesson-status');
+    historyBody.replaceChildren();
+    status.textContent = text('กำลังโหลดประวัติการเรียน…', 'Loading learning history…');
+    const { data, error } = await db.rpc('my_learning_history');
+    if (id !== historyVersion || !historyDialog.open) return;
+    if (error || !Array.isArray(data)) {
+      status.textContent = text('โหลดประวัติการเรียนไม่สำเร็จ', 'Could not load learning history.');
+      const retry = add(historyBody, 'button', text('ลองอีกครั้ง', 'Retry'), 'secondary');
+      retry.type = 'button';
+      retry.onclick = loadHistory;
+      return;
+    }
+    status.textContent = data.length ? '' : text('ยังไม่มีประวัติการเช็คชื่อ', 'No check-ins yet.');
+    const groups = new Map(lessonTopics.map(topic => [topic, []]));
+    for (const row of data) {
+      if (!groups.has(row.topic)) groups.set(row.topic, []);
+      groups.get(row.topic).push(row);
+    }
+    for (const [topic, rows] of groups) {
+      const group = add(historyBody, 'details');
+      const heading = add(group, 'summary');
+      add(heading, 'span', topic);
+      const dots = add(heading, 'span', '', 'lesson-dots');
+      dots.setAttribute('role', 'img');
+      dots.setAttribute('aria-label', rows.length >= 4 ? text('ครบสิทธิ์แล้ว', 'Limit reached')
+        : text('เข้าเรียนแล้ว ' + rows.length + ' จาก 4 ครั้ง', rows.length + ' of 4 attended'));
+      for (let i = 0; i < 4; i++) add(dots, 'i', '', i < rows.length ? 'attended' : '');
+      if (!rows.length) add(group, 'p', text('ยังไม่มีประวัติการเช็คชื่อ', 'No check-ins yet.'));
+      for (const row of rows) {
+        const entry = add(group, 'div', '', 'lesson-entry');
+        add(entry, 'strong', row.lesson_title);
+        add(entry, 'time', classDate().format(new Date(row.starts_at))).dateTime = row.starts_at;
+        renderMode(entry, row);
+      }
+    }
+  }
   document.addEventListener('click', e => {
     if (account.open && !account.contains(e.target)) account.open = false;
   });
@@ -113,7 +168,8 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments 
     user = profile;
     document.body.classList.add('student-home');
     move(nav, account.parentNode, account);
-    for (const node of [document.querySelector('.profile-identity'), byId('student-language').parentNode,
+    move(document.querySelector('.profile-identity'), menu, historyButton);
+    for (const node of [byId('student-language').parentNode,
       byId('access-expiry'), byId('privacy-profile'), byId('logout')]) move(node, menu);
     const heading = document.querySelector('.calendar-heading');
     move(byId('calendar-month'), heading, heading.firstChild);
@@ -130,6 +186,9 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments 
   }
 
   function reset() {
+    historyVersion++;
+    if (historyDialog.open) historyDialog.close();
+    historyBody.replaceChildren();
     version++;
     taskVersion++;
     statusVersion++;
@@ -157,6 +216,9 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments 
       el.firstChild.nodeValue = text(['จันทร์','อังคาร','พุธ','พฤหัสฯ','ศุกร์'][i], ['Mon','Tue','Wed','Thu','Fri'][i]);
     });
     account.querySelector('summary').ariaLabel = text('โปรไฟล์ ', 'Profile ') + user.display_name;
+    historyButton.replaceChildren(icon('book'), text('ประวัติการเรียน', 'Learning history'), icon('next'));
+    byId('lesson-heading').textContent = text('ประวัติการเรียน', 'Learning history');
+    historyDialog.querySelector('button').ariaLabel = text('ปิด', 'Close');
     hero.querySelector('h1 span').textContent = text('สวัสดี ', 'Hello ') + user.display_name + '!';
     appointmentCard.querySelector('h2').textContent = text('นัดหมายอื่น ๆ', 'Other appointments');
     viewAll.replaceChildren(text('ดูทั้งหมด', 'View all'), icon('next'));

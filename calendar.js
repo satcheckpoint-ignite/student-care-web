@@ -47,6 +47,8 @@ export function showDeadline(start, bookedAt, now = Date.now()) {
 
 export const examDeadline = () => t('กรุณาทำและส่งข้อสอบให้เสร็จก่อน 16:00 น. วันนี้');
 const cutoffMessage = () => t('ปิดรับจองสำหรับวันนี้แล้ว เวลาเปิดรับจองถึง 15:30 น. เพื่อให้ทีมงานเตรียมข้อมูล');
+const limitMessage = () => document.documentElement.lang === 'en'
+  ? 'You’ve reached the booking limit for this topic.' : 'ใช้สิทธิ์เรียนบทนี้ครบแล้ว จึงจองเพิ่มไม่ได้';
 
 function dateText(isoDate) {
   return isoDate.slice(0, 10).split('-').reverse().join('/');
@@ -151,6 +153,7 @@ export function createCalendar(db, openExam, onBookingChange) {
       cutoff: cutoffMessage(),
       already_booked: t('คุณจองรอบเรียนในวันนี้แล้ว'),
       full: t('ที่นั่งของวันนี้เต็มแล้ว'),
+      lesson_limit: limitMessage(),
       closed: t('รอบนี้ปิดรับจองแล้ว'),
       not_eligible: t('บัญชีนี้ยังไม่มีสิทธิ์จอง'),
       mode_required: t('กรุณาเลือกรูปแบบการเรียนก่อนจอง'),
@@ -316,7 +319,7 @@ export function createCalendar(db, openExam, onBookingChange) {
     const monthEnd = firstOfMonth(month, 1);
     const requests = [];
     for (let start = month; start < monthEnd; start += 7 * DAY) {
-      requests.push(db.rpc('calendar_booking_modes', {
+      requests.push(db.rpc(student ? 'student_calendar_booking_modes' : 'calendar_booking_modes', {
         p_start: new Date(start - BANGKOK_OFFSET).toISOString(),
         p_end: new Date(Math.min(start + 7 * DAY, monthEnd) - BANGKOK_OFFSET).toISOString(),
       }));
@@ -418,7 +421,7 @@ export function createCalendar(db, openExam, onBookingChange) {
             const state = slot.cancelled ? 'cancelled' : end <= now ? 'past'
               : slot.booked_by_me ? 'booked' : available ? 'available' : 'closed';
             label.dataset.state = state;
-            const text = byId('home-legend-' + state)?.textContent;
+            const text = slot.lesson_limit_reached && end > now ? limitMessage() : byId('home-legend-' + state)?.textContent;
             if (text) label.title = slot.lesson_title + ' · ' + text;
           }
         }
@@ -600,6 +603,8 @@ export function createCalendar(db, openExam, onBookingChange) {
           add(item, 'strong', examDeadline());
         }
         if (Date.parse(slot.starts_at) > Date.now()) cancellationControl(item, slot);
+      } else if (!admin && slot.lesson_limit_reached && Date.parse(slot.starts_at) > Date.now()) {
+        add(item, 'p', limitMessage()).className = 'calendar-quota';
       } else if (!slot.day_booked_by_me && slot.is_open && bookingWindow(slot.starts_at) === 'cutoff') {
         add(item, 'p', cutoffMessage());
       } else if (slot.can_book && !slot.day_booked_by_me && slot.day_count < 20) {
