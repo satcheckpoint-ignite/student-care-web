@@ -28,6 +28,10 @@ function localInput(instant) {
   return new Date(new Date(instant).getTime() + BANGKOK_OFFSET).toISOString().slice(0, 19);
 }
 
+function bangkokDay(instant = Date.now()) {
+  return Date.parse(localInput(instant).slice(0, 10));
+}
+
 export function bookingWindow(start, instant = Date.now()) {
   const local = localInput(instant);
   if (local.slice(0, 10) !== localInput(start).slice(0, 10)) return 'regular';
@@ -66,6 +70,8 @@ export function createCalendar(db, openExam, onBookingChange) {
   const form = byId('calendar-form');
   const editor = byId('calendar-editor');
   const days = byId('calendar-days');
+  const previous = byId('calendar-prev');
+  const next = byId('calendar-next');
   const details = byId('calendar-day-details');
   const save = byId('calendar-save');
   const reset = byId('calendar-reset');
@@ -283,12 +289,26 @@ export function createCalendar(db, openExam, onBookingChange) {
   }
 
   let labelTimer;
-  async function load() {
+  async function load(date = selectedDay) {
     clearTimeout(labelTimer);
     const version = ++request;
     days.replaceChildren();
     details.replaceChildren();
     if (!user) return;
+    const currentDay = bangkokDay();
+    const currentMonth = firstOfMonth(currentDay);
+    const lastMonth = firstOfMonth(currentDay, 2);
+    const student = user.role === 'student';
+    const requestedMonth = firstOfMonth(date);
+    if (student && (requestedMonth < currentMonth || requestedMonth > lastMonth)) {
+      closeDay();
+      date = requestedMonth < currentMonth ? currentDay : lastMonth;
+    }
+    selectedDay = visibleDay(date);
+    month = firstOfMonth(date);
+    previous.disabled = student && month === currentMonth;
+    next.disabled = student && month === lastMonth;
+    if (!editing) form.elements.booking_date.value = dateText(new Date(selectedDay).toISOString());
     byId('calendar-month').textContent = monthLabel().format(month);
     status.textContent = t('กำลังโหลดช่วงเวลา…');
     const monthEnd = firstOfMonth(month, 1);
@@ -320,6 +340,7 @@ export function createCalendar(db, openExam, onBookingChange) {
     const unusedIds = new Set((deletable?.data || []).map(row => row.id));
     const cancellationBySlot = new Map((cancellation?.data || []).map(s => [s.id, s.cancelled_at]));
     if (version !== request) return;
+    if (user.role === 'student' && firstOfMonth(bangkokDay()) !== currentMonth) return load();
     if (results.some(result => result.error)) {
       status.textContent = t('โหลดปฏิทินไม่สำเร็จ กรุณาลองใหม่');
       return;
@@ -347,7 +368,7 @@ export function createCalendar(db, openExam, onBookingChange) {
     clearTimeout(labelTimer);
     days.replaceChildren();
     const now = Date.now();
-    const today = Date.parse(localInput(now).slice(0, 10));
+    const today = bangkokDay(now);
     const midnight = today - BANGKOK_OFFSET;
     const cutoff = midnight + (15 * 60 + 31) * 60000;
     let nextChange = cutoff > now ? cutoff : midnight + DAY;
@@ -432,7 +453,11 @@ export function createCalendar(db, openExam, onBookingChange) {
         if (slot) updateSessionState(item, slot, bookingWindow(slot.starts_at, now) === 'cutoff', now);
       });
     }
-    labelTimer = setTimeout(() => renderMonth(monthEnd), nextChange - now + 250);
+    labelTimer = setTimeout(() => {
+      // At Bangkok midnight the displayed month may become current or fall out of range.
+      if (user.role === 'student' && firstOfMonth(today) !== firstOfMonth(bangkokDay())) return load();
+      renderMonth(monthEnd);
+    }, nextChange - now + 250);
   }
 
   let bookingTimer;
@@ -618,17 +643,9 @@ export function createCalendar(db, openExam, onBookingChange) {
     refreshBookingForms();
   }
 
-  function goTo(date) {
-    selectedDay = visibleDay(date);
-    month = firstOfMonth(date);
-    if (!editing) form.elements.booking_date.value = dateText(new Date(selectedDay).toISOString());
-    return load();
-  }
-
-  const today = () => Date.parse(localInput(Date.now()).slice(0, 10));
-  byId('calendar-prev').addEventListener('click', () => goTo(firstOfMonth(month, -1)));
-  byId('calendar-next').addEventListener('click', () => goTo(firstOfMonth(month, 1)));
-  byId('calendar-today').addEventListener('click', () => goTo(today()));
+  previous.addEventListener('click', () => load(firstOfMonth(month, -1)));
+  next.addEventListener('click', () => load(firstOfMonth(month, 1)));
+  byId('calendar-today').addEventListener('click', () => load(bangkokDay()));
   reset.addEventListener('click', closeAdminPopup);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -671,7 +688,7 @@ export function createCalendar(db, openExam, onBookingChange) {
         return;
       }
       closeAdminPopup();
-      await goTo(Date.parse(localInput(start).slice(0, 10)));
+      await load(bangkokDay(start));
       if (user === owner && !status.textContent) status.textContent = 'บันทึกช่วงเวลาแล้ว';
     } finally {
       save.disabled = false;
@@ -679,7 +696,7 @@ export function createCalendar(db, openExam, onBookingChange) {
   });
 
   return {
-    refresh() { return goTo(selectedDay); },
+    refresh() { return load(); },
     showFor(profile) {
       recentLateSlot = null;
       clearTimeout(bookingTimer);
@@ -696,9 +713,9 @@ export function createCalendar(db, openExam, onBookingChange) {
       }
       editor.hidden = true;
       editor.open = false;
-      selectedDay = today();
+      selectedDay = bangkokDay();
       resetEditor();
-      return goTo(selectedDay);
+      return load();
     },
   };
 }

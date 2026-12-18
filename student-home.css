@@ -223,6 +223,7 @@ body.student-home:has(#dashboard) > .bar {
 .student-home .calendar-heading > div:first-of-type, .student-home #calendar > #calendar-day-details { display: none; }
 .student-home #calendar-month { font-size: 20px; letter-spacing: -.02em; margin: 0; }
 .student-home .calendar-heading button { min-height: 35px; min-width: 35px; padding: 4px 9px; color: inherit; border-color: var(--line); }
+.student-home :is(#calendar-prev, #calendar-next):disabled { opacity: .35; cursor: not-allowed; }
 .student-home #calendar-today { font-size: 13px; padding-inline: 13px; font-weight: 620; }
 .student-home .calendar-weekdays {
   background: #f8f6f3;
