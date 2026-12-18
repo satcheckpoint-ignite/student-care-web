@@ -6,7 +6,7 @@ import { t, dateFormatter, setLanguage } from './student-language.js?v=10';
 import { projectUrl, publishableKey } from './config.js';
 import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=37';
 import { createOperations } from './operations.js?v=8';
-import { createExams } from './exams.js?v=69';
+import { createExams } from './exams.js?v=70';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');

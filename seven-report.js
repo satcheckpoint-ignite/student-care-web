@@ -1,4 +1,5 @@
 import {skills,domains,domain,tips} from './seven-skills.js?v=1'
+import {GUESS_LIMIT_MS,summarizePace} from './seven-pace.js?v=1'
 const view=document.getElementById('view'), range=n=>Array.from({length:n},(_,i)=>i)
 const escapeText=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 function screen(html){view.innerHTML=html;scrollTo(0,0)}
@@ -22,6 +23,28 @@ function changeChart(mode){
  panel.dataset.mode=mode
  panel.querySelectorAll('.toggleChart button').forEach((btn,k)=>btn.setAttribute('aria-pressed',String(k===(mode==='bar'?0:1))))
 }
+function guessSummary(items, guesses){
+ const n=guesses.length, right=guesses.filter(j=>items[j].ok).length
+ const limit=GUESS_LIMIT_MS/1000
+ const modules=[0,1].map(m=>{
+   const indexes=guesses.filter(j=>Math.floor(j/22)===m)
+   if(!indexes.length)return ''
+   const tags=indexes.map(j=>{
+     const {ok,ms}=items[j]
+     const result=ok?'ถูก':'ผิด'
+     return `<span class="guess-item" title="${ref(j)} · ${result} · ${ms/1000} วินาที"><span><span class="q-prefix">Q</span>${j%22+1}</span><b class="${ok?'correct':'wrong'}" aria-label="${result}">${ok?'✓':'×'}</b></span>`
+   }).join('')
+   return `<div class="guess-module"><strong>Module ${m+1}</strong><div>${tags}</div></div>`
+ }).join('')
+ return `<section class="guess-summary" aria-labelledby="guess-heading">
+   <div class="guess-head"><strong id="guess-heading">Possible Guess</strong>
+     <span class="guess-total">${n} / ${items.length} ข้อ (${(100*n/items.length).toFixed(1)}%)</span>
+     ${n?`<span class="guess-results"><b class="correct">ถูก ${right} ข้อ</b> · <b class="wrong">ผิด ${n-right} ข้อ</b></span>`:''}
+   </div>
+   ${n?`<div class="guess-modules">${modules}</div>`:''}
+   <div class="guess-hint">${n?`ใช้เวลาทำข้อไม่เกิน ${limit} วินาทีก่อนปัดเศษ อาจเป็นการเดา ลองทบทวนวิธีคิดอีกครั้ง`:`ไม่มีข้อที่ตอบภายใน ${limit} วินาที`}</div>
+ </section>`
+}
 function timePage(items,ok,title,bottom){
  const secs=items.map(v=>v.ms/1000), ids=range(44)
  const sum=total(secs), review=total(items.map(q=>q.reviewMs/1000))
@@ -33,9 +56,9 @@ function timePage(items,ok,title,bottom){
  const compare=j=>!empty(j)&&enough[j]
  const meanLabel=j=>enough[j]?clock7(avg[j]):'—'
  const empty=j=>items[j].blank
- const kind=j=>empty(j)?4:!enough[j]?5:(ok[j]?0:2)+Number(secs[j]>avg[j])
+ const pace=summarizePace(items)
  const colors=['#177660','#bb3b46','#8b9098'],color=j=>colors[empty(j)?2:ok[j]?0:1]
- const count=range(6).map(k=>ids.filter(j=>kind(j)===k).length)
+ const count=[pace.fastCorrect,pace.slowCorrect,pace.fastWrong,pace.slowWrong,pace.blank,pace.insufficient]
  const step=Math.max(60,Math.ceil(Math.max(...secs,...boxStats.map(v=>v?.[4]||0))/240)*60)
  const chart=m=>{
    const set=ids.slice(m*22,m*22+22),x=k=>67+k*33,y=v=>122-109*v/(4*step)
@@ -78,7 +101,13 @@ function timePage(items,ok,title,bottom){
  const longest=ids.filter(j=>compare(j)&&secs[j]>avg[j]).sort((j,k)=>(secs[k]-avg[k])-(secs[j]-avg[j]))
  const picks=longest.concat(ids.filter(j=>compare(j)&&!ok[j]&&!longest.includes(j)).sort((j,k)=>secs[k]-secs[j])).slice(0,3)
  const slowMiss=longest.filter(j=>!ok[j]),wrongTime=total(ids.filter(j=>!empty(j)&&!ok[j]).map(j=>secs[j]))
- const feedback=slowMiss.length?'ลองปักธง '+slowMiss.slice(0,2).map(ref).join(' และ ')+' แล้วกลับมาทำหลังเก็บข้อที่ถนัด เพราะใช้เวลาเกินค่าเฉลี่ยและยังตอบผิด':count[2]?'ลองตรวจเงื่อนไขและหน่วยซ้ำก่อนส่ง โดยเริ่มจากข้อที่ตอบผิดแต่ใช้เวลาไม่เกินค่าเฉลี่ย':count[4]?'เผื่อเวลาช่วงท้ายไว้ตรวจข้อที่ยังว่างก่อนส่ง':longest.length?'ลองหาวิธีทำที่สั้นลงใน '+ref(longest[0])+' โดยยังรักษาความแม่นยำไว้':count[5]?'ข้อที่มีข้อมูลไม่พอให้ทบทวนจากผลรายทักษะในหน้า 1':'ทำได้ครบและถูกต้องทุกข้อ ลองรักษาจังหวะนี้ในชุดถัดไป'
+ const quickMiss=pace.guesses.find(j=>!ok[j])
+ const feedback=slowMiss.length?'ลองปักธง '+slowMiss.slice(0,2).map(ref).join(' และ ')+' แล้วกลับมาทำหลังเก็บข้อที่ถนัด เพราะใช้เวลาเกินค่าเฉลี่ยและยังตอบผิด'
+   :quickMiss!==undefined?'ลองทำ '+ref(quickMiss)+' อีกครั้งโดยอ่านโจทย์ให้ครบ แล้วตรวจคำตอบก่อนส่ง'
+   :pace.fastWrong?'ลองตรวจเงื่อนไขและหน่วยซ้ำก่อนส่ง โดยเริ่มจากข้อที่ตอบผิดแต่ใช้เวลาไม่เกินค่าเฉลี่ย'
+   :pace.blank?'เผื่อเวลาช่วงท้ายไว้ตรวจข้อที่ยังว่างก่อนส่ง'
+   :longest.length?'ลองหาวิธีทำที่สั้นลงใน '+ref(longest[0])+' โดยยังรักษาความแม่นยำไว้'
+   :pace.insufficient?'ข้อที่มีข้อมูลไม่พอให้ทบทวนจากผลรายทักษะในหน้า 1':'ทำได้ครบและถูกต้องทุกข้อ ลองรักษาจังหวะนี้ในชุดถัดไป'
  return title(3,'Time Management Report','Other Time รวมหน้าสรุป เวลานอกข้อ และช่วงที่ไม่มีข้อมูลรายข้อ')+`<div class="inner tm" data-mode="${chartMode}">
  <div class="stats">${stats([['Total Time',clock7(a+b)],['Solving Time',clock7(sum)],['Review Time',clock7(review)],['Other Time',clock7(other)]])}</div>
  <div class="navChart"><h2>Solving time per question</h2><div class="toggleChart screenOnly" role="group" aria-label="รูปแบบกราฟ"><button aria-pressed="${chartMode==='bar'}" onclick="changeChart('bar')">Bar Chart</button><button aria-pressed="${chartMode==='box'}" onclick="changeChart('box')">Boxplot</button></div></div>
@@ -89,9 +118,10 @@ function timePage(items,ok,title,bottom){
  ${boxChart(0)}${boxChart(1)}
  </div>
  ${missing.length?`<div class="boxHelp low"><b>* ${missing.length>6?'มี '+missing.length+' ข้อที่ติดเครื่องหมาย *':missing.map(j=>ref(j)+' ('+(N-items[j].miss)+' คน)').join(', ')}</b> ผู้ตอบถูกน้อยกว่า 5 คน จึง<span class="barOnly">แสดงเฉพาะแท่งเวลาของคุณ</span><span class="boxOnly">เว้นกราฟไว้</span> และไม่นำข้อนี้มาเปรียบเทียบความเร็ว</div>`:''}
- <div class="rule"><h2>Pace & accuracy</h2>
+ <div class="rule"><h2>Pace &amp; Accuracy</h2>
  <div class="pace">${['ถูกและเร็ว','ถูกแต่ช้า','ผิดและเร็ว','ผิดและช้า','เว้นว่าง','ข้อมูลไม่พอ'].map((txt,k)=>`<div style="border-color:${[colors[0],'#dc9a24','#db7237',colors[1],colors[2],'#957395'][k]}">${txt}<br><b>${count[k]} ข้อ</b></div>`).join('')}</div>
- <div class="note">เร็ว = ใช้เวลาไม่เกินค่าเฉลี่ยของทุกคนที่ตอบถูก รวมคุณเมื่อตอบถูก · ช้า = ใช้เวลามากกว่า · ข้อว่างนับแยก</div></div>
+ ${guessSummary(items,pace.guesses)}
+ <div class="note">แยกข้อเว้นว่างและ Possible Guess ก่อน · เร็ว = ใช้เวลาไม่เกินค่าเฉลี่ยผู้ตอบถูก รวมคุณเมื่อตอบถูก · ช้า = ใช้เวลามากกว่า</div></div>
  ${picks.length?`<h2>Questions worth reviewing</h2><table><tr><th>ข้อ</th><th>ผล</th><th>คุณ</th><th>เฉลี่ยผู้ตอบถูก</th><th>Skill</th></tr>
  ${picks.map(j=>`<tr><td><b>${ref(j)}</b></td><td style="color:${color(j)}">${empty(j)?'ว่าง':ok[j]?'ถูก':'ผิด'}</td><td>${clock7(secs[j])}</td><td>${meanLabel(j)}</td><td>${skills[bank[j]]}</td></tr>`).join('')}</table>`:''}
  <div class="coach"><b>เวลาที่ใช้กับข้อที่ตอบผิดรวม ${clock7(wrongTime)} นาที (ไม่รวมข้อว่าง)</b><br>${feedback}</div>

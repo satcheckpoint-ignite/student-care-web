@@ -73,4 +73,39 @@ header .word{display:none}.timer{left:32%}header .tools{gap:3px}#calc{padding:6p
 .low{background:#fff4df;color:#743b0b}
 @media screen{.tm[data-mode="bar"] .boxOnly,.tm[data-mode="box"] .barOnly{display:none}}
 @media print{.tm .barOnly{display:none!important}.tm .swatch{border-radius:50%;width:10px;height:10px}.boxHelp{padding:3px 6px;margin:2px 0;font-size:10.5px}.tm .legend{margin:0}.tm .cap{font-size:11px}.tm .boxOnly svg{max-height:158px}}
-</style><body class="preview"><div id="view"></div><script type="module" src="seven-report.js?v=2"></script></body></html>
+.guess-summary{margin-top:9px;background:#f5f1fc;border-left:3px solid #794cad;padding:10px 14px;color:#382753;break-inside:avoid}
+.guess-head,.guess-modules,.guess-module,.guess-module>div{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap}
+#guess-heading,.guess-total{font-size:1.1em;color:#5b308b;font-weight:700}
+.guess-total{font-variant-numeric:tabular-nums}
+.guess-results{margin-left:auto}
+.guess-summary .correct{color:#106753}.guess-summary .wrong{color:#a52938}
+.guess-modules{margin:6px 0;gap:6px 28px}
+.guess-module{flex-wrap:nowrap;gap:10px;align-items:baseline}
+.guess-module strong{white-space:nowrap}
+.guess-module>div{gap:4px 6px}
+.guess-item{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;background:white;border-radius:5px;font-weight:600}
+.guess-hint{color:#614d77;font-size:.94em}
+@media screen and (max-width:650px){
+ .guess-results{width:100%}.guess-head{gap:2px 9px}.guess-summary{padding:9px 10px}
+ .guess-modules{display:grid;gap:6px}
+}
+@media print{
+ .sheet:has(.tm) .hero{padding-block:10px}
+ .sheet:has(.tm) .hero .cap{margin-bottom:5px}
+ #view .sheet:has(.tm) h1{font-size:29px;margin-bottom:3px}
+ #view .sheet:has(.tm) .hero p{margin-bottom:0}
+ .inner.tm{padding-block:8px 0;line-height:1.38}
+ .tm .stats{padding-block:7px;margin-bottom:6px}
+ #view .tm h2{margin-bottom:4px}
+ #view .tm .legend{margin-bottom:4px}
+ #view .tm td,#view .tm th{padding-block:3px}
+ .tm .note{margin-block:4px}
+ .tm .coach{margin-bottom:5px;padding-block:5px}
+ .tm .bottom{padding-top:5px}
+ .guess-summary{margin-top:4px;padding:4px 8px;font-size:11px}
+ .guess-modules{margin:2px 0;gap:1px 18px}
+ .guess-module>div{gap:0 7px}.guess-item{padding:0;background:none;gap:2px}
+ .guess-modules:has(.guess-item:nth-child(15)) .q-prefix{display:none}
+ .tm .rule{break-inside:avoid}
+}
+</style><body class="preview"><div id="view"></div><script type="module" src="seven-report.js?v=3"></script></body></html>
