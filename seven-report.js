@@ -100,7 +100,7 @@ function timePage(items,ok,title,bottom){
  }
  const longest=ids.filter(j=>compare(j)&&secs[j]>avg[j]).sort((j,k)=>(secs[k]-avg[k])-(secs[j]-avg[j]))
  const picks=longest.concat(ids.filter(j=>compare(j)&&!ok[j]&&!longest.includes(j)).sort((j,k)=>secs[k]-secs[j])).slice(0,3)
- const slowMiss=longest.filter(j=>!ok[j]),wrongTime=total(ids.filter(j=>!empty(j)&&!ok[j]).map(j=>secs[j]))
+ const slowMiss=longest.filter(j=>!ok[j])
  const quickMiss=pace.guesses.find(j=>!ok[j])
  const feedback=slowMiss.length?'ลองปักธง '+slowMiss.slice(0,2).map(ref).join(' และ ')+' แล้วกลับมาทำหลังเก็บข้อที่ถนัด เพราะใช้เวลาเกินค่าเฉลี่ยและยังตอบผิด'
    :quickMiss!==undefined?'ลองทำ '+ref(quickMiss)+' อีกครั้งโดยอ่านโจทย์ให้ครบ แล้วตรวจคำตอบก่อนส่ง'
@@ -124,7 +124,7 @@ function timePage(items,ok,title,bottom){
  <div class="note">แยกข้อเว้นว่างและ Possible Guess ก่อน · เร็ว = ใช้เวลาไม่เกินค่าเฉลี่ยผู้ตอบถูก รวมคุณเมื่อตอบถูก · ช้า = ใช้เวลามากกว่า</div></div>
  ${picks.length?`<h2>Questions worth reviewing</h2><table><tr><th>ข้อ</th><th>ผล</th><th>คุณ</th><th>เฉลี่ยผู้ตอบถูก</th><th>Skill</th></tr>
  ${picks.map(j=>`<tr><td><b>${ref(j)}</b></td><td style="color:${color(j)}">${empty(j)?'ว่าง':ok[j]?'ถูก':'ผิด'}</td><td>${clock7(secs[j])}</td><td>${meanLabel(j)}</td><td>${skills[bank[j]]}</td></tr>`).join('')}</table>`:''}
- <div class="coach"><b>เวลาที่ใช้กับข้อที่ตอบผิดรวม ${clock7(wrongTime)} นาที (ไม่รวมข้อว่าง)</b><br>${feedback}</div>
+ <div class="coach">${feedback}</div>
  ${bottom(3)}</div>`
 }
 const ref=j=>'M'+(j<22?1:2)+' Q'+(j%22+1)

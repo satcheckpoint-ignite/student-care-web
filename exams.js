@@ -1,6 +1,6 @@
 import { adminIcon } from './admin-ui.js?v=1';
 import { createExamClock } from './exam-clock.js?v=1';
-import { createSeven, sevenTags } from './seven.js?v=5';
+import { createSeven, sevenTags } from './seven.js?v=6';
 import { t, dateFormatter } from './student-language.js?v=10';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=16';
 
