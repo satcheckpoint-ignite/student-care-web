@@ -526,6 +526,9 @@ body:has(#login:not([hidden])) .brand-icon { background: var(--login-gold); colo
 #confirm-address { overflow-wrap:anywhere; }
 #confirm-email .spam-hint { padding:.8rem 1rem; border-radius:12px; background:#fff3d7; }
 #confirm-email button { width:100%; min-height:48px; }
+#registered { align-self:center; text-align:center; }
+#registered h2 { margin:.75rem 0; }
+#enter-site { width:100%; min-height:48px; background:var(--login-gold); color:#291b0c; }
 #resend-email { background:var(--login-gold); color:#291b0c; }
 #resend-email:disabled { background:#f5eadd; color:#684a43; opacity:1; cursor:default; }
 #resend-status { margin:.75rem 0; font-size:.94rem; }

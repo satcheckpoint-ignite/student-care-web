@@ -498,7 +498,10 @@ languagePicker.addEventListener('change', () => {
 
 let viewVersion = 0;
 
-async function showSession(authUser) {
+let syncRetry;
+async function showSession(authUser, retries = 6) {
+  clearTimeout(syncRetry);
+  if (!byId('registered').hidden) showAccessMode(false);
   const version = ++viewVersion;
   resetAdmin();
   home.reset();
@@ -554,7 +557,18 @@ async function showSession(authUser) {
     const access = await db.rpc('checkpoint_permissions');
     if (version !== viewVersion) return;
     if (error || access.error || !data || access.data?.papers !== true) {
-      byId('claim').hidden = Boolean(error || data?.role === 'admin');
+      if (!error && !access.error && authUser.user_metadata?.student_code) {
+        if (!data && retries > 0) {
+          notify('กำลังตรวจสอบสิทธิ์จากรหัสนักเรียนที่ลงทะเบียนไว้ ระบบจะตรวจซ้ำให้อัตโนมัติ');
+          syncRetry = setTimeout(() => {
+            if (version === viewVersion) void showSession(authUser, retries - 1);
+          }, 10000);
+        } else {
+          notify('ยังไม่พบสิทธิ์ที่ใช้งานได้ กรุณาโหลดหน้าใหม่อีกครั้งหรือติดต่อผู้ดูแลเพื่อตรวจสอบสิทธิ์');
+        }
+        return;
+      }
+      byId('claim').hidden = Boolean(error || access.error || data?.role === 'admin');
       notify(error || access.error
         ? 'ตรวจสิทธิ์ไม่สำเร็จ กรุณาลองใหม่'
         : 'บัญชีนี้ยังไม่มีสิทธิ์ใช้งาน ตรวจรหัสนักเรียน อีเมล และวันหมดอายุ');
@@ -714,6 +728,24 @@ resendButton.onclick = async () => {
     }
   }
 };
+byId('enter-site').onclick = async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    const { data, error } = await db.auth.getSession();
+    if (error || !data.session) {
+      showAccessMode(false);
+      loginForm.elements.email.focus();
+      return;
+    }
+    await showSession(data.session.user);
+  } catch {
+    notify('เข้าสู่ระบบไม่สำเร็จ กรุณาโหลดหน้าใหม่');
+  } finally {
+    button.disabled = false;
+  }
+};
+
 byId('confirm-login').onclick = () => {
   loginForm.elements.email.value = pendingConfirmation.email;
   loginForm.elements.password.value = '';
@@ -722,6 +754,7 @@ byId('confirm-login').onclick = () => {
 };
 
 function showAccessMode(register) {
+  byId('registered').hidden = true;
   clearInterval(cooldownTimer);
   pendingConfirmation = null;
   byId('confirm-email').hidden = true;
@@ -818,6 +851,7 @@ async function start() {
     return;
   }
   try {
+    const callback = new URLSearchParams(location.hash.slice(1));
     const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
     db = createClient(projectUrl, publishableKey);
     avatar = createAvatarPicker(db);
@@ -834,13 +868,29 @@ async function start() {
       if (event === 'SIGNED_IN' && signedInUser && session?.user.id !== signedInUser.id) {
         setTimeout(() => showSession(session.user), 0);
       }
-      if (event === 'SIGNED_OUT' && signedInUser) {
+      if (event === 'SIGNED_OUT' && (signedInUser || !byId('registered').hidden)) {
         setTimeout(() => showSession(null), 0);
       }
     });
     const { data, error } = await db.auth.getSession();
     if (error) throw error;
-    await showSession(data.session?.user);
+    const signup = callback.get('type') === 'signup';
+    if (signup || callback.has('error')) {
+      const token = callback.get('access_token');
+      const verified = signup && token && !callback.has('error') && token === data.session?.access_token
+        ? await db.auth.getUser() : null;
+      const user = verified?.data?.user;
+      await showSession(null);
+      if (user?.email_confirmed_at && user.id === data.session?.user.id && !verified.error) {
+        byId('access-forms').hidden = true;
+        byId('registered').hidden = false;
+        byId('registered-title').focus();
+      } else {
+        notify('ตรวจสอบลิงก์ไม่สำเร็จ กรุณาเปิดลิงก์จากอีเมลฉบับล่าสุด หรือลองเข้าสู่ระบบ');
+      }
+    } else {
+      await showSession(data.session?.user);
+    }
     setInterval(async () => {
       const profile = currentUser;
       if (profile?.role !== 'student') return;

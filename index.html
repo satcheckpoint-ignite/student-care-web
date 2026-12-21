@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=103">
+  <link rel="stylesheet" href="style.css?v=104">
   <link rel="stylesheet" href="student-home.css?v=11">
   <link rel="stylesheet" href="student-motion.css?v=3">
   <link rel="stylesheet" href="avatar-scenes.css?v=2">
@@ -76,11 +76,21 @@
         </svg>
         <h2 id="confirm-title" tabindex="-1">ตรวจสอบอีเมลของคุณ</h2>
         <p>เราส่งอีเมลยืนยันบัญชีไปที่<br><strong id="confirm-address" dir="ltr"></strong></p>
-        <p>เปิดอีเมลแล้วกดลิงก์ยืนยันบัญชี จากนั้นกลับมาเข้าสู่ระบบ</p>
+        <p>เปิดอีเมลแล้วกดลิงก์ยืนยันบัญชี</p>
         <p class="spam-hint">ยังไม่เห็นอีเมลใช่ไหม? ลองตรวจดูใน <strong>จดหมายขยะ (Spam/Junk)</strong></p>
         <button id="resend-email" type="button" disabled>ส่งอีเมลยืนยันอีกครั้ง</button>
         <p id="resend-status" role="status"></p>
         <button id="confirm-login" type="button" class="secondary">กลับไปเข้าสู่ระบบ</button>
+      </section>
+      <section class="access-content" id="registered" hidden aria-labelledby="registered-title">
+        <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true">
+          <circle cx="36" cy="36" r="36" fill="#e1f6ec"/>
+          <circle cx="36" cy="36" r="27" fill="#087753"/>
+          <path d="M23 36l9 9 17-18" stroke="white" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <h2 id="registered-title" tabindex="-1">ลงทะเบียนสำเร็จ</h2>
+        <p>ยืนยันอีเมลเรียบร้อยแล้ว</p>
+        <button id="enter-site" type="button">เข้าสู่ระบบ</button>
       </section>
     </section>
     <dialog id="privacy-dialog" aria-labelledby="privacy-title">
@@ -382,6 +392,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=124"></script>
+  <script type="module" src="app.js?v=125"></script>
 </body>
 </html>
