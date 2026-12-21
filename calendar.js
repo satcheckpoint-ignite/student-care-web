@@ -79,7 +79,8 @@ export function createCalendar(db, openExam, onBookingChange) {
   const save = byId('calendar-save');
   const reset = byId('calendar-reset');
   const status = byId('calendar-status');
-  const allowance = byId('advance-bookings');
+  const retry = byId('calendar-retry');
+  retry.onclick = () => load();
   let advanceUsed = null;
   let user = null;
   const dayDialog = byId('home-day');
@@ -111,37 +112,15 @@ export function createCalendar(db, openExam, onBookingChange) {
 
   function advanceMessage() {
     const en = document.documentElement.lang === 'en';
-    if (advanceUsed > ADVANCE_LIMIT) {
-      return en ? 'Your existing bookings are safe. You can book again with fewer than 10 future sessions.'
-        : 'นัดเดิมยังอยู่ครบ จองเพิ่มได้เมื่อเหลือนัดล่วงหน้าน้อยกว่า 10 รอบ';
-    }
+
     return en ? 'You can book again when a class day arrives or you cancel a future booking.'
       : 'จองล่วงหน้าครบแล้ว จองเพิ่มได้เมื่อถึงวันนัดหรือยกเลิกนัดล่วงหน้า';
   }
 
   function showAllowance(used) {
     advanceUsed = used;
-    const en = document.documentElement.lang === 'en';
-    allowance.hidden = user?.role !== 'student';
-    allowance.replaceChildren();
-    if (allowance.hidden) return;
-    add(allowance, 'strong', en ? 'Advance bookings' : 'สิทธิ์จองล่วงหน้า');
-    if (used === null) {
-      const retry = add(allowance, 'button', en ? 'Retry' : 'โหลดสิทธิ์อีกครั้ง');
-      retry.type = 'button';
-      retry.onclick = () => load();
-      return;
-    }
-    const dots = add(allowance, 'span', '');
-    dots.setAttribute('aria-hidden', 'true');
-    for (let i = 0; i < ADVANCE_LIMIT; i++) {
-      add(dots, 'i', '').classList.toggle('used', i < used);
-    }
-    const value = used > ADVANCE_LIMIT ? (en ? used + ' booked' : 'จองแล้ว ' + used + ' รอบ')
-      : used + '/' + ADVANCE_LIMIT + (en ? '' : ' รอบ');
-    add(allowance, 'b', value);
-    add(allowance, 'small', used >= ADVANCE_LIMIT ? advanceMessage()
-      : en ? 'All topics combined, excluding today.' : 'รวมทุกบท ไม่นับนัดหมายวันนี้');
+    retry.hidden = used !== null;
+    retry.textContent = document.documentElement.lang === 'en' ? 'Retry' : 'ลองโหลดอีกครั้ง';
   }
 
   function advanceBlocked(slot, today) {
@@ -469,10 +448,11 @@ export function createCalendar(db, openExam, onBookingChange) {
             const available = !limited && slot.is_open && slot.can_book && !slot.day_booked_by_me && slot.day_count < 20 &&
               bookingWindow(slot.starts_at, now) !== 'cutoff';
             const state = slot.cancelled ? 'cancelled' : end <= now ? 'past'
-              : slot.booked_by_me ? 'booked' : available ? 'available' : 'closed';
+              : slot.booked_by_me ? 'booked' : slot.day_count >= 20 ? 'full' : available ? 'available' : 'closed';
             label.dataset.state = state;
             const text = limited ? advanceMessage()
-              : slot.lesson_limit_reached && end > now ? limitMessage() : byId('home-legend-' + state)?.textContent;
+              : slot.lesson_limit_reached && end > now ? limitMessage()
+              : state === 'closed' ? t('รอบนี้ปิดรับจองแล้ว') : byId('home-legend-' + state)?.textContent;
             if (text) label.title = slot.lesson_title + ' · ' + text;
           }
         }
@@ -776,8 +756,7 @@ export function createCalendar(db, openExam, onBookingChange) {
       closeDay();
       user = profile;
       advanceUsed = null;
-      allowance.hidden = true;
-      allowance.replaceChildren();
+      retry.hidden = true;
       if (profile?.role === 'student') {
         cancellationChannel = db.channel('calendar-cancellations-' + profile.id)
           .on('postgres_changes', {event: 'INSERT', schema: 'public', table: 'calendar_cancelled_rounds'}, () => {

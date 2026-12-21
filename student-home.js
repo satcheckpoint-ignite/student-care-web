@@ -186,6 +186,10 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     subjects.hidden = false;
     setSubject(false);
     user = profile;
+    const brand = document.querySelector('.wordmark-app');
+    const originalBrand = brand.textContent;
+    brand.textContent = 'SAT ติวโจทย์โคตรสำคัญ';
+    restore.push(() => { brand.textContent = originalBrand; });
     document.body.classList.add('student-home');
     move(nav, account.parentNode, account);
     move(document.querySelector('.profile-identity'), menu, historyButton);
@@ -222,6 +226,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     while (indicators.length) indicators.pop().remove();
     while (restore.length) restore.pop()();
     document.body.classList.remove('student-home');
+    byId('appointments-count').textContent = '(0)';
     byId('home-name').textContent = '';
     list.replaceChildren();
     hero.querySelector('h1 span').textContent = '';
@@ -246,8 +251,8 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     viewAll.replaceChildren(text('ดูทั้งหมด', 'View all'), icon('next'));
     legend.replaceChildren();
     for (const [state, th, en] of [
-      ['available','เปิดจอง','Available'], ['booked','จองแล้ว','Booked'], ['past','ผ่านแล้ว','Past'],
-      ['closed','ปิดรับจอง','Unavailable'], ['cancelled','ยกเลิกแล้ว','Cancelled']
+      ['available','เปิดจอง','Available'], ['booked','จองแล้ว','Booked'],
+      ['full','ที่นั่งเต็มแล้ว','Fully booked'], ['cancelled','ถูกยกเลิก','Cancelled']
     ]) add(legend, 'span', text(th, en)).id = 'home-legend-' + state;
     render();
     renderPractice();
@@ -376,6 +381,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     failed = !!error;
     appointments = error ? null : data.filter(r => !r.cancelled && Date.parse(r.ends_at || r.starts_at) > Date.now())
       .sort((a,b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
+    byId('appointments-count').textContent = failed ? '(–)' : '(' + appointments.length + ')';
     const row = appointments?.[0];
     exam = null;
     render();

@@ -326,36 +326,6 @@ html:has(#learning-history[open]) { overflow: hidden; }
 .student-home #booking-subnav button { font-size: 16px; min-height: 61px; padding: 0; }
 .student-home .practice-badge { color: #764212; background: #ffedbb; }
 .student-home #booking-subnav ~ .card { padding: 20px 24px 22px; }
-#advance-bookings:not([hidden]) {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  padding: 12px 16px;
-  margin-bottom: 16px;
-  background: #fff8ec;
-  border: 1px solid #f1e4ce;
-  border-radius: 14px;
-  color: var(--navy);
-}
-#advance-bookings span { display: flex; gap: 6px; margin-left: auto; }
-#advance-bookings i {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 1.5px solid #c8bfb3;
-  background: white;
-}
-#advance-bookings i.used { background: #49ad82; border-color: #26805b; }
-#advance-bookings b { font-variant-numeric: tabular-nums; white-space: nowrap; }
-#advance-bookings small { flex-basis: 100%; font-size: 13px; color: #695a55; text-wrap: balance; }
-#advance-bookings button { margin-left: auto; min-height: 36px; padding: 5px 10px; font-size: 13px; }
-@media (max-width: 480px) {
-  #advance-bookings:not([hidden]) { font-size: 13px; padding: 10px; gap: 4px 7px; margin-bottom: 12px; }
-  #advance-bookings span { gap: 4px; }
-  #advance-bookings i { width: 11px; height: 11px; }
-  #advance-bookings small { font-size: 12px; }
-}
 .student-home .calendar-heading > div:first-of-type, .student-home #calendar > #calendar-day-details { display: none; }
 .student-home .calendar-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
 .student-home .calendar-heading .actions { flex-wrap: nowrap; }
@@ -453,7 +423,9 @@ html:has(#learning-history[open]) { overflow: hidden; }
 #home-legend-booked::before { background: #49ad82; }
 #home-legend-cancelled::before { background: #cd9998; }
 .student-home .calendar-cell-title[data-state=closed] { background: #e9edf5; color: #455478; }
-#home-legend-closed::before { background: #8195ba; }
+#home-legend-full { color: #ba202c; }
+#home-legend-full::before { background: #d22c39; }
+.student-home .calendar-cell-title[data-state=full] { color:#ba202c; background:#ffe7e9; }
 #home-day {
   width: min(92vw, 480px);
   max-height: 85dvh;
@@ -665,15 +637,29 @@ html:has(.seven-next[open]) { overflow: hidden; }
   #subject-switch button { padding:5px 10px; font-size:13px; }
   #home-name { max-width:15vw; }
   #home-account summary { padding:0; gap:4px; }
-  #advance-bookings:not([hidden]) { display:grid; grid-template-columns:1fr auto; }
-  #advance-bookings span { grid-row:2; grid-column:1/-1; margin:3px 0; gap:5px; }
-  #advance-bookings i { flex:1; height:8px; border-radius:6px; }
-  #advance-bookings small { grid-column:1/-1; }
 }
 @media(max-width:500px) {
-  .student-home .wordmark .wordmark-app { display:none; }
-  #home-name { max-width:18vw; }
+  .student-home .wordmark .wordmark-app { font-size:14px; max-width:82px; }
+  .student-home .wordmark { gap:4px; }
+  #home-name { display:none; }
+
 }
 @media(max-width:370px) {
   #home-name { display:none; }
+}
+
+.student-home #booking-subnav button { gap: .25em; }
+.student-home #booking-subnav span { font-variant-numeric: tabular-nums; }
+.student-home .wordmark-app { line-height:1.25; text-wrap:balance; }
+@media (min-width:1211px) {
+  .student-home .wordmark-app { font-size:18px; }
+  .student-home .checkpoint-tabs { gap:16px; }
+}
+@media (min-width:501px) and (max-width:640px) {
+  .student-home .wordmark-app { max-width:108px; font-size:16px; }
+}
+@media (max-width:420px) {
+  .student-home #booking-subnav { padding-inline:8px; }
+  .student-home #booking-subnav button { font-size:12px; }
+  :lang(en) .student-home #booking-subnav button { font-size:11px; }
 }

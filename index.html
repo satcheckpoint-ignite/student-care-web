@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="style.css?v=105">
-  <link rel="stylesheet" href="student-home.css?v=12">
+  <link rel="stylesheet" href="student-home.css?v=13">
   <link rel="stylesheet" href="student-motion.css?v=3">
   <link rel="stylesheet" href="avatar-scenes.css?v=2">
   <link rel="stylesheet" href="admin.css?v=2">
@@ -200,15 +200,15 @@
       <div class="booking-panel card">
         <nav id="booking-subnav" class="booking-subnav" aria-label="เมนูนัดจอง" data-en-label="Booking menu" hidden>
           <button id="show-calendar" type="button" aria-controls="calendar" aria-pressed="true" data-student-label>ปฏิทิน</button>
-          <button id="show-appointments" type="button" aria-controls="student-appointments" aria-pressed="false" hidden data-student-label>นัดหมาย</button>
-          <button id="show-practice" type="button" aria-controls="exam-practice" aria-pressed="false" hidden data-student-label>แบบฝึกหัดเสริม <span id="practice-badge" class="practice-badge" hidden></span></button>
+          <button id="show-appointments" type="button" aria-controls="student-appointments" aria-pressed="false" hidden data-student-label>นัดหมาย <span id="appointments-count">(0)</span></button>
+          <button id="show-practice" type="button" aria-controls="exam-practice" aria-pressed="false" hidden data-student-label>แบบฝึกหัดเสริม <span id="practice-badge">(0)</span></button>
         </nav>
         <section id="calendar" class="card">
           <div class="admin-heading" hidden>
             <h2>จัดการรอบเรียน</h2>
             <button type="button" id="admin-add-slot">เพิ่มรอบเรียน</button>
           </div>
-          <div id="advance-bookings" role="status" aria-atomic="true" hidden></div>
+          <button type="button" id="calendar-retry" class="secondary" hidden></button>
           <div class="calendar-heading">
             <div>
               <h2 data-student-label>ปฏิทิน</h2>
@@ -396,6 +396,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=126"></script>
+  <script type="module" src="app.js?v=127"></script>
 </body>
 </html>

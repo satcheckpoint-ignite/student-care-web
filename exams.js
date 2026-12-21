@@ -1655,12 +1655,11 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
 
   function setPracticeCount(count) {
     onPracticeCount?.(Number(count) || 0);
-    for (const id of ['practice-badge', 'booking-badge']) {
-      const badge = byId(id);
-      badge.hidden = !(count > 0);
-      badge.textContent = count > 0 ? String(count) : '';
-      badge.setAttribute('aria-label', count + t(' งานที่ยังไม่ได้ส่ง'));
-    }
+    byId('practice-badge').textContent = '(' + (Number(count) || 0) + ')';
+    const badge = byId('booking-badge');
+    badge.hidden = !(count > 0);
+    badge.textContent = count > 0 ? String(count) : '';
+    badge.setAttribute('aria-label', count + t(' งานที่ยังไม่ได้ส่ง'));
   }
 
   async function showPractice() {
