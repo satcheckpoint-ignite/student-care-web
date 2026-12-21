@@ -520,6 +520,15 @@ body:has(#login:not([hidden])) .brand-icon { background: var(--login-gold); colo
 #login .mode-switch button[aria-pressed="true"], #login .access-content h2 { color: var(--login-red); }
 #login #access-help { color: #65534d; }
 #login input { border-color: #cdb8a8; }
+#confirm-email { min-width:0; align-self:center; }
+#confirm-email svg, #confirm-address, #confirm-login { color:var(--login-red); }
+#confirm-title { margin:.75rem 0; }
+#confirm-address { overflow-wrap:anywhere; }
+#confirm-email .spam-hint { padding:.8rem 1rem; border-radius:12px; background:#fff3d7; }
+#confirm-email button { width:100%; min-height:48px; }
+#resend-email { background:var(--login-gold); color:#291b0c; }
+#resend-email:disabled { background:#f5eadd; color:#684a43; opacity:1; cursor:default; }
+#resend-status { margin:.75rem 0; font-size:.94rem; }
 #login .access-content form button { background: var(--login-gold); color: #291b0c; }
 #login :focus-visible { outline-color: var(--login-red); }
 

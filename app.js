@@ -527,6 +527,7 @@ async function showSession(authUser) {
   byId('student-seven').hidden = true;
   byId('claim').hidden = true;
   byId('login').hidden = Boolean(userId);
+  if (userId && pendingConfirmation) showAccessMode(false);
   byId('logout').hidden = !userId;
   if (!userId) return;
   let { data, error } = await db.from('profiles')
@@ -656,7 +657,76 @@ loginForm.addEventListener('submit', async (event) => {
   }
 });
 
+const resendButton = byId('resend-email');
+const resendStatus = byId('resend-status');
+const emailRedirectTo = new URL('.', window.location.href).href;
+let pendingConfirmation = null;
+let cooldownTimer;
+
+function startResendCooldown() {
+  clearInterval(cooldownTimer);
+  const until = Date.now() + 60000;
+  function tick() {
+    const seconds = Math.ceil((until - Date.now()) / 1000);
+    resendButton.disabled = seconds > 0;
+    resendButton.textContent = seconds > 0 ? `ส่งอีกครั้งได้ใน ${seconds} วินาที` : 'ส่งอีเมลยืนยันอีกครั้ง';
+    if (seconds <= 0) clearInterval(cooldownTimer);
+  }
+  tick();
+  cooldownTimer = setInterval(tick, 1000);
+}
+
+function showConfirmation(email) {
+  pendingConfirmation = { email };
+  notify('');
+  byId('access-forms').hidden = true;
+  byId('confirm-address').textContent = email;
+  byId('confirm-email').hidden = false;
+  resendStatus.textContent = '';
+  startResendCooldown();
+  byId('confirm-title').focus({preventScroll:true});
+  window.scrollTo(0, 0);
+}
+
+resendButton.onclick = async () => {
+  const request = pendingConfirmation;
+  if (!request || resendButton.disabled) return;
+  resendButton.disabled = true;
+  resendButton.textContent = 'กำลังส่ง…';
+  resendStatus.textContent = '';
+  try {
+    const { error } = await db.auth.resend({
+      type: 'signup', email: request.email, options: { emailRedirectTo },
+    });
+    if (request !== pendingConfirmation) return;
+    if (error) throw error;
+    resendStatus.textContent = 'ส่งอีเมลยืนยันอีกครั้งแล้ว กรุณาตรวจสอบอีเมลฉบับล่าสุด';
+    startResendCooldown();
+  } catch (error) {
+    if (request !== pendingConfirmation) return;
+    if (error?.status === 429 || error?.code === 'over_email_send_rate_limit') {
+      resendStatus.textContent = 'ส่งอีเมลถึงขีดจำกัดแล้ว กรุณารอสักพักแล้วลองใหม่';
+      startResendCooldown();
+    } else {
+      resendStatus.textContent = 'ส่งอีเมลไม่สำเร็จ กรุณาลองอีกครั้ง';
+      resendButton.disabled = false;
+      resendButton.textContent = 'ส่งอีเมลยืนยันอีกครั้ง';
+    }
+  }
+};
+byId('confirm-login').onclick = () => {
+  loginForm.elements.email.value = pendingConfirmation.email;
+  loginForm.elements.password.value = '';
+  showAccessMode(false);
+  byId('login-password').focus();
+};
+
 function showAccessMode(register) {
+  clearInterval(cooldownTimer);
+  pendingConfirmation = null;
+  byId('confirm-email').hidden = true;
+  byId('confirm-address').textContent = '';
+  byId('access-forms').hidden = false;
   passwordFields.forEach(field => setPasswordVisible(field, false));
   loginForm.hidden = register;
   registerForm.hidden = !register;
@@ -696,17 +766,13 @@ registerForm.addEventListener('submit', async (event) => {
       password: values.get('password'),
       options: {
         data: { student_code: values.get('student_code').trim(), display_name: displayName, ...privacy.signup() },
-        emailRedirectTo: new URL('.', window.location.href).href,
+        emailRedirectTo,
       },
     });
     if (error) throw error;
     registration.reset();
     if (data.session) await showSession(data.user);
-    else {
-      showAccessMode(false);
-      notify('กรุณาตรวจสอบอีเมลเพื่อยืนยันบัญชี หากไม่พบอีเมลในกล่องจดหมายเข้า โปรดตรวจสอบจดหมายขยะ (Spam/Junk) เมื่อยืนยันแล้ว ให้กลับมาเข้าสู่ระบบ');
-      window.scrollTo(0, 0);
-    }
+    else showConfirmation(values.get('email').trim());
   } catch (error) {
     const messages = {
       over_email_send_rate_limit: 'ส่งอีเมลยืนยันเกินจำนวนที่กำหนด กรุณารอสักพักแล้วลองใหม่',

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=102">
+  <link rel="stylesheet" href="style.css?v=103">
   <link rel="stylesheet" href="student-home.css?v=11">
   <link rel="stylesheet" href="student-motion.css?v=3">
   <link rel="stylesheet" href="avatar-scenes.css?v=2">
@@ -32,7 +32,7 @@
         <h1>SAT Services</h1>
         <div class="checkpoint-art" aria-hidden="true"><span class="brand-icon"></span></div>
       </div>
-      <div class="access-content">
+      <div class="access-content" id="access-forms">
         <div class="mode-switch" role="group" aria-label="เลือกวิธีเข้าใช้งาน">
           <button id="show-login" type="button" aria-controls="login-form" aria-pressed="true">เข้าสู่ระบบ</button>
           <button id="show-register" type="button" aria-controls="register-form" aria-pressed="false">สมัครบัญชี</button>
@@ -66,6 +66,22 @@
           <button type="submit">สมัครบัญชี</button>
         </form>
       </div>
+      <section class="access-content" id="confirm-email" hidden aria-labelledby="confirm-title">
+        <svg width="60" height="60" viewBox="0 0 60 60" aria-hidden="true">
+          <circle cx="30" cy="30" r="30" fill="#fff0c2"/>
+          <g stroke="currentColor" stroke-width="2.5" fill="none" stroke-linejoin="round">
+            <rect x="13" y="18" width="34" height="24" rx="4"/>
+            <path d="m14 20 16 12 16-12"/>
+          </g>
+        </svg>
+        <h2 id="confirm-title" tabindex="-1">ตรวจสอบอีเมลของคุณ</h2>
+        <p>เราส่งอีเมลยืนยันบัญชีไปที่<br><strong id="confirm-address" dir="ltr"></strong></p>
+        <p>เปิดอีเมลแล้วกดลิงก์ยืนยันบัญชี จากนั้นกลับมาเข้าสู่ระบบ</p>
+        <p class="spam-hint">ยังไม่เห็นอีเมลใช่ไหม? ลองตรวจดูใน <strong>จดหมายขยะ (Spam/Junk)</strong></p>
+        <button id="resend-email" type="button" disabled>ส่งอีเมลยืนยันอีกครั้ง</button>
+        <p id="resend-status" role="status"></p>
+        <button id="confirm-login" type="button" class="secondary">กลับไปเข้าสู่ระบบ</button>
+      </section>
     </section>
     <dialog id="privacy-dialog" aria-labelledby="privacy-title">
       <header>
@@ -366,6 +382,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=123"></script>
+  <script type="module" src="app.js?v=124"></script>
 </body>
 </html>
