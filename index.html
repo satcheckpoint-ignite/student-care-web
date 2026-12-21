@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=99">
+  <link rel="stylesheet" href="style.css?v=100">
   <link rel="stylesheet" href="student-home.css?v=10">
   <link rel="stylesheet" href="student-motion.css?v=3">
   <link rel="stylesheet" href="avatar-scenes.css?v=2">
@@ -53,8 +53,8 @@
           <label>ชื่อหรือชื่อเล่นที่แสดงบนโปรไฟล์<input name="display_name" type="text" autocomplete="nickname" maxlength="100" required></label>
           <label>รหัสนักเรียน<input name="student_code" autocomplete="off" maxlength="100" required></label>
           <label>อีเมลที่ลงทะเบียนเรียน<input name="email" type="email" autocomplete="username" required></label>
-          <label>ตั้งรหัสผ่าน<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
-          <label>ยืนยันรหัสผ่าน<input name="confirm_password" type="password" autocomplete="new-password" required></label>
+          <div><label for="register-password">ตั้งรหัสผ่าน</label><div class="password-field"><input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" required></div></div>
+          <div><label for="confirm-password">ยืนยันรหัสผ่าน</label><div class="password-field"><input id="confirm-password" name="confirm_password" type="password" autocomplete="new-password" required></div></div>
           <label class="remember privacy-check"><input type="checkbox" id="privacy-check" required><span id="privacy-label"></span></label>
           <button type="submit">สมัครบัญชี</button>
         </form>
@@ -366,6 +366,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=118"></script>
+  <script type="module" src="app.js?v=119"></script>
 </body>
 </html>

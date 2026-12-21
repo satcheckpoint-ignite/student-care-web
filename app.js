@@ -570,14 +570,25 @@ async function showSession(authUser) {
   if (rights.booking) calendar.showFor(currentUser);
 }
 
-const eye = byId('eye');
+const passwordFields = document.querySelectorAll('#login .password-field');
+for (const field of passwordFields) {
+  const input = field.querySelector('input');
+  let button = field.querySelector('button');
+  if (!button) {
+    button = byId('eye').cloneNode(true);
+    button.removeAttribute('id');
+    button.setAttribute('aria-controls', input.id);
+    button.setAttribute('aria-label', input.name === 'confirm_password' ? 'แสดงรหัสผ่านที่กรอกยืนยัน' : 'แสดงรหัสผ่านใหม่');
+    field.append(button);
+  }
+  button.addEventListener('click', () => setPasswordVisible(field, input.type === 'password'));
+}
 const remember = byId('remember');
 remember.parentElement.hidden = !(window.PasswordCredential && navigator.credentials?.store);
-function showPassword(show) {
-  loginForm.elements.password.type = show ? 'text' : 'password';
-  eye.setAttribute('aria-pressed', String(show));
+function setPasswordVisible(field, show) {
+  field.querySelector('input').type = show ? 'text' : 'password';
+  field.querySelector('button').setAttribute('aria-pressed', String(show));
 }
-eye.addEventListener('click', () => showPassword(loginForm.elements.password.type === 'password'));
 
 loginForm.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -596,7 +607,7 @@ loginForm.addEventListener('submit', async (event) => {
         navigator.credentials.store(credential).catch(() => {});
       } catch { /* Saving may be disabled by browser settings. */ }
     }
-    showPassword(false);
+    passwordFields.forEach(field => setPasswordVisible(field, false));
     loginForm.reset();
     await showSession(data.user);
   } catch {
@@ -607,7 +618,7 @@ loginForm.addEventListener('submit', async (event) => {
 });
 
 function showAccessMode(register) {
-  showPassword(false);
+  passwordFields.forEach(field => setPasswordVisible(field, false));
   loginForm.hidden = register;
   registerForm.hidden = !register;
   byId('show-login').setAttribute('aria-pressed', String(!register));
