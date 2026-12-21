@@ -3,7 +3,7 @@ import { adminPopup, closeAdminPopup, adminSession, updateSessionState, slotStat
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const BANGKOK_OFFSET = 7 * HOUR;
-const ADVANCE_LIMIT = 4;
+const ADVANCE_LIMIT = 10;
 const monthLabel = dateFormatter({ timeZone: 'UTC', month: 'long', year: 'numeric' });
 const dayLabel = dateFormatter({ timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const byId = (id) => document.getElementById(id);
@@ -112,8 +112,8 @@ export function createCalendar(db, openExam, onBookingChange) {
   function advanceMessage() {
     const en = document.documentElement.lang === 'en';
     if (advanceUsed > ADVANCE_LIMIT) {
-      return en ? 'Your existing bookings are safe. You can book again with fewer than 4 future sessions.'
-        : 'นัดเดิมยังอยู่ครบ จองเพิ่มได้เมื่อเหลือนัดล่วงหน้าน้อยกว่า 4 รอบ';
+      return en ? 'Your existing bookings are safe. You can book again with fewer than 10 future sessions.'
+        : 'นัดเดิมยังอยู่ครบ จองเพิ่มได้เมื่อเหลือนัดล่วงหน้าน้อยกว่า 10 รอบ';
     }
     return en ? 'You can book again when a class day arrives or you cancel a future booking.'
       : 'จองล่วงหน้าครบแล้ว จองเพิ่มได้เมื่อถึงวันนัดหรือยกเลิกนัดล่วงหน้า';

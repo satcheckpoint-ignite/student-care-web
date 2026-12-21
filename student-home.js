@@ -164,7 +164,27 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     restore.push(() => mark.replaceWith(node));
   }
 
+  const subjects = byId('subject-switch');
+  function setSubject(verbal) {
+    document.body.classList.toggle('student-verbal', verbal);
+    for (const button of subjects.children) {
+      button.setAttribute('aria-pressed', String((button.dataset.subject === 'verbal') === verbal));
+    }
+    hero.hidden = !verbal && section !== 'booking';
+    account.open = false;
+    indicators.forEach(indicator => indicator.update());
+  }
+  for (const button of subjects.children) {
+    button.onclick = () => {
+      if (!user || button.getAttribute('aria-pressed') === 'true') return;
+      setSubject(button.dataset.subject === 'verbal');
+      window.scrollTo(0, 0);
+    };
+  }
+
   function mount(profile) {
+    subjects.hidden = false;
+    setSubject(false);
     user = profile;
     document.body.classList.add('student-home');
     move(nav, account.parentNode, account);
@@ -186,6 +206,8 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
   }
 
   function reset() {
+    subjects.hidden = true;
+    document.body.classList.remove('student-verbal');
     historyVersion++;
     if (historyDialog.open) historyDialog.close();
     historyBody.replaceChildren();
@@ -240,7 +262,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     if (!user) return;
     const first = !section;
     section = name;
-    hero.hidden = name !== 'booking';
+    hero.hidden = name !== 'booking' && !document.body.classList.contains('student-verbal');
     if (hero.hidden) delete byId('home-reader').dataset.motion;
     updateSidebar();
     indicators.forEach(indicator => indicator.update());

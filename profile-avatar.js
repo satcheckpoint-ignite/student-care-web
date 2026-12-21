@@ -206,7 +206,7 @@ export function createAvatarPicker(db) {
       const { data: auth, error: authError } = await db.auth.getSession();
       if (version !== revision) return;
       if (authError || auth.session?.user.id !== owner) throw Error();
-      const { data, error } = await db.auth.updateUser({ data: { checkpoint_avatar: selected?.id ?? null } });
+      const { data, error } = await db.auth.updateUser({ data: { checkpoint_avatar: selected?.id ?? 'initial' } });
       if (version !== revision) return;
       if (error || data.user?.id !== owner) throw Error();
       saved = selected;
@@ -229,7 +229,11 @@ export function createAvatarPicker(db) {
       revision++;
       profile = person;
       initial = Array.from(profile?.display_name?.trim() || '•')[0];
-      saved = portraits.find(item => item.id === key) || null;
+      // A random account UUID gives a stable first portrait on every device.
+      const seed = person && key === undefined ? parseInt(person.id.slice(-8), 16) : NaN;
+      saved = person && key === undefined
+        ? portraits[(seed >>> 0) % portraits.length]
+        : portraits.find(item => item.id === key) || null;
       draft = saved;
       busy = false;
       delete hero.dataset.motion;
