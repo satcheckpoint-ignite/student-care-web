@@ -568,6 +568,9 @@ for (const field of passwordFields) {
     button.setAttribute('aria-label', input.name === 'confirm_password' ? 'แสดงรหัสผ่านที่กรอกยืนยัน' : 'แสดงรหัสผ่านใหม่');
     field.append(button);
   }
+  input.addEventListener('input', () => {
+    if (!input.value && input.type === 'text') setPasswordVisible(field, false);
+  });
   button.addEventListener('click', () => setPasswordVisible(field, input.type === 'password'));
 }
 const remember = byId('remember');

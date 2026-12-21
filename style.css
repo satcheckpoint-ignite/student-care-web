@@ -655,6 +655,7 @@ body:has(#dashboard:not([hidden])) .brand-icon { color: #2c1716; }
 .password-field input { padding-right: 3rem; }
 .password-field input::-ms-reveal { display: none; }
 #login .password-field button { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 44px; min-height: 40px; margin: 0; padding: 0; display: grid; place-items: center; background: transparent; border: 0; color: #791b21; }
+#login .password-field input:placeholder-shown + button { display: none; }
 .password-field button[aria-pressed=true] .slash { display: none; }
 .remember { display: flex; gap: .55rem; align-items: center; }
 .remember input { width: 1rem; min-height: 1rem; accent-color: #791b21; }

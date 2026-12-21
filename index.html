@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=100">
+  <link rel="stylesheet" href="style.css?v=101">
   <link rel="stylesheet" href="student-home.css?v=11">
   <link rel="stylesheet" href="student-motion.css?v=3">
   <link rel="stylesheet" href="avatar-scenes.css?v=2">
@@ -41,7 +41,7 @@
         <p id="access-help">ใช้อีเมลและรหัสผ่านของบัญชี SAT Checkpoint</p>
         <form id="login-form">
           <label>อีเมล<input name="email" type="email" autocomplete="username" required></label>
-          <div><label for="login-password">รหัสผ่าน</label><div class="password-field"><input id="login-password" name="password" type="password" autocomplete="current-password" required><button type="button" id="eye" aria-label="แสดงรหัสผ่าน" aria-pressed="false" aria-controls="login-password"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="m3 3 18 18"/></svg></button></div></div>
+          <div><label for="login-password">รหัสผ่าน</label><div class="password-field"><input id="login-password" name="password" type="password" autocomplete="current-password" placeholder=" " required><button type="button" id="eye" aria-label="แสดงรหัสผ่าน" aria-pressed="false" aria-controls="login-password"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="m3 3 18 18"/></svg></button></div></div>
           <label class="remember" hidden><input type="checkbox" id="remember">จำรหัสผ่านบนอุปกรณ์นี้</label>
           <button type="submit">เข้าสู่ระบบ</button>
         </form>
@@ -53,8 +53,8 @@
           <label>ชื่อหรือชื่อเล่นที่แสดงบนโปรไฟล์<input name="display_name" type="text" autocomplete="nickname" maxlength="100" required></label>
           <label>รหัสนักเรียน<input name="student_code" autocomplete="off" maxlength="100" required></label>
           <label>อีเมลที่ลงทะเบียนเรียน<input name="email" type="email" autocomplete="username" required></label>
-          <div><label for="register-password">ตั้งรหัสผ่าน</label><div class="password-field"><input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" required></div></div>
-          <div><label for="confirm-password">ยืนยันรหัสผ่าน</label><div class="password-field"><input id="confirm-password" name="confirm_password" type="password" autocomplete="new-password" required></div></div>
+          <div><label for="register-password">ตั้งรหัสผ่าน</label><div class="password-field"><input id="register-password" name="password" type="password" autocomplete="new-password" placeholder=" " minlength="8" required></div></div>
+          <div><label for="confirm-password">ยืนยันรหัสผ่าน</label><div class="password-field"><input id="confirm-password" name="confirm_password" type="password" autocomplete="new-password" placeholder=" " required></div></div>
           <label class="remember privacy-check"><input type="checkbox" id="privacy-check" required><span id="privacy-label"></span></label>
           <button type="submit">สมัครบัญชี</button>
         </form>
@@ -358,6 +358,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=121"></script>
+  <script type="module" src="app.js?v=122"></script>
 </body>
 </html>
