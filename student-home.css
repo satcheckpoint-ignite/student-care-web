@@ -124,7 +124,7 @@ body.student-home:has(#dashboard) > .bar {
 #home-menu #identity { font-size: 20px; margin: 0; }
 #home-menu .access-expiry { margin: 0; line-height: 1.75; }
 #home-menu #student-language { margin: 0; }
-#show-learning-history {
+:is(#show-learning-history,#show-courses) {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -133,7 +133,7 @@ body.student-home:has(#dashboard) > .bar {
   padding: 12px 14px;
   border: 1px solid #f1dfbd;
 }
-#show-learning-history .home-icon:last-child { margin-left: auto; width: 16px; }
+:is(#show-learning-history,#show-courses) .home-icon:last-child { margin-left: auto; width: 16px; }
 html:has(#learning-history[open]) { overflow: hidden; }
 #learning-history {
   width: min(520px, 94vw);
@@ -663,3 +663,19 @@ html:has(.seven-next[open]) { overflow: hidden; }
   .student-home #booking-subnav button { font-size:12px; }
   :lang(en) .student-home #booking-subnav button { font-size:11px; }
 }
+
+#course-panel { width:min(520px,94vw); max-height:85dvh; overflow:auto; padding:clamp(16px,4vw,28px); color:#321e1c; border:0; border-radius:22px; background:#fffcf8; }
+#course-panel::backdrop { background:#29121780; }
+#course-panel form { float:right; }
+#course-panel button { font-size:22px; width:40px; padding:0; border-radius:50%; background:#f6ece4; color:#79171d; }
+#course-heading { margin:0 0 18px; color:#79171d; }
+.course-flags { clear:both; padding:16px; background:#fff3df; border-radius:14px; }
+.course-flags div { display:flex; flex-wrap:wrap; gap:5px 12px; font-size:14px; color:#695e58; }
+.course-flags strong { width:100%; color:#721821; font-size:16px; }
+.course-flags div + div { border-top:1px solid #e9d9bf; margin-top:12px; padding-top:12px; }
+.course-flags .included, #profile-courses small { color:#116347; font-weight:700; }
+#profile-courses ul { margin:6px 0 0; padding:0; list-style:none; }
+#profile-courses li { padding:12px 0; overflow-wrap:anywhere; }
+#profile-courses li + li { border-top:1px solid #eee1d7; }
+#profile-courses small { display:block; margin-top:4px; }
+#profile-courses .expired { color:#a52626; }

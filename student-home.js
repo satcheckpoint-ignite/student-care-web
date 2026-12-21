@@ -184,7 +184,9 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
 
   function mount(profile) {
     subjects.hidden = false;
-    setSubject(false);
+    const math = profile.papers || profile.booking || profile.seven_days;
+    subjects.querySelector('[data-subject="math"]').disabled = !math;
+    setSubject(!math);
     user = profile;
     const brand = document.querySelector('.wordmark-app');
     const originalBrand = brand.textContent;
@@ -192,12 +194,12 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     restore.push(() => { brand.textContent = originalBrand; });
     document.body.classList.add('student-home');
     move(nav, account.parentNode, account);
-    move(document.querySelector('.profile-identity'), menu, historyButton);
+    move(document.querySelector('.profile-identity'), menu, byId('show-courses'));
     for (const node of [byId('student-language').parentNode,
       byId('access-expiry'), byId('privacy-profile'), byId('logout')]) move(node, menu);
     const heading = document.querySelector('.calendar-heading');
     move(byId('calendar-month'), heading, heading.firstChild);
-    for (const [id, key] of [['bookings','cal'], ['papers','book'], ['courses','cap'], ['student-seven','bolt']]) {
+    for (const [id, key] of [['bookings','cal'], ['papers','book'], ['student-seven','bolt']]) {
       const symbol = icon(key);
       byId('show-' + id).prepend(symbol);
       restore.push(() => symbol.remove());
@@ -237,7 +239,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
 
   function localize() {
     if (!user) return;
-    byId('show-courses').lastChild.nodeValue = text('คอร์สที่ซื้อ', 'Courses');
+    byId('show-courses').replaceChildren(icon('cap'), text('คอร์สที่ซื้อ', 'Courses'), icon('next'));
     byId('calendar-today').firstChild.nodeValue = text('เดือนนี้', 'Today');
     document.querySelectorAll('.calendar-weekdays span').forEach((el, i) => {
       el.firstChild.nodeValue = text(['จันทร์','อังคาร','พุธ','พฤหัสฯ','ศุกร์'][i], ['Mon','Tue','Wed','Thu','Fri'][i]);

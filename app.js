@@ -1,5 +1,5 @@
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=1';
-import { createStudentHome } from './student-home.js?v=7';
+import { createStudentHome } from './student-home.js?v=8';
 import { privacy } from './privacy.js?v=2';
 import { createAvatarPicker } from './profile-avatar.js?v=6';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=10';
@@ -40,20 +40,7 @@ checkCourses.onclick = async () => {
       preview.textContent = 'ไม่พบสิทธิ์สำหรับรหัสนี้ กรุณาตรวจสอบรหัสนักเรียนหรือติดต่อผู้ดูแล';
       return;
     }
-    const groups = [
-      ['SAT Math', [['math_papers','คลังข้อสอบ'], ['math_checkpoint','Checkpoint'], ['seven','7-11 ProMax']]],
-      ['SAT Verbal', [['verbal_papers','คลังข้อสอบ'], ['verbal_checkpoint','Checkpoint'], ['marathon','Marathon']]],
-    ];
-    for (const [subject, items] of groups) {
-      const row = addText(preview, 'div', '');
-      addText(row, 'strong', subject);
-      for (const [key, label] of items) {
-        const active = data.includes(key);
-        const item = addText(row, 'span', (active ? '✓ ' : '– ') + label);
-        item.classList.toggle('included', active);
-        item.setAttribute('aria-label', label + (active ? ' มีสิทธิ์' : ' ไม่พบสิทธิ์'));
-      }
-    }
+    renderFlags(preview, data);
   } catch {
     if (request === previewRequest) preview.textContent = 'ตรวจสอบสิทธิ์ไม่ได้ในขณะนี้ ลองอีกครั้งภายหลังหรือสมัครบัญชีต่อได้';
   } finally {
@@ -246,8 +233,6 @@ async function selectSection(section, practiceSlot) {
   exams.monitor(section === 'monitor');
   byId('student-seven').hidden = section !== 'studentSeven';
   byId('show-student-seven').setAttribute('aria-pressed', String(section === 'studentSeven'));
-  byId('course-panel').hidden = section !== 'courses';
-  byId('show-courses').setAttribute('aria-pressed', String(section === 'courses'));
   byId('exam-practice').hidden = section !== 'practice';
   byId('show-practice').setAttribute('aria-pressed', String(section === 'practice'));
   byId('operations').hidden = section !== 'operations';
@@ -403,7 +388,11 @@ function openCourseTab(section) {
   if (currentUser?.role !== 'student' || currentUser[section]) return selectSection(section);
 }
 byId('show-bookings').addEventListener('click', () => openCourseTab('booking'));
-byId('show-courses').addEventListener('click', () => selectSection('courses'));
+byId('show-courses').addEventListener('click', () => {
+  if (currentUser?.role !== 'student') return;
+  byId('home-account').open = false;
+  byId('course-panel').showModal();
+});
 byId('show-calendar').addEventListener('click', () => selectSection('booking'));
 byId('show-appointments').addEventListener('click', () => selectSection('appointments'));
 byId('show-practice').addEventListener('click', () => selectSection('practice'));
@@ -429,22 +418,41 @@ function updateSevenAccess(access) {
   }
 }
 
+function renderFlags(preview, data, en = false) {
+  const groups = [
+    ['SAT Math', [['math_papers',en ? 'Question bank' : 'คลังข้อสอบ'], ['math_checkpoint','Checkpoint'], ['seven','7-11 ProMax']]],
+    ['SAT Verbal', [['verbal_papers',en ? 'Question bank' : 'คลังข้อสอบ'], ['verbal_checkpoint','Checkpoint'], ['marathon','Marathon']]],
+  ];
+  for (const [subject, items] of groups) {
+    const row = addText(preview, 'div', '');
+    addText(row, 'strong', subject);
+    for (const [key, label] of items) {
+      const active = data.includes(key);
+      const item = addText(row, 'span', (active ? '✓ ' : '– ') + label);
+      item.classList.toggle('included', active);
+      item.setAttribute('aria-label', label + (en ? (active ? ' included' : ' unavailable') : active ? ' มีสิทธิ์' : ' ไม่พบสิทธิ์'));
+    }
+  }
+}
+
 function showStudentAccess(access) {
   updateSevenAccess(access);
   const expiry = byId('access-expiry');
   const courses = byId('profile-courses');
   courses.replaceChildren();
-  courses.hidden = !Array.isArray(access.course_names);
-  if (!courses.hidden) {
-
-    if (access.course_names.length) {
-      const list = document.createElement('ul');
-      for (const name of access.course_names) addText(list, 'li', name);
-      courses.append(list);
-    } else {
-      addText(courses, 'p', t('ยังไม่มีรายชื่อคอร์สในชีต'));
-    }
+  const flags = addText(courses,'div','');
+  flags.className = 'course-flags';
+  renderFlags(flags, access.course_flags || [], preference === 'en');
+  const list = document.createElement('ul');
+  for (const item of access.course_items || []) {
+    const line = addText(list,'li',item.name);
+    const active = item.end && item.end >= access.today;
+    const date = item.end ? item.end.split('-').reverse().join('/') : '';
+    const status = !date ? (preference === 'en' ? 'No end date' : 'ไม่พบวันหมดอายุ')
+      : t(active ? 'ใช้ได้ถึง ' : 'หมดอายุแล้วเมื่อ ') + date;
+    addText(line,'small',status).classList.toggle('expired',!active);
   }
+  courses.append(list);
   expiry.replaceChildren();
   const permissions = [
     [t('จองนัดและแบบฝึกหัดเสริม'), access.booking, access.booking_end],
@@ -523,7 +531,7 @@ async function showSession(authUser, retries = 6) {
   byId('dashboard').hidden = true;
   byId('access-expiry').hidden = true;
   byId('profile-courses').replaceChildren();
-  byId('course-panel').hidden = true;
+  byId('course-panel').close();
   byId('show-courses').hidden = true;
   byId('show-student-seven').hidden = true;
   byId('show-student-seven').disabled = true;
@@ -556,7 +564,7 @@ async function showSession(authUser, retries = 6) {
   if (error || data?.role !== 'admin') {
     const access = await db.rpc('checkpoint_permissions');
     if (version !== viewVersion) return;
-    if (error || access.error || !data || access.data?.papers !== true) {
+    if (error || access.error || !data || access.data?.site_access !== true) {
       if (!error && !access.error && authUser.user_metadata?.student_code) {
         if (!data && retries > 0) {
           notify('กำลังตรวจสอบสิทธิ์จากรหัสนักเรียนที่ลงทะเบียนไว้ ระบบจะตรวจซ้ำให้อัตโนมัติ');
@@ -583,7 +591,7 @@ async function showSession(authUser, retries = 6) {
   const nickname = authUser.user_metadata?.display_name;
   const displayName = !admin && typeof nickname === 'string' && nickname.trim()
     ? nickname.trim().slice(0, 100) : data.display_name;
-  currentUser = { ...data, display_name: displayName, ...rights, courses: !admin, studentSeven: data.role === 'student' && rights.seven_days === true, exams: admin, seven: admin, monitor: admin, reports: admin, operations: admin, practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
+  currentUser = { ...data, display_name: displayName, ...rights, studentSeven: data.role === 'student' && rights.seven_days === true, exams: admin, seven: admin, monitor: admin, reports: admin, operations: admin, practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
   applyLanguage(!admin);
   if (!admin) watchCancellationNotices(currentUser);
   exams.setUser(currentUser);
@@ -606,6 +614,7 @@ async function showSession(authUser, retries = 6) {
   byId('show-appointments').hidden = !currentUser.appointments;
   byId('show-exams').hidden = !admin;
   const papersTab = byId('show-papers');
+  papersTab.disabled = !rights.papers;
   if (admin) mountAdmin(byId('identity').textContent);
   if (admin) bookingTab.closest('.checkpoint-tabs').prepend(papersTab);
   else bookingTab.after(papersTab);
@@ -616,7 +625,7 @@ async function showSession(authUser, retries = 6) {
   byId('show-reports').hidden = !admin;
   notify('');
   const appointmentLink = location.hash === '#appointments' && currentUser.appointments;
-  selectSection(appointmentLink ? 'appointments' : rights.booking ? 'booking' : 'papers');
+  selectSection(appointmentLink ? 'appointments' : rights.booking ? 'booking' : rights.papers ? 'papers' : 'studentSeven');
   if (!admin) avatar.greet();
   if (rights.booking) calendar.showFor(currentUser);
 }
@@ -896,7 +905,7 @@ async function start() {
       if (profile?.role !== 'student') return;
       const access = await db.rpc('checkpoint_permissions');
       if (currentUser !== profile) return;
-      if (access.error || !access.data?.papers || access.data.booking !== profile.booking) {
+      if (access.error || !access.data?.site_access || access.data.papers !== profile.papers || access.data.seven_days !== profile.seven_days || access.data.booking !== profile.booking) {
         await showSession(signedInUser);
       } else {
         Object.assign(profile, access.data, { seven_days: access.data.seven_days === true });
