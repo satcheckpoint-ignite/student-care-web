@@ -341,13 +341,33 @@ async function renderPaperPlan(target, data, user) {
   if (years.size) years.get([...years.keys()].sort().pop()).open = true;
 }
 
-byId('show-bookings').addEventListener('click', () => selectSection('booking'));
+function openCourseTab(section) {
+  if (currentUser?.role !== 'student' || currentUser[section]) return selectSection(section);
+  const booking = section === 'booking';
+  const en = document.documentElement.lang === 'en';
+  const dialog = byId('course-access');
+  byId('access-heading').textContent = booking ? t('นัดจอง') : '7Days11Tests';
+  byId('access-message').textContent = booking
+    ? (en ? 'For students who purchased one of these courses' : 'สำหรับนักเรียนที่ซื้อคอร์สใดคอร์สหนึ่งต่อไปนี้')
+    : (en ? 'Only for students who purchased SAT Math 7 Days 11 Tests.' : 'สำหรับนักเรียนที่ซื้อคอร์ส SAT Math 7 Days 11 Tests เท่านั้น');
+  const list = dialog.querySelector('ul');
+  list.hidden = !booking;
+  list.replaceChildren();
+  if (booking) {
+    for (const name of ['Intensive Digital SAT Math', 'Advance SAT Math', 'SAT Math 7 Days 11 Tests']) {
+      addText(list, 'li', name);
+    }
+  }
+  dialog.querySelector('button').ariaLabel = en ? 'Close' : 'ปิด';
+  dialog.showModal();
+}
+byId('show-bookings').addEventListener('click', () => openCourseTab('booking'));
 byId('show-courses').addEventListener('click', () => selectSection('courses'));
 byId('show-calendar').addEventListener('click', () => selectSection('booking'));
 byId('show-appointments').addEventListener('click', () => selectSection('appointments'));
 byId('show-practice').addEventListener('click', () => selectSection('practice'));
 byId('show-papers').addEventListener('click', () => selectSection('papers'));
-byId('show-student-seven').addEventListener('click', () => selectSection('studentSeven'));
+byId('show-student-seven').addEventListener('click', () => openCourseTab('studentSeven'));
 byId('show-monitor').addEventListener('click', () => selectSection('monitor'));
 byId('show-seven').addEventListener('click', () => selectSection('seven'));
 byId('show-exams').addEventListener('click', () => selectSection('exams'));
@@ -357,7 +377,9 @@ byId('show-reports').addEventListener('click', () => selectSection('reports'));
 function updateSevenAccess(access) {
   const allowed = currentUser?.role === 'student' && access?.seven_days === true;
   const tab = byId('show-student-seven');
-  tab.disabled = !allowed;
+  tab.disabled = currentUser?.role !== 'student';
+  tab.toggleAttribute('data-locked', !allowed);
+  tab.setAttribute('aria-haspopup', allowed ? 'false' : 'dialog');
   tab.title = allowed ? '' : t('ไม่มีสิทธิ์');
   if (currentUser?.role === 'student') {
     if (currentUser.studentSeven && !allowed) exams.revokeSeven();
@@ -449,6 +471,7 @@ async function showSession(authUser) {
   const userId = authUser?.id;
   applyLanguage(false);
   currentUser = null;
+  byId('course-access').close();
   calendar.showFor(null);
   exams.setUser(null);
   operations.clear();
@@ -518,7 +541,9 @@ async function showSession(authUser) {
   byId('dashboard').hidden = false;
   const bookingTab = byId('show-bookings');
   byId('booking-label').textContent = admin ? t('จองนัด') : t('นัดจอง');
-  bookingTab.disabled = !rights.booking;
+  bookingTab.disabled = admin && !rights.booking;
+  bookingTab.toggleAttribute('data-locked', !rights.booking);
+  bookingTab.setAttribute('aria-haspopup', rights.booking ? 'false' : 'dialog');
   bookingTab.title = rights.booking ? '' : t('ไม่มีสิทธิ์');
   byId('show-calendar').disabled = !rights.booking;
   byId('show-courses').hidden = admin;
