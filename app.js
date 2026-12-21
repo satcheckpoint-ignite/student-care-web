@@ -652,7 +652,8 @@ registerForm.addEventListener('submit', async (event) => {
     if (data.session) await showSession(data.user);
     else {
       showAccessMode(false);
-      notify('กรุณาตรวจอีเมลเพื่อยืนยันบัญชี แล้วกลับมาเข้าสู่ระบบ');
+      notify('กรุณาตรวจสอบอีเมลเพื่อยืนยันบัญชี หากไม่พบอีเมลในกล่องจดหมายเข้า โปรดตรวจสอบจดหมายขยะ (Spam/Junk) เมื่อยืนยันแล้ว ให้กลับมาเข้าสู่ระบบ');
+      window.scrollTo(0, 0);
     }
   } catch (error) {
     const messages = {
