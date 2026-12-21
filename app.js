@@ -1,6 +1,6 @@
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=1';
 import { createStudentHome } from './student-home.js?v=5';
-import { privacy } from './privacy.js?v=1';
+import { privacy } from './privacy.js?v=2';
 import { createAvatarPicker } from './profile-avatar.js?v=5';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=10';
 import { projectUrl, publishableKey } from './config.js';
@@ -11,6 +11,55 @@ import { createExams } from './exams.js?v=75';
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
 const registerForm = byId('register-form');
+const codeInput = byId('signup-code');
+const checkCourses = byId('check-courses');
+const preview = byId('course-preview');
+let previewRequest = 0;
+function clearPreview() {
+  previewRequest++;
+  preview.replaceChildren();
+  checkCourses.disabled = !codeInput.value.trim();
+}
+codeInput.addEventListener('input', clearPreview);
+registerForm.addEventListener('reset', () => {
+  clearPreview();
+  checkCourses.disabled = true;
+});
+checkCourses.onclick = async () => {
+  const code = codeInput.value.trim();
+  if (!code) return;
+  const request = ++previewRequest;
+  checkCourses.disabled = true;
+  preview.textContent = 'กำลังตรวจสอบสิทธิ์…';
+  try {
+    const {data, error} = await db.rpc('signup_course_preview', {p_code: code});
+    if (request !== previewRequest) return;
+    if (error || !Array.isArray(data)) throw new Error();
+    preview.replaceChildren();
+    if (!data.length) {
+      preview.textContent = 'ไม่พบสิทธิ์สำหรับรหัสนี้ กรุณาตรวจสอบรหัสนักเรียนหรือติดต่อผู้ดูแล';
+      return;
+    }
+    const groups = [
+      ['SAT Math', [['math_papers','คลังข้อสอบ'], ['math_checkpoint','Checkpoint'], ['seven','7-11 ProMax']]],
+      ['SAT Verbal', [['verbal_papers','คลังข้อสอบ'], ['verbal_checkpoint','Checkpoint'], ['marathon','Marathon']]],
+    ];
+    for (const [subject, items] of groups) {
+      const row = addText(preview, 'div', '');
+      addText(row, 'strong', subject);
+      for (const [key, label] of items) {
+        const active = data.includes(key);
+        const item = addText(row, 'span', (active ? '✓ ' : '– ') + label);
+        item.classList.toggle('included', active);
+        item.setAttribute('aria-label', label + (active ? ' มีสิทธิ์' : ' ไม่พบสิทธิ์'));
+      }
+    }
+  } catch {
+    if (request === previewRequest) preview.textContent = 'ตรวจสอบสิทธิ์ไม่ได้ในขณะนี้ ลองอีกครั้งภายหลังหรือสมัครบัญชีต่อได้';
+  } finally {
+    if (request === previewRequest) checkCourses.disabled = false;
+  }
+};
 const upcoming = byId('upcoming-appointments');
 const history = byId('appointment-history');
 const dateFormat = dateFormatter({

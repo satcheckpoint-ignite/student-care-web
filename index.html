@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=101">
+  <link rel="stylesheet" href="style.css?v=102">
   <link rel="stylesheet" href="student-home.css?v=11">
   <link rel="stylesheet" href="student-motion.css?v=3">
   <link rel="stylesheet" href="avatar-scenes.css?v=2">
@@ -51,7 +51,14 @@
             <p id="privacy-summary"></p>
           </div>
           <label>ชื่อหรือชื่อเล่นที่แสดงบนโปรไฟล์<input name="display_name" type="text" autocomplete="nickname" maxlength="100" required></label>
-          <label>รหัสนักเรียน<input name="student_code" autocomplete="off" maxlength="100" required></label>
+          <div>
+            <label for="signup-code">รหัสนักเรียน</label>
+            <div class="code-row">
+              <input id="signup-code" name="student_code" autocomplete="off" maxlength="100" required>
+              <button id="check-courses" type="button" aria-controls="course-preview" disabled>Check</button>
+            </div>
+            <div id="course-preview" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
           <label>อีเมลที่ลงทะเบียนเรียน<input name="email" type="email" autocomplete="username" required></label>
           <div><label for="register-password">ตั้งรหัสผ่าน</label><div class="password-field"><input id="register-password" name="password" type="password" autocomplete="new-password" placeholder=" " minlength="8" required></div></div>
           <div><label for="confirm-password">ยืนยันรหัสผ่าน</label><div class="password-field"><input id="confirm-password" name="confirm_password" type="password" autocomplete="new-password" placeholder=" " required></div></div>
@@ -72,6 +79,7 @@
         <p role="alert" id="privacy-error"></p>
         <div class="actions">
           <button type="button" class="secondary" id="privacy-back"></button>
+          <button type="button" id="privacy-end" hidden></button>
           <button type="button" id="privacy-accept"></button>
         </div>
       </footer>
@@ -358,6 +366,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=122"></script>
+  <script type="module" src="app.js?v=123"></script>
 </body>
 </html>

@@ -38,6 +38,16 @@ const copy = {
 };
 let lang = 'th';
 let gate = null;
+let registering = false;
+let acknowledged = false;
+let reachedEnd = false;
+function updateNoticeActions() {
+  const body = el('body');
+  const review = registering || (gate && !gate.retry);
+  if (dialog.open && review && body.clientHeight && body.scrollHeight - body.scrollTop <= body.clientHeight + 2) reachedEnd = true;
+  el('end').hidden = !review || reachedEnd;
+  el('accept').hidden = (!gate && !registering) || (review && !reachedEnd);
+}
 function render() {
   const c = copy[lang];
   dialog.lang = lang;
@@ -62,13 +72,16 @@ function render() {
   }
   body.scrollTop = 0;
   el('back').textContent = gate ? c.logout : c.back;
-  el('accept').hidden = !gate;
-  el('accept').textContent = gate?.retry ? c.retry : c.accept;
+  reachedEnd = false;
+  el('end').textContent = lang === 'th' ? 'ไปท้ายประกาศ ↓' : 'Go to end ↓';
+  el('accept').textContent = registering ? (lang === 'th' ? '✓ ฉันอ่านแล้ว' : '✓ I have read this') : gate?.retry ? c.retry : c.accept;
+  updateNoticeActions();
   el('error').textContent = gate?.error ? c.error : '';
 }
 function openNotice() {
   render();
   if (!dialog.open) dialog.showModal();
+  updateNoticeActions();
 }
 function busy(value) {
   for (const id of ['accept','back','lang']) el(id).disabled = value;
@@ -101,14 +114,43 @@ async function check(request, acknowledge) {
   }
   openNotice();
 }
-el('read').onclick = el('profile').onclick = openNotice;
+el('body').addEventListener('scroll', updateNoticeActions);
+new ResizeObserver(updateNoticeActions).observe(el('body'));
+el('end').onclick = () => {
+  el('body').scrollTop = el('body').scrollHeight;
+  updateNoticeActions();
+  if (reachedEnd) el('accept').focus();
+};
+function reviewSignup() {
+  registering = true;
+  openNotice();
+}
+el('read').onclick = reviewSignup;
+el('profile').onclick = openNotice;
+el('check').onclick = event => {
+  if (!el('check').checked) { acknowledged = false; return; }
+  event.preventDefault();
+  reviewSignup();
+};
+el('check').form.addEventListener('reset', () => { acknowledged = false; });
+dialog.addEventListener('close', () => { registering = false; });
 el('lang').onchange = () => {
   lang = el('lang').value;
+  acknowledged = false;
   el('check').checked = false;
   render();
 };
 dialog.oncancel = event => { if (gate) event.preventDefault(); };
-el('accept').onclick = () => check(gate, !gate.retry);
+el('accept').onclick = () => {
+  if (gate?.retry) return check(gate, false);
+  if (!reachedEnd) return;
+  if (gate) return check(gate, true);
+  if (registering) {
+    acknowledged = el('check').checked = true;
+    dialog.close();
+    el('check').focus();
+  }
+};
 el('back').onclick = async () => {
   if (!gate) return dialog.close();
   const request = gate;
@@ -124,10 +166,11 @@ el('back').onclick = async () => {
 export const privacy = {
   language(value) { lang = value === 'en' ? 'en' : 'th'; render(); },
   signup() {
-    if (!el('check').checked) throw new Error('Missing acknowledgement');
+    if (!acknowledged || !el('check').checked) throw new Error('Missing acknowledgement');
     return { notice_ack: version, notice_lang: lang };
   },
   reset() {
+    registering = acknowledged = false;
     gate?.resolve(false);
     gate = null;
     dialog.close();
