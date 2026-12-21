@@ -806,6 +806,11 @@ body:has(#dashboard:not([hidden])) .brand-icon { color: #2c1716; }
 #privacy-dialog .actions button { padding-inline:.85rem; }
 #login .code-row { display:flex; align-items:stretch; gap:.5rem; margin-top:.42rem; }
 #login .code-row input { min-width:0; flex:1; margin:0; }
+#signup-code::placeholder { color:#707070; opacity:1; font-size:14px; }
+@media (max-width:450px) {
+  #login .code-row { flex-direction:column; }
+  #login .code-row input { flex:auto; }
+}
 #login #check-courses { width:auto; margin:0; padding-inline:1rem; background:var(--login-red); color:white; }
 #login #check-courses:disabled { cursor:default; }
 #course-preview:not(:empty) { margin-top:.6rem; padding:.75rem; border-radius:12px; background:#fff5e4; color:#59463f; font-size:.88rem; }
