@@ -68,10 +68,10 @@ body.student-home:has(#dashboard) > .bar {
   border: 0;
   border-radius: 0;
 }
-.student-home .checkpoint-tabs :is(#show-bookings, #show-student-seven)[data-locked] {
+.student-home .checkpoint-tabs :is(#show-bookings, #show-student-seven):disabled {
   color: #8a8281;
   background: none;
-  cursor: pointer;
+  cursor: not-allowed;
   opacity: .76;
 }
 .student-home .checkpoint-tabs button:is(:enabled:hover, [aria-pressed=true]),
@@ -134,11 +134,8 @@ body.student-home:has(#dashboard) > .bar {
   border: 1px solid #f1dfbd;
 }
 #show-learning-history .home-icon:last-child { margin-left: auto; width: 16px; }
-html:has(:is(#learning-history, #course-access)[open]) { overflow: hidden; }
-#course-access p { margin: 20px; }
-#course-access ul { margin: 0 20px 22px; padding-left: 22px; line-height: 1.9; }
-#course-access li::marker { color: var(--navy); }
-:is(#learning-history, #course-access) {
+html:has(#learning-history[open]) { overflow: hidden; }
+#learning-history {
   width: min(520px, 94vw);
   max-height: 86dvh;
   padding: 0;
@@ -149,8 +146,8 @@ html:has(:is(#learning-history, #course-access)[open]) { overflow: hidden; }
   font: inherit;
   overscroll-behavior: contain;
 }
-:is(#learning-history, #course-access)::backdrop { background: #291e2880; }
-:is(#learning-history, #course-access) form {
+#learning-history::backdrop { background: #291e2880; }
+#learning-history form {
   position: sticky;
   top: 0;
   display: flex;
@@ -160,8 +157,8 @@ html:has(:is(#learning-history, #course-access)[open]) { overflow: hidden; }
   padding: 15px 20px;
   border-bottom: 1px solid #efe3cd;
 }
-#lesson-heading, #access-heading { color: #691b26; margin: 0; font-size: 21px; }
-:is(#learning-history, #course-access) form button {
+#lesson-heading { color: #691b26; margin: 0; font-size: 21px; }
+#learning-history form button {
   width: 38px;
   min-height: 38px;
   font-size: 20px;
