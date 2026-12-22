@@ -377,7 +377,7 @@ export function createCalendar(db, openExam, onBookingChange) {
       .select('id,starts_at,ends_at,lesson_title')
       .gte('starts_at', new Date(month - BANGKOK_OFFSET).toISOString())
       .lt('starts_at', new Date(monthEnd - BANGKOK_OFFSET).toISOString()) : null;
-    const eligibleForDelete = user.role === 'admin' ? db.rpc('admin_deletable_rounds', {
+    const actionsRequest = user.role === 'admin' ? db.rpc('admin_calendar_actions', {
       p_start: new Date(month - BANGKOK_OFFSET).toISOString(),
       p_end: new Date(monthEnd - BANGKOK_OFFSET).toISOString(),
     }) : null;
@@ -385,10 +385,10 @@ export function createCalendar(db, openExam, onBookingChange) {
     // Legacy appointments without a slot do not reserve a seat.
     const upcoming = student ? db.rpc('my_appointments_with_response').select('slot_id')
       .eq('cancelled', false).gte('starts_at', new Date(currentDay + DAY - BANGKOK_OFFSET).toISOString()) : null;
-    const [results, owners, cancellation, published, deletable, reservations] = await Promise.all([
-      Promise.all(requests), ownersRequest, cancellationRequest, studentCancelled, eligibleForDelete, upcoming
+    const [results, owners, cancellation, published, actionResult, reservations] = await Promise.all([
+      Promise.all(requests), ownersRequest, cancellationRequest, studentCancelled, actionsRequest, upcoming
     ]);
-    const unusedIds = new Set((deletable?.data || []).map(row => row.id));
+    const actions = new Map((actionResult?.data || []).map(row => [row.id, row.action]));
     const cancellationBySlot = new Map((cancellation?.data || []).map(s => [s.id, s.cancelled_at]));
     if (version !== request) return;
     if (student && bangkokDay() !== currentDay) return load();
@@ -397,7 +397,8 @@ export function createCalendar(db, openExam, onBookingChange) {
       status.textContent = t('โหลดปฏิทินไม่สำเร็จ กรุณาลองใหม่');
       return;
     }
-    status.textContent = owners?.error ? 'โหลดผู้รับผิดชอบไม่สำเร็จ' : '';
+    status.textContent = actionResult?.error ? 'โหลดสิทธิ์จัดการรอบไม่สำเร็จ กรุณาโหลดปฏิทินอีกครั้ง'
+      : owners?.error ? 'โหลดผู้รับผิดชอบไม่สำเร็จ' : '';
     const settings = new Map((owners?.data || []).map(row => [row.slot_id, row]));
     slotsByDay = new Map();
     const rounds = new Map(results.flatMap(result => result.data).map(slot => [slot.id, slot]));
@@ -408,7 +409,7 @@ export function createCalendar(db, openExam, onBookingChange) {
     for (const slot of Array.from(rounds.values()).sort((a,b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))) {
       const key = Date.parse(localInput(slot.starts_at).slice(0, 10));
       if (!slotsByDay.has(key)) slotsByDay.set(key, []);
-      slotsByDay.get(key).push({ ...slot, deletable: unusedIds.has(slot.id), cancellationAvailable: cancellationBySlot.has(slot.id), cancelled: !!cancellationBySlot.get(slot.id), owners: settings.get(slot.id)?.names || [], ownersLoaded: !owners?.error,
+      slotsByDay.get(key).push({ ...slot, cleanup: actions.get(slot.id), cancellationAvailable: cancellationBySlot.has(slot.id), cancelled: !!cancellationBySlot.get(slot.id), owners: settings.get(slot.id)?.names || [], ownersLoaded: !owners?.error,
         legacy: !!owners?.legacy, online_url: settings.get(slot.id)?.online_url,
         handout_url: settings.get(slot.id)?.handout_url, onsite_location: settings.get(slot.id)?.onsite_location });
     }
@@ -572,6 +573,38 @@ export function createCalendar(db, openExam, onBookingChange) {
       add(lesson, 'span', simple ? starts.slice(11,16) + '–' + ends.slice(11,16) + ' น.' : timeLabel).className = 'calendar-time';
       if (!admin && slot === summary && !slot.cancelled && Date.parse(slot.ends_at) > Date.now()) add(item, 'p', summary.day_count + t('/20 จองแล้ว')).className = 'calendar-quota';
       if (slot.lesson_details) add(item, 'p', slot.lesson_details).className = 'calendar-details';
+      if (admin && (slot.cleanup === 'delete' || (slot.cancelled && slot.cleanup === 'hide'))) {
+        const hide = slot.cleanup === 'hide';
+        const host = slot.cancelled ? add(item, 'div', '') : item;
+        if (slot.cancelled) host.className = 'admin-round-actions';
+        const remove = add(host, 'button', hide ? 'ซ่อนจากปฏิทิน' : 'ลบรอบเรียน');
+        remove.type = 'button';
+        remove.className = 'secondary';
+        remove.addEventListener('click', async () => {
+          const title = slot.lesson_title + ' ' + heading.textContent + ' เวลา ' + starts.slice(11,16) + ' น.';
+          const message = hide
+            ? 'ซ่อนรอบ ' + title + ' จากปฏิทินของ Admin และนักเรียนหรือไม่? ระบบจะเก็บประวัติไว้'
+            : 'ลบรอบ ' + title + ' อย่างถาวรหรือไม่? เมื่อลบแล้วจะกู้คืนไม่ได้';
+          if (remove.disabled || !window.confirm(message)) return;
+          const owner = user;
+          remove.disabled = true;
+          const {data,error} = slot.cancelled
+            ? await db.rpc('admin_cleanup_cancelled_round', {p_slot:slot.id,p_action:slot.cleanup})
+            : await db.rpc('admin_delete_unused_round', {p_slot:slot.id});
+          if (user !== owner) return;
+          if (editing === slot.id && data === 'deleted') resetEditor();
+          closeAdminPopup();
+          await load();
+          if (user !== owner) return;
+          const messages = {
+            deleted: 'ลบรอบเรียนแล้ว',
+            hidden: 'ซ่อนรอบเรียนจากปฏิทินแล้ว และเก็บประวัติไว้',
+            missing: 'ไม่พบรอบเรียนนี้แล้ว',
+            protected: 'สถานะหรือประวัติรอบเรียนเปลี่ยนไป กรุณาตรวจสอบอีกครั้ง',
+          };
+          status.textContent = !error && messages[data] || 'ตรวจผลไม่สำเร็จ กรุณาโหลดปฏิทินอีกครั้ง';
+        });
+      }
       if (slot.cancelled) {
         lesson.classList.add('cancelled-date');
         if (admin) arrange(item, slot);
@@ -584,29 +617,6 @@ export function createCalendar(db, openExam, onBookingChange) {
         control.className = 'secondary calendar-edit';
         control.setAttribute('aria-label', 'แก้ไข ' + slot.lesson_title + ' ' + heading.textContent);
         control.addEventListener('click', () => edit(slot));
-        if (slot.deletable) {
-          const remove = add(item, 'button', 'ลบรอบเรียน');
-          remove.type = 'button';
-          remove.className = 'secondary';
-          remove.addEventListener('click', async () => {
-            if (remove.disabled || !window.confirm('ลบรอบ ' + slot.lesson_title + ' ' + heading.textContent +
-              ' เวลา ' + starts.slice(11,16) + ' ออกจากปฏิทินหรือไม่? รอบว่างนี้จะหายจากปฏิทิน')) return;
-            const owner = user;
-            remove.disabled = true;
-            const {data,error} = await db.rpc('admin_delete_unused_round', {p_slot: slot.id});
-            if (user !== owner) return;
-            if (editing === slot.id && data === 'deleted') resetEditor();
-            closeAdminPopup();
-            await load();
-            if (user !== owner) return;
-            const messages = {
-              deleted: 'ลบรอบเรียนแล้ว',
-              missing: 'รอบเรียนนี้ถูกลบไปแล้ว',
-              protected: 'รอบนี้มีประวัติการจอง การสอบ หรือการยกเลิก จึงลบไม่ได้',
-            };
-            status.textContent = error ? 'ตรวจผลการลบไม่สำเร็จ กรุณาตรวจปฏิทินอีกครั้ง' : messages[data];
-          });
-        }
         if (slot.cancellationAvailable && Date.parse(slot.ends_at) > Date.now()) {
           const panel = add(item, 'details', '');
           add(panel, 'summary', 'ยกเลิกรอบและแจ้งนักเรียน');
@@ -781,7 +791,7 @@ export function createCalendar(db, openExam, onBookingChange) {
       retry.hidden = true;
       if (profile?.role === 'student') {
         cancellationChannel = db.channel('calendar-cancellations-' + profile.id)
-          .on('postgres_changes', {event: 'INSERT', schema: 'public', table: 'calendar_cancelled_rounds'}, () => {
+          .on('postgres_changes', {event: '*', schema: 'public', table: 'calendar_cancelled_rounds'}, () => {
             if (user === profile) load();
           }).subscribe(state => { if (state === 'SUBSCRIBED' && user === profile) load(); });
       }
