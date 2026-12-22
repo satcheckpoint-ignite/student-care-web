@@ -1,3 +1,5 @@
+import { verbalTags } from './verbal-skills.js';
+const defaults=['Form, Structure, and Sense','Boundaries','Transitions','Rhetorical Synthesis','Words in Context','Central Ideas and Details','Cross-Text Connections','Command of Evidence','Command of Evidence','Text Structure and Purpose','Inferences','Central Ideas and Details'];
 const units=['Grammar','Punctuation','Transition','Bullet Points','Words in Context','Central Ideas and Details','Paired Texts','Support & Weaken','Infographics','Text Structure and Purpose','Inference','Fiction & Poetry'];
 const levels=['Easy','Medium','Hard'], letters='ABCD';
 const title=k=>'Unit '+(1+Math.floor(k/3))+' · '+units[Math.floor(k/3)]+' · '+levels[k%3];
@@ -11,7 +13,7 @@ function add(parent,tag,text='',cls=''){
 }
 export function createPracticeBank(db,admin){
   const root=document.getElementById('verbal-practice');
-  let disposed=false, busy=false, run=null, tick=0, timer, data, status, filter=0, query='';
+  let disposed=false, busy=false, run=null, tick=0, timer, data, status, filter=1, query='';
   const row=p=>add(p,'div','','vp-row');
   function button(parent,text,fn,cls='secondary'){
     const b=add(parent,'button',text,cls);
@@ -60,10 +62,18 @@ export function createPracticeBank(db,admin){
     data=await rpc('list');catalog(selected);
   }
   function catalog(selected){
-    heading(admin?'ชุดข้อสอบรายหัวข้อ':'Checkpoint Practice by Question Type');
+    heading(admin?'ชุดข้อสอบ Checkpoint':'Checkpoint Practice by Question Type');
     const sets=data.sets||[],history=data.history||[];
     const bar=row(root);
     if(Number.isInteger(selected))button(bar,'ทุก Unit',()=>catalog());
+    if(admin)button(bar,'＋ สร้างชุดข้อสอบ',()=>{
+      const empty=sets.filter(v=>!v.n);
+      heading('สร้างชุดข้อสอบ',()=>catalog());
+      if(!empty.length)return add(root,'p','มีชุดข้อสอบครบทุกหัวข้อแล้ว');
+      const pick=add(add(root,'label','เลือกชุดที่ยังว่าง'),'select');
+      empty.forEach(v=>add(pick,'option',title(v.k)).value=v.k);
+      button(row(root),'เพิ่มโจทย์',async()=>editor(await rpc('edit',{k:Number(pick.value)}),0),'');
+    },'');
     if(admin)['ทุกชุด','มีโจทย์แล้ว','ยังว่าง'].forEach((t,i)=>button(bar,t,()=>{filter=i;catalog()},filter===i?'':'secondary'));
     button(bar,admin?'รายงานนักเรียน':'ประวัติการฝึก',()=>reports(history));
     add(root,'p',admin?'12 Units · '+sets.reduce((n,v)=>n+v.n,0)+' / 540 ข้อ · เปิดฝึก '+sets.filter(v=>v.published).length+' ชุด':'ชุดละ 15 ข้อ · จับเวลารายข้อ · พักแล้วกลับมาทำต่อได้','vp-muted');
@@ -138,6 +148,22 @@ export function createPracticeBank(db,admin){
       const el=add(add(parent,'label',label),kind);
       el.required=true;el.value=value;return el;
     }
+    const tags=add(form,'div','','vp-tags');
+    function tag(label,values,selected){
+      const sel=add(add(tags,'label',label),'select'); sel.setAttribute('aria-label',label);
+      values.forEach(v=>add(sel,'option',v));
+      sel.value=selected;
+      sel.required=true;
+      return sel;
+    }
+    const type=q.questionType||defaults[Math.floor(set.id/3)];
+    const domain=tag('Domain',[...verbalTags.keys()],q.domain||[...verbalTags.keys()].find(d=>verbalTags.get(d).includes(type)));
+    const questionType=tag('Question Type',verbalTags.get(domain.value),type);
+    domain.onchange=()=>{
+      questionType.replaceChildren();
+      verbalTags.get(domain.value).forEach(v=>add(questionType,'option',v));
+    };
+    const level=tag('Level',levels,q.level||levels[set.id%3]);
     const prompt=field('ข้อ '+(i+1)+' · บทอ่านและโจทย์',q.p);
     prompt.rows=5;
     const opts=add(form,'div','','vp-options');
@@ -145,14 +171,14 @@ export function createPracticeBank(db,admin){
     const correct=add(add(form,'label','เฉลย'),'select');
     for(const l of letters)add(correct,'option',l);
     correct.selectedIndex=q.a;
-    const hint=field('คำอธิบาย',q.h);
+    const hint=field('เฉลย/Explanation',q.h);
     const pdf=field('ลิงก์ PDF เฉลยของชุด (ถ้ามี)',set.pdf,'input');pdf.type='url';pdf.required=false;pdf.pattern='https://.+';
     const draft=field('สถานะเฉลย','', 'select');
     add(draft,'option','เฉลยร่าง');add(draft,'option','ครูตรวจแล้ว');draft.selectedIndex=set.provisional?0:1;
     const actions=row(form);
     const save=async live=>{
       if(!form.reportValidity())return;
-      const item={p:prompt.value.trim(),o:choices.map(el=>el.value.trim()),a:correct.selectedIndex,h:hint.value.trim()};
+      const item={domain:domain.value,questionType:questionType.value,level:level.value,p:prompt.value.trim(),o:choices.map(el=>el.value.trim()),a:correct.selectedIndex,h:hint.value.trim()};
       if(!item.p||!item.h||item.o.includes('')||new Set(item.o).size!==4)return alert('กรอกข้อมูลให้ครบและใช้ตัวเลือกที่ไม่ซ้ำกัน');
       const items=set.q.slice();items[i]=item;
       if(live&&!confirm('เปิดฝึก '+title(set.id)+' สำหรับนักเรียน Checkpoint Verbal?'))return;

@@ -213,8 +213,10 @@ export function adminSession(item, slot, date, summary, multiple, roster, openSe
   update();
   const actions = el('div', 'admin-round-actions');
   const exam = item.querySelector('.calendar-exam');
-  exam.prepend(adminIcon('clip'));
-  actions.append(exam);
+  if (exam) {
+    exam.prepend(adminIcon('clip'));
+    actions.append(exam);
+  }
   const options = Array.from(item.querySelectorAll(':scope > details, :scope > button'));
   actions.append(...options);
   item.append(info, actions);

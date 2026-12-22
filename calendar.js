@@ -1,6 +1,6 @@
 import { examFields, roundError } from './round-exams.js?v=1';
 import { t, dateFormatter } from './student-language.js?v=10';
-import { adminPopup, closeAdminPopup, adminSession, updateSessionState, slotState, stateText } from './admin-ui.js?v=2';
+import { adminPopup, closeAdminPopup, adminSession, updateSessionState, slotState, stateText } from './admin-ui.js?v=3';
 // Match the topic at the start of a round title, including numbered sets.
 export function lessonArtwork(title) {
   const name = String(title).trim().toLowerCase().replace(/[^a-z]+/g, ' ');
@@ -178,6 +178,7 @@ export function createCalendar(db, openExam, onBookingChange) {
     if (user?.role !== 'admin' || save.disabled) return;
     resetEditor();
     showEditor('เพิ่มรอบเรียน');
+    if (user.subject === 'verbal') return;
     const ticket = generation;
     status.textContent = 'กำลังโหลดชุดข้อสอบ…';
     const {data,error} = await db.rpc('admin_round_choices', {p_slot:null});
@@ -707,7 +708,7 @@ export function createCalendar(db, openExam, onBookingChange) {
       } else if (slot.day_booked_by_me) {
         add(item, 'p', t('คุณจองอีกช่วงของวันนี้แล้ว'));
       }
-      if (user.role === 'admin' || slot.booked_by_me) {
+      if (user.subject !== 'verbal' && (user.role === 'admin' || slot.booked_by_me)) {
         const exam = add(item, 'button', user.role === 'admin' ? 'จัดการข้อสอบของรอบ' : t('ข้อสอบและข้อมูลเข้าเรียน'));
         exam.type = 'button';
         exam.className = 'secondary calendar-exam';
@@ -744,7 +745,7 @@ export function createCalendar(db, openExam, onBookingChange) {
     event.preventDefault();
     if (user?.role !== 'admin' || save.disabled) return;
     const owner = user;
-    if (!editing && !selection) {
+    if (!editing && owner.subject !== 'verbal' && !selection) {
       status.textContent = 'กรุณารอรายการข้อสอบและเลือกอย่างน้อย 1 ชุด';
       return;
     }
@@ -772,6 +773,7 @@ export function createCalendar(db, openExam, onBookingChange) {
       const table = db.from('calendar_slots');
       const { error } = editing
         ? owner.subject === 'verbal' ? await db.rpc('v_edit_slot',{p_id:editing,p_values:values}) : await table.update(values).eq('id', editing).select('id').single()
+        : owner.subject === 'verbal' ? await db.rpc('v_create_slot',{p_values:values})
         : await db.rpc('admin_save_round_exams', {p_slot:null,p_values:values,...selection()});
       if (user !== owner) return;
       if (error) {

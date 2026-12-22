@@ -1,12 +1,12 @@
-import { createPracticeBank } from './verbal-practice.js?v=3';
+import { createPracticeBank } from './verbal-practice.js?v=4';
 import { mountStaff, resetStaff } from './staff.js?v=2';
-import { mountAdmin, resetAdmin } from './admin-ui.js?v=2';
+import { mountAdmin, resetAdmin } from './admin-ui.js?v=3';
 import { createStudentHome } from './student-home.js?v=11';
 import { privacy } from './privacy.js?v=2';
 import { createAvatarPicker } from './profile-avatar.js?v=6';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=10';
 import { projectUrl, publishableKey } from './config.js';
-import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=49';
+import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=50';
 import { createOperations } from './operations.js?v=10';
 import { createExams } from './exams.js?v=78';
 
@@ -225,8 +225,6 @@ async function loadAppointments() {
 }
 
 let bank;
-const setType = byId('verbal-set-select');
-setType.onchange = () => selectSection(setType.value);
 document.addEventListener('student-subject', () => {
   if (currentUser?.role === 'student') bank?.show(document.body.classList.contains('student-verbal') && currentUser.course_flags?.includes('verbal_checkpoint'));
 });
@@ -234,13 +232,7 @@ async function selectSection(section, practiceSlot) {
   const user = currentUser;
   if (!user?.[section]) return;
   const examSection = section === 'exams' || section === 'seven';
-  if (examSection && !exams.selectCollection(section)) {
-    if (user.bank && activeSection === 'bank') setType.value = 'bank';
-    return;
-  }
-  const showType = user.bank && (section === 'exams' || section === 'bank');
-  byId('verbal-set-type').hidden = !showType;
-  if (showType) setType.value = section;
+  if (examSection && !exams.selectCollection(section)) return;
   activeSection = section;
   if (user.role === 'admin') bank?.show(section === 'bank');
 
@@ -416,7 +408,7 @@ byId('show-papers').addEventListener('click', () => selectSection('papers'));
 byId('show-student-seven').addEventListener('click', () => openCourseTab('studentSeven'));
 byId('show-monitor').addEventListener('click', () => selectSection('monitor'));
 byId('show-seven').addEventListener('click', () => selectSection('seven'));
-byId('show-exams').addEventListener('click', () => selectSection(currentUser?.bank ? setType.value : 'exams'));
+byId('show-exams').addEventListener('click', () => selectSection(currentUser?.bank ? 'bank' : 'exams'));
 byId('show-operations').addEventListener('click', () => selectSection('operations'));
 byId('show-reports').addEventListener('click', () => selectSection('reports'));
 
@@ -529,8 +521,6 @@ async function showSession(authUser, retries = 6) {
   const version = ++viewVersion;
   bank?.destroy();
   bank = null;
-  byId('verbal-set-type').hidden = true;
-  setType.value = 'exams';
   resetStaff();
   byId('admin-subjects').hidden = true;
   delete document.body.dataset.adminSubject;
@@ -652,9 +642,9 @@ async function showSession(authUser, retries = 6) {
   const nickname = authUser.user_metadata?.display_name;
   const displayName = !admin && typeof nickname === 'string' && nickname.trim()
     ? nickname.trim().slice(0, 100) : data.display_name;
-  currentUser = { ...data, subject, scopes, display_name: displayName, ...rights, studentSeven: data.role === 'student' && rights.seven_days === true, exams: admin, seven: admin, monitor: admin, reports: admin, operations: admin, practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
+  currentUser = { ...data, subject, scopes, display_name: displayName, ...rights, studentSeven: data.role === 'student' && rights.seven_days === true, exams: admin, seven: admin, monitor: admin, reports: admin, operations: admin && subject !== 'verbal', practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
   currentUser.bank = admin && subject === 'verbal';
-  byId('show-exams').setAttribute('aria-controls',currentUser.bank ? 'verbal-set-type verbal-practice exam-sets' : 'exam-sets');
+  byId('show-exams').setAttribute('aria-controls',currentUser.bank ? 'verbal-practice' : 'exam-sets');
   if (!admin || currentUser.bank) bank = createPracticeBank(db,admin);
   applyLanguage(!admin);
   if (!admin) watchCancellationNotices(currentUser);
@@ -688,7 +678,7 @@ async function showSession(authUser, retries = 6) {
   byId('show-seven').hidden = !admin;
   byId('show-monitor').hidden = !admin;
   byId('show-practice').hidden = !currentUser.practice;
-  byId('show-operations').hidden = !admin;
+  byId('show-operations').hidden = !currentUser.operations;
   byId('show-reports').hidden = !admin;
   notify('');
   const appointmentLink = location.hash === '#appointments' && currentUser.appointments;

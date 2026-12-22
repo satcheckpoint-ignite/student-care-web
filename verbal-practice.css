@@ -26,9 +26,8 @@
 @media(max-width:720px){#verbal-practice .vp-options{grid-template-columns:1fr;gap:8px}#verbal-practice button{padding:8px}}
 @media print{body:has(#verbal-practice table:not([hidden])):has(#verbal-practice:not([hidden])) :is(header,nav,#dashboard>:not(#verbal-practice),#verbal-practice button,dialog){display:none!important}#verbal-practice{box-shadow:none!important;border:0}#verbal-practice .vp-solution{font-size:12pt}}
 
-#verbal-set-type label{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0;font-weight:600}
-#verbal-set-select{width:auto;max-width:100%;font:inherit;padding:10px 14px;border:1px solid #dbcac3;background:white;color:#801a27;border-radius:10px}
 #verbal-practice .admin-search input{width:290px;max-width:100%;margin:0}
 #verbal-practice .admin-search label{display:flex;margin:0}
 .vp-list{list-style:none;margin:0;padding:0}
 .vp-list>li{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:16px var(--pad,16px);border-top:1px solid var(--line,#eadcd5)}
+#verbal-practice .vp-tags{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));gap:12px}
