@@ -1,4 +1,4 @@
-import { createPracticeBank } from './verbal-practice.js?v=8';
+import { createPracticeBank } from './verbal-practice.js?v=9';
 import { mountStaff, resetStaff } from './staff.js?v=2';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=3';
 import { createStudentHome } from './student-home.js?v=11';

@@ -1,9 +1,8 @@
 import { enhanceExamField, renderExamContent } from './exam-content.js?v=20';
 import { verbalTags } from './verbal-skills.js';
 const defaults=['Form, Structure, and Sense','Boundaries','Transitions','Rhetorical Synthesis','Words in Context','Central Ideas and Details','Cross-Text Connections','Command of Evidence','Command of Evidence','Text Structure and Purpose','Inferences','Central Ideas and Details'];
-const units=['Grammar','Punctuation','Transition','Bullet Points','Words in Context','Central Ideas and Details','Paired Texts','Support & Weaken','Infographics','Text Structure and Purpose','Inference','Fiction & Poetry'];
+const originalUnits=['Grammar','Punctuation','Transition','Bullet Points','Words in Context','Central Ideas and Details','Paired Texts','Support & Weaken','Infographics','Text Structure and Purpose','Inference','Fiction & Poetry'];
 const levels=['Easy','Medium','Hard'], letters='ABCD';
-const title=k=>'Unit '+(1+Math.floor(k/3))+' · '+units[Math.floor(k/3)]+' · '+levels[k%3];
 const time=ms=>[Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(n=>String(n).padStart(2,'0')).join(':');
 function add(parent,tag,text='',cls=''){
   const el=document.createElement(tag);
@@ -15,6 +14,8 @@ function add(parent,tag,text='',cls=''){
 export function createPracticeBank(db,admin,historyOnly=false){
   const root=document.getElementById(historyOnly?'verbal-history':'verbal-practice');
   let disposed=false, busy=false, run=null, tick=0, timer, data, status, filter=1, query='';
+  let units=originalUnits;
+  const title=k=>'Unit '+(1+Math.floor(k/3))+' · '+(units[Math.floor(k/3)]||'Practice')+' · '+levels[k%3];
   const images=new Map();
   function rich(parent,text){
     renderExamContent(parent,text,db,images,'verbal-exam-images');
@@ -74,6 +75,10 @@ export function createPracticeBank(db,admin,historyOnly=false){
     const {data,error}=await db.rpc('verbal_practice',{op,payload});
     if(disposed)throw Error('closed');
     if(error)throw error;
+    if(op==='list'){
+      units=originalUnits.slice();
+      for(const [index,name] of Object.entries(data.topics||{}))units[Number(index)]=name;
+    }
     root.querySelector('.vp-error')?.remove();
     return data;
   }
@@ -99,15 +104,54 @@ export function createPracticeBank(db,admin,historyOnly=false){
     if(admin)button(bar,'＋ สร้างชุดข้อสอบ',()=>{
       const empty=sets.filter(v=>!v.n);
       heading('สร้างชุดข้อสอบ',()=>catalog());
-      if(!empty.length)return add(root,'p','มีชุดข้อสอบครบทุกหัวข้อแล้ว');
-      const pick=add(add(root,'label','เลือกชุดที่ยังว่าง'),'select');
-      empty.forEach(v=>add(pick,'option',title(v.k)).value=v.k);
-      button(row(root),'เพิ่มโจทย์',async()=>editor(await rpc('edit',{k:Number(pick.value)}),0),'');
+      const form=add(root,'form','','vp-create');
+      add(form,'h3','สร้างหัวข้อใหม่');
+      const name=add(add(form,'label','ชื่อหัวข้อใหม่'),'input');
+      name.placeholder='เช่น Main Idea';name.required=true;name.maxLength=100;
+      add(form,'p','ระบบจะสร้างฉบับร่าง Easy, Medium และ Hard รวม 3 ชุด เปิดฝึกแยกกันได้เมื่อครบชุดละ 15 ข้อ','vp-muted');
+      const start=add(add(form,'label','เริ่มเพิ่มโจทย์ที่ระดับ'),'select');
+      levels.forEach(l=>add(start,'option',l));
+      const warning=add(form,'p','','vp-error');warning.role='alert';
+      add(form,'button','สร้างหัวข้อและเพิ่มโจทย์').type='submit';
+      form.onsubmit=e=>{
+        e.preventDefault();
+        const label=name.value.trim().replace(/\s+/g,' ');
+        if(!label){warning.textContent='กรุณาระบุชื่อหัวข้อ';return}
+        const offset=start.selectedIndex;
+        perform(async()=>{
+          let created;
+          try{created=await rpc('create_topic',{name:label})}
+          catch(error){
+            warning.textContent=/duplicate_topic/.test(error.message)?'มีหัวข้อนี้แล้ว กรุณาเลือกหัวข้อเดิมหรือใช้ชื่อใหม่':
+              /invalid_topic/.test(error.message)?'กรุณาใช้ชื่อหัวข้อ 1–100 ตัวอักษร':'สร้างหัวข้อไม่สำเร็จ กรุณากลับไปตรวจรายการแล้วลองใหม่';
+            return;
+          }
+          filter=0;query=created.name;
+          const open=async()=>{
+            data=await rpc('list');
+            editor(await rpc('edit',{k:created.k+offset}),0);
+            root.scrollIntoView({block:'start'});
+          };
+          heading('สร้างหัวข้อ '+created.name+' แล้ว',()=>list());
+          button(root,'เปิดชุดข้อสอบ',open);
+          try{await open()}catch(error){if(!disposed)add(root,'p','โหลดชุดไม่สำเร็จ กรุณากดเปิดชุดข้อสอบอีกครั้ง')}
+        });
+      };
+      if(empty.length){
+        add(root,'h3','เพิ่มโจทย์ในหัวข้อเดิม');
+        const pick=add(add(root,'label','เลือกชุดที่ยังว่าง'),'select');
+        empty.forEach(v=>add(pick,'option',title(v.k)).value=v.k);
+        button(row(root),'เพิ่มโจทย์',async()=>editor(await rpc('edit',{k:Number(pick.value)}),0),'');
+      }
     },'');
-    if(admin)['ทุกชุด','มีโจทย์แล้ว','ยังว่าง'].forEach((t,i)=>button(bar,t,()=>{filter=i;catalog()},filter===i?'':'secondary'));
     if(!admin)button(bar,'ประวัติการฝึก',()=>reports(history));
-    add(root,'p',admin?'12 Units · '+sets.reduce((n,v)=>n+v.n,0)+' / 540 ข้อ · เปิดฝึก '+sets.filter(v=>v.published).length+' ชุด':'ชุดละ 15 ข้อ · จับเวลารายข้อ · พักแล้วกลับมาทำต่อได้','vp-muted');
+    add(root,'p',admin?(sets.length/3)+' Units · '+sets.reduce((n,v)=>n+v.n,0)+' / '+sets.length*15+' ข้อ · เปิดฝึก '+sets.filter(v=>v.published).length+' ชุด':'ชุดละ 15 ข้อ · จับเวลารายข้อ · พักแล้วกลับมาทำต่อได้','vp-muted');
     if(admin){
+      const state=add(bar,'select');
+      state.setAttribute('aria-label','สถานะชุดข้อสอบ');
+      ['ทุกชุด','มีโจทย์แล้ว','ยังว่าง'].forEach(t=>add(state,'option',t));
+      state.selectedIndex=filter;
+      state.onchange=()=>{filter=state.selectedIndex;refresh()};
       const library=add(root,'div','','admin-library');
       const search=add(library,'div','','admin-search');
       const input=add(add(search,'label','ค้นหาชุดข้อสอบ'),'input');
@@ -143,6 +187,7 @@ export function createPracticeBank(db,admin,historyOnly=false){
     units.forEach((name,i)=>{
       if(Number.isInteger(selected)&&selected!==i)return;
       const items=sets.filter(v=>Math.floor(v.k/3)===i);
+      if(i>=originalUnits.length&&!items.length)return;
       if(!Number.isInteger(selected)){
         const b=button(grid,'',()=>catalog(i),'secondary vp-unit');
         add(b,'small','UNIT '+String(i+1).padStart(2,'0'));add(b,'strong',name);
@@ -191,12 +236,14 @@ export function createPracticeBank(db,admin,historyOnly=false){
       sel.required=true;
       return sel;
     }
-    const type=q.questionType||defaults[Math.floor(set.id/3)];
+    const type=q.questionType||defaults[Math.floor(set.id/3)]||'';
     const domain=tag('Domain',[...verbalTags.keys()],q.domain||[...verbalTags.keys()].find(d=>verbalTags.get(d).includes(type)));
-    const questionType=tag('Question Type',verbalTags.get(domain.value),type);
+    const questionType=tag('Question Type',verbalTags.get(domain.value)||[],type);
+    if(!type){domain.prepend(new Option('เลือก Domain','',false,true));questionType.add(new Option('เลือก Question Type',''))}
     domain.onchange=()=>{
       questionType.replaceChildren();
-      verbalTags.get(domain.value).forEach(v=>add(questionType,'option',v));
+      if(!type)questionType.add(new Option('เลือก Question Type',''));
+      (verbalTags.get(domain.value)||[]).forEach(v=>add(questionType,'option',v));
     };
     const level=tag('Level',levels,q.level||levels[set.id%3]);
     const prompt=field('ข้อ '+(i+1)+' · บทอ่านและโจทย์',q.p);
