@@ -1,4 +1,6 @@
-import {skills,domains,domain,tips} from './seven-skills.js?v=1'
+import * as math from './seven-skills.js?v=1'
+import * as verbal from './verbal-skills.js'
+let skills,domains,domain,tips
 import {GUESS_LIMIT_MS,summarizePace} from './seven-pace.js?v=1'
 const view=document.getElementById('view'), range=n=>Array.from({length:n},(_,i)=>i)
 const escapeText=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -8,6 +10,7 @@ function send(action){parent.postMessage({action},location.origin)}
 window.addEventListener('message',e=>{
  if(e.origin!==location.origin||e.source!==parent||!e.data?.items||data)return
  data=e.data
+ ;({skills,domains,domain,tips}=data.verbal?verbal:math)
  N=data.scores.length
  bank=data.items.map(q=>skills.indexOf(q.skill))
  report(1)
@@ -133,14 +136,14 @@ function report(page){
 const items=data.items,ok=items.map(v=>v.ok),score=total(ok),m1=total(ok.slice(0,22)),m2=score-m1,blank=items.filter(v=>v.blank).length
 const groups=arr=>arr.map((name,k)=>{const ids=range(44).filter(j=>(arr===skills?bank[j]:domain(bank[j]))===k),bad=ids.filter(j=>!ok[j]);return {name,k,bad,n:ids.length,right:ids.length-bad.length}})
 const ds=groups(domains),sk=groups(skills),strong=ds.filter(g=>g.n).sort((a,b)=>b.right/b.n-a.right/a.n)[0],weak=ds.slice().sort((a,b)=>b.bad.length-a.bad.length)[0],lessons=sk.filter(g=>g.bad.length).sort((a,b)=>b.bad.length-a.bad.length)
-const title=(n,name,sub)=>`<div class="hero"><div class="cap">SAT Math &nbsp; / &nbsp; 7Days11Tests <b>${['Student','Class','Time'][n-1]} Report &nbsp; / &nbsp; 0${n}</b></div><h1>${name}</h1><p>${escapeText(data.name)} &nbsp; / &nbsp; ${escapeText(data.title)} &nbsp; / &nbsp; ${sub}</p></div>`
-const bottom=n=>`<div class="bottom cap">Checkpoint · 7Days11Tests <b>0${n} / 03</b></div>`
+const title=(n,name,sub)=>`<div class="hero"><div class="cap">${data.verbal?'SAT Verbal / Marathon':'SAT Math / 7Days11Tests'} <b>${['Student','Class','Time'][n-1]} Report &nbsp; / &nbsp; 0${n}</b></div><h1>${name}</h1><p>${escapeText(data.name)} &nbsp; / &nbsp; ${escapeText(data.title)} &nbsp; / &nbsp; ${sub}</p></div>`
+const bottom=n=>`<div class="bottom cap">Checkpoint · ${data.verbal?'Marathon':'7Days11Tests'} <b>0${n} / 03</b></div>`
 const line=(g,cls)=>`<div class="${cls}"><span>${g.name}</span><span>${g.n?g.right+'/'+g.n:'—'}</span></div>`
 const first=title(1,'Full-test score report','Module 1 + Module 2')+`<div class="inner">
 <div class="stats">${stats([['RAW SCORE',score+' / 44'],['Accuracy',(100*score/44).toFixed(1)+'%'],['Module 1',m1+' / 22',22-m1+' missed'],['Module 2',m2+' / 22',22-m2+' missed']])}</div>
 <h2>${score?'จุดแข็งของคุณคือ '+strong.name+' ('+strong.right+'/'+strong.n+')':'เริ่มทบทวนจากทักษะพื้นฐาน'}</h2>
 <p>${score===44?'ตอบถูกครบทุกข้อ':weak.name+' เป็นบทที่เสียคะแนนมากที่สุด ('+weak.bad.length+' ข้อ) แนะนำให้เริ่มจาก '+lessons[0].name}</p>
-<div class="cols ${lessons.length>10?'compact':''}"><div class="rule"><h2>Results across all 19 skills</h2><div class="note">จำนวนข้อที่ถูก / จำนวนข้อที่สอบ · สีชมพูคือทักษะที่ควรทบทวน</div>
+<div class="cols ${lessons.length>10?'compact':''}"><div class="rule"><h2>Results across all ${skills.length} skills</h2><div class="note">จำนวนข้อที่ถูก / จำนวนข้อที่สอบ · สีชมพูคือทักษะที่ควรทบทวน</div>
 ${ds.map(d=>line(d,'domain')+sk.filter(g=>domain(g.k)===d.k).map(g=>line(g,'skill'+(g.bad.length?' miss':''))).join('')).join('')}</div>
 <div class="rule"><h2>Lessons to revisit</h2><div class="note">ตอบผิด ${44-score-blank} ข้อ · เว้นว่าง ${blank} ข้อ</div>
 ${lessons.map(g=>`<div class="tip"><b>${g.name}</b><span>${g.bad.map(j=>ref(j)+(items[j].blank?' (ว่าง)':'')).join(' · ')}</span>${tips[g.k]}</div>`).join('')||'ไม่มีข้อที่ต้องแก้ไข'}</div></div>${bottom(1)}</div>`

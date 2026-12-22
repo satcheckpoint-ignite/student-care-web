@@ -3,7 +3,7 @@ const stage = s => s.submitted ? 3 : s.second ? 2 : s.first ? 1 : 0;
 const zone = {timeZone:'Asia/Bangkok'};
 const clock = new Intl.DateTimeFormat('th-TH',{...zone,timeStyle:'medium'});
 const day = new Intl.DateTimeFormat('th-TH-u-ca-gregory',{...zone,day:'2-digit',month:'2-digit',year:'numeric'});
-const title = name => name.replace(/^7Days11Tests · /,'');
+const title = name => name.replace(/^(?:7Days11Tests|Marathon) · /,'');
 
 // A tie occupies all of its places (1, 2, 3, 3, 5). Time never breaks a tie.
 export function rankCompleted(students) {

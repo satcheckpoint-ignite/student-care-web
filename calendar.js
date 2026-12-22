@@ -382,7 +382,9 @@ export function createCalendar(db, openExam, onBookingChange) {
       p_start: new Date(month - BANGKOK_OFFSET).toISOString(),
       p_end: new Date(monthEnd - BANGKOK_OFFSET).toISOString(),
     }) : null;
-    const cancellationRequest = user.role === 'admin' ? db.from('calendar_slots').select('id,cancelled_at')
+    const cancellationRequest = user.subject === 'verbal' ? db.rpc('v_slot_status',{
+      p_start:new Date(month - BANGKOK_OFFSET).toISOString(),p_end:new Date(monthEnd - BANGKOK_OFFSET).toISOString()
+    }) : user.role === 'admin' ? db.from('calendar_slots').select('id,cancelled_at')
       .gte('starts_at', new Date(month - BANGKOK_OFFSET).toISOString())
       .lt('starts_at', new Date(monthEnd - BANGKOK_OFFSET).toISOString()) : null;
     const studentCancelled = user.role === 'student' ? db.from('calendar_cancelled_rounds')
@@ -769,7 +771,7 @@ export function createCalendar(db, openExam, onBookingChange) {
     try {
       const table = db.from('calendar_slots');
       const { error } = editing
-        ? await table.update(values).eq('id', editing).select('id').single()
+        ? owner.subject === 'verbal' ? await db.rpc('v_edit_slot',{p_id:editing,p_values:values}) : await table.update(values).eq('id', editing).select('id').single()
         : await db.rpc('admin_save_round_exams', {p_slot:null,p_values:values,...selection()});
       if (user !== owner) return;
       if (error) {

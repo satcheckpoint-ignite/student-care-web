@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="student-home.css?v=16">
   <link rel="stylesheet" href="student-motion.css?v=3">
   <link rel="stylesheet" href="avatar-scenes.css?v=2">
-  <link rel="stylesheet" href="admin.css?v=5">
+  <link rel="stylesheet" href="admin.css?v=6">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
 </head>
@@ -158,6 +158,11 @@
       
       <button type="button" id="privacy-profile" hidden></button>
       <p id="access-expiry" class="muted access-expiry" hidden></p>
+      <div id="admin-subjects" role="group" aria-label="วิชาที่ดูแล" hidden>
+        <span>วิชาที่ดูแล</span>
+        <button type="button" data-course="math">Math</button>
+        <button type="button" data-course="verbal">Verbal</button>
+      </div>
       <nav class="checkpoint-tabs" aria-label="เมนูการเรียน" data-en-label="Student menu">
         <div class="tab-group">
           <strong class="tab-group-title">Checkpoint</strong>
@@ -391,9 +396,11 @@
       <form id="staff-form">
         <label>ชื่อผู้ดูแล<input name="display_name" required maxlength="100"></label>
         <label>อีเมลที่ยืนยันแล้ว<input name="email" type="email" required></label>
+        <div class="scope-options"><label><input type="checkbox" name="math" checked> Math</label><label><input type="checkbox" name="verbal"> Verbal</label></div>
         <button type="submit">เพิ่ม Admin</button>
       </form>
     </div>
+    <select id="staff-filter" aria-label="กรองกิจกรรมตามวิชา" hidden><option value="">ทุกกิจกรรม</option><option value="math">Math</option><option value="verbal">Verbal</option><option value="system">การจัดการผู้ดูแล</option></select>
     <p role="status" id="staff-message"></p>
     <div id="staff-output"></div>
   </dialog>
@@ -412,6 +419,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=134"></script>
+  <script type="module" src="app.js?v=135"></script>
 </body>
 </html>

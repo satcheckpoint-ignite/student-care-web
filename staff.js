@@ -8,7 +8,7 @@ const labels = {
   exam_practice_links:'การผูกแบบฝึกหัด', exam_practice_assignments:'แบบฝึกหัดเสริม',
   seven_tests:'7Days11Tests',past_paper_links:'ข้อสอบเก่า',staff:'ผู้ดูแล'
 };
-const actions = {INSERT:'เพิ่ม',UPDATE:'แก้ไข',DELETE:'ลบ',present:'เช็กชื่อเข้าเรียน',absent:'ยกเลิกเช็กชื่อ',
+const actions = {scopes:'แก้ไขวิชาที่ดูแล',INSERT:'เพิ่ม',UPDATE:'แก้ไข',DELETE:'ลบ',present:'เช็กชื่อเข้าเรียน',absent:'ยกเลิกเช็กชื่อ',
   cancel:'ยกเลิก',hide:'ซ่อน',add:'เพิ่มสิทธิ์',suspend:'ระงับสิทธิ์',restore:'คืนสิทธิ์',bootstrap:'ตั้ง Super Admin'};
 const date = new Intl.DateTimeFormat('th-TH',{dateStyle:'medium',timeStyle:'medium',timeZone:'Asia/Bangkok'});
 function append(node,tag,text){
@@ -43,13 +43,17 @@ export function mountStaff(db){
     catch {get('staff-link').select();message.textContent='เลือกลิงก์แล้ว กรุณาคัดลอกด้วยตนเอง'}
   };
   let busy=false;
-  async function change(action,name,email,id=null){
-    if(busy||!confirm(actions[action]+' Admin ให้ '+name+' ('+email+') ใช่ไหม?'))return;
+  async function change(action,name,email,id=null,box=form){
+    const math=!!box.querySelector('[name=math]')?.checked, verbal=!!box.querySelector('[name=verbal]')?.checked;
+    const editing=action==='add'||action==='scopes';
+    if(editing&&!math&&!verbal){message.textContent='เลือกอย่างน้อยหนึ่งวิชา';return}
+    const detail=editing?' · '+[math&&'Math',verbal&&'Verbal'].filter(Boolean).join(' + '):'';
+    if(busy||!confirm(actions[action]+' Admin ให้ '+name+' ('+email+')'+detail+' ใช่ไหม?'))return;
     const version=revision;
     busy=true;
     message.textContent='กำลังบันทึก…';
     try{
-      const {data,error}=await db.rpc('cp_staff_change',{p_action:action,p_name:name,p_email:email,p_id:id});
+      const {data,error}=await db.rpc('cp_staff_change',{p_action:action,p_name:name,p_email:email,p_id:id,p_math:math,p_verbal:verbal});
       if(version!==revision)return;
       if(error||data!==true)throw error;
       form.reset();
@@ -73,12 +77,25 @@ export function mountStaff(db){
     const item=append(output,'article',''),info=append(item,'div','');
     append(info,'strong',row.name+' · '+(row.owner?'Super Admin':'Admin'));
     append(info,'small',row.email+' · '+(row.active?'ใช้งานอยู่':'ระงับแล้ว'));
+    if(row.owner)append(info,'small','Math + Verbal');
+    else {
+      const box=append(info,'div','');
+      box.className='scope-options';
+      for(const key of ['math','verbal']){
+        const label=append(box,'label','');
+        const check=append(label,'input','');
+        check.type='checkbox';check.name=key;check.checked=row[key];
+        label.append(key==='math'?' Math':' Verbal');
+      }
+      append(box,'button','บันทึกวิชา').onclick=()=>change('scopes',row.name,row.email,row.id,box);
+    }
     if(!row.owner)append(item,'button',row.active?'ระงับสิทธิ์':'คืนสิทธิ์').onclick=()=>
       change(row.active?'suspend':'restore',row.name,row.email,row.id);
   }
   function event(row){
     const item=append(output,'article',''),info=append(item,'div','');
-    append(info,'strong',row.actor_name+' · '+(actions[row.operation]||row.operation)+' '+(labels[row.kind]||row.kind));
+    const subject={math:'Math',verbal:'Verbal',system:'ระบบ'}[row.subject];
+    append(info,'strong',subject+' · '+row.actor_name+' · '+(actions[row.operation]||row.operation)+' '+(row.subject==='verbal'&&row.kind==='seven_tests'?'Marathon':labels[row.kind]||row.kind));
     if(row.label)append(info,'div',row.label);
     append(info,'small',date.format(new Date(row.happened))+' น. (ไทย)');
     const details=append(info,'details','');
@@ -88,12 +105,13 @@ export function mountStaff(db){
   async function load(history,before=null,status=''){
     const version=++revision;
     get('staff-add').hidden=history;
+    get('staff-filter').hidden=!history;
     team.setAttribute('aria-pressed',String(!history));
     log.setAttribute('aria-pressed',String(history));
     if(!before)output.replaceChildren();
     message.textContent='กำลังโหลด…';
     try{
-      const {data,error}=history?await db.rpc('cp_activity',{p_before:before}):await db.rpc('cp_staff_list');
+      const {data,error}=history?await db.rpc('cp_activity',{p_before:before,p_subject:get('staff-filter').value||null}):await db.rpc('cp_staff_list');
       if(version!==revision)return;
       if(error||!Array.isArray(data))throw error;
       output.querySelector('.more')?.remove();
@@ -108,6 +126,7 @@ export function mountStaff(db){
     }
   }
   team.onclick=()=>load(false);
+  get('staff-filter').onchange=()=>load(true);
   log.onclick=()=>load(true);
   open.onclick=()=>{panel.showModal();load(false)};
 }

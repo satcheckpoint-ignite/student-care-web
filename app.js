@@ -1,13 +1,13 @@
-import { mountStaff, resetStaff } from './staff.js?v=1';
+import { mountStaff, resetStaff } from './staff.js?v=2';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=2';
 import { createStudentHome } from './student-home.js?v=10';
 import { privacy } from './privacy.js?v=2';
 import { createAvatarPicker } from './profile-avatar.js?v=6';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=10';
 import { projectUrl, publishableKey } from './config.js';
-import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=48';
+import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=49';
 import { createOperations } from './operations.js?v=10';
-import { createExams } from './exams.js?v=77';
+import { createExams } from './exams.js?v=78';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
@@ -513,6 +513,8 @@ async function showSession(authUser, retries = 6) {
   if (!byId('registered').hidden) showAccessMode(false);
   const version = ++viewVersion;
   resetStaff();
+  byId('admin-subjects').hidden = true;
+  delete document.body.dataset.adminSubject;
   resetAdmin();
   home.reset();
   privacy.reset();
@@ -594,10 +596,44 @@ async function showSession(authUser, retries = 6) {
     return;
   }
   const admin = data.role === 'admin';
+  let scopes = null, subject = null;
+  if (admin) {
+    const result = await db.rpc('cp_my_subjects');
+    if (version !== viewVersion) return;
+    scopes = result.data;
+    if (result.error || !(scopes?.math || scopes?.verbal)) {
+      notify('ตรวจสอบสิทธิ์วิชาไม่สำเร็จ กรุณาโหลดใหม่หรือติดต่อ Super Admin');
+      return;
+    }
+    const key = 'admin-subject-' + userId;
+    subject = scopes.verbal && (!scopes.math || sessionStorage.getItem(key) === 'verbal') ? 'verbal' : 'math';
+    document.body.dataset.adminSubject = subject;
+    const switcher = byId('admin-subjects');
+    switcher.hidden = false;
+    for (const btn of switcher.querySelectorAll('button')) {
+      const value = btn.dataset.course;
+      btn.hidden = !scopes[value];
+      btn.setAttribute('aria-pressed',String(subject === value));
+      btn.onclick = () => {
+        if (value === subject || !scopes[value]) return;
+        sessionStorage.setItem(key,value);
+        location.reload();
+      };
+    }
+    const series = subject === 'verbal' ? 'Marathon' : '7Days11Tests';
+    byId('seven-tabs-title').textContent = series;
+    for (const btn of [byId('show-seven'),byId('show-monitor')]) {
+      btn.querySelector('.tab-brand').textContent = ' ' + series;
+      btn.setAttribute('aria-label',btn.textContent.trim());
+    }
+    document.querySelector('#seven-monitor h2').textContent = 'ติดตามการสอบ ' + series;
+    byId('seven-title-hint').textContent = 'ระบบจะเติม “' + series + ' · ” หน้าชื่อชุดให้อัตโนมัติ';
+    document.querySelector('[name=lesson_title]').placeholder = subject === 'verbal' ? 'เช่น Reading หรือ Writing' : 'เช่น Algebra หรือ Problem Solving';
+  }
   const nickname = authUser.user_metadata?.display_name;
   const displayName = !admin && typeof nickname === 'string' && nickname.trim()
     ? nickname.trim().slice(0, 100) : data.display_name;
-  currentUser = { ...data, display_name: displayName, ...rights, studentSeven: data.role === 'student' && rights.seven_days === true, exams: admin, seven: admin, monitor: admin, reports: admin, operations: admin, practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
+  currentUser = { ...data, subject, scopes, display_name: displayName, ...rights, studentSeven: data.role === 'student' && rights.seven_days === true, exams: admin, seven: admin, monitor: admin, reports: admin, operations: admin, practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
   applyLanguage(!admin);
   if (!admin) watchCancellationNotices(currentUser);
   exams.setUser(currentUser);
@@ -623,11 +659,7 @@ async function showSession(authUser, retries = 6) {
   papersTab.disabled = !rights.papers;
   if (admin) {
     mountAdmin(byId('identity').textContent);
-    db.rpc('cp_is_super').then(result => {
-      if (version !== viewVersion) return;
-      if (result.error) notify('ตรวจสิทธิ์ Super Admin ไม่สำเร็จ กรุณาโหลดหน้าใหม่');
-      else if (result.data === true) mountStaff(db);
-    });
+    if (scopes.owner) mountStaff(db);
   }
   if (admin) bookingTab.closest('.checkpoint-tabs').prepend(papersTab);
   else bookingTab.after(papersTab);
@@ -876,6 +908,13 @@ async function start() {
     const callback = new URLSearchParams(location.hash.slice(1));
     const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
     db = createClient(projectUrl, publishableKey);
+    const rpc = db.rpc.bind(db);
+    const sharedCalls = new Set(['slot_exam','slot_exam_timing','calendar_booking_modes','calendar_booking_week','checkpoint_past_papers','seven_exam']);
+    db.rpc = (name,...args) => {
+      const verbal = document.body.dataset.adminSubject === 'verbal';
+      const scoped = name.startsWith('admin_') || sharedCalls.has(name);
+      return rpc(verbal && scoped ? 'v_' + name : name,...args);
+    };
     avatar = createAvatarPicker(db);
     exams = createExams(db, {
       onStudentFinish: avatar.celebrate,
@@ -916,8 +955,8 @@ async function start() {
     setInterval(async () => {
       const profile = currentUser;
       if (profile?.role === 'admin') {
-        const result = await db.from('profiles').select('role').eq('id',profile.id).maybeSingle();
-        if (currentUser === profile && !result.error && result.data?.role !== 'admin') await showSession(signedInUser);
+        const result = await db.rpc('cp_my_subjects');
+        if (currentUser === profile && !result.error && ['math','verbal','owner'].some(k => result.data?.[k] !== profile.scopes[k])) location.reload();
         return;
       }
       if (profile?.role !== 'student') return;

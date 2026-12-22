@@ -1,9 +1,10 @@
+import { verbalTags } from './verbal-skills.js';
 import { examFields, roundError } from './round-exams.js?v=1';
 import { adminIcon } from './admin-ui.js?v=2';
 import { createExamClock } from './exam-clock.js?v=1';
-import { createSeven, sevenTags, sevenWindow } from './seven.js?v=10';
+import { createSeven, sevenTags, sevenWindow } from './seven.js?v=11';
 import { t, dateFormatter } from './student-language.js?v=10';
-import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=16';
+import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=17';
 
 const byId = id => document.getElementById(id);
 const labels = ['A', 'B', 'C', 'D'];
@@ -96,7 +97,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
   const resetButton = byId('exam-new');
   const mode = byId('exam-author-mode');
   const message = byId('exam-list-status');
-  const sevenPrefix = '7Days11Tests · ';
+  let sevenPrefix = '7Days11Tests · ', verbal = false;
   const titleLimit = author.elements.title.maxLength;
   let collection = 'exams';
   let listVersion = 0;
@@ -161,7 +162,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     stopAttempt();
     status.textContent = '';
     body.replaceChildren();
-    byId('exam-dialog-title').textContent = data.title || '7Days11Tests';
+    byId('exam-dialog-title').textContent = data.title || sevenPrefix.split(' ')[0];
     showExamMode(slot, data, request);
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
@@ -201,7 +202,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     const kind = control(editor, 'รูปแบบคำตอบ', 'select');
     selectOption(kind, 'เลือกตอบ A–D', 'choice');
     selectOption(kind, 'Grid-in (กรอกตัวเลข)', 'grid');
-    const tags = questionTags(editor, collection === 'seven' ? sevenTags : checkpointSubjects);
+    const tags = questionTags(editor, verbal ? verbalTags : collection === 'seven' ? sevenTags : checkpointSubjects);
     const prompt = control(editor, 'โจทย์', 'textarea', 8000);
     prompt.rows = 9;
     prompt.placeholder = 'พิมพ์โจทย์ หรือใช้ปุ่มช่วยแทรกสมการ รูป และตาราง';
@@ -684,7 +685,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     if (collection === 'seven') {
       const bad = draft.findIndex(entry => {
         const tags = entry.tags.read();
-        return tags.length !== 2 || !sevenTags.get(tags[0])?.includes(tags[1]);
+        return tags.length !== 2 || !(verbal ? verbalTags : sevenTags).get(tags[0])?.includes(tags[1]);
       });
       if (bad >= 0) {
         showAuthorQuestion(bad);
@@ -727,7 +728,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     if (collection === 'seven') {
       if (title && !title.startsWith(sevenPrefix)) title = sevenPrefix + title;
     } else if (title.startsWith(sevenPrefix)) {
-      message.textContent = 'กรุณาสร้างชุดนี้ในแท็บชุดข้อสอบ 7Days11Tests';
+      message.textContent = 'กรุณาสร้างชุดนี้ในแท็บชุดข้อสอบ ' + sevenPrefix.split(' ')[0];
       author.elements.title.focus();
       return;
     }
@@ -1759,6 +1760,8 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     setPracticeCount,
     setUser(profile) {
       user = profile;
+      verbal = profile?.subject === 'verbal';
+      sevenPrefix = verbal ? 'Marathon · ' : '7Days11Tests · ';
       seven.setUser(profile);
       listVersion++;
       if (!profile) {

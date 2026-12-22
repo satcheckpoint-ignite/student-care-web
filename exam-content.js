@@ -1,3 +1,4 @@
+const examBucket = () => document.body.dataset.adminSubject === 'verbal' ? 'verbal-exam-images' : 'exam-images';
 import { projectUrl, publishableKey } from './config.js';
 
 const imageTypes = ['image/png', 'image/jpeg', 'image/webp'];
@@ -39,7 +40,7 @@ async function readPrivateImage(db, path) {
   const { data, error } = await db.auth.getSession();
   const token = data?.session?.access_token;
   if (error || !token) return null;
-  const response = await fetch(projectUrl + '/storage/v1/object/authenticated/exam-images/' + encodeURIComponent(path), {
+  const response = await fetch(projectUrl + '/storage/v1/object/authenticated/' + examBucket() + '/' + encodeURIComponent(path), {
     headers: { apikey: publishableKey, Authorization: 'Bearer ' + token },
     cache: 'no-store',
   });
@@ -657,7 +658,7 @@ export function enhanceExamField(field, db, shortcuts = false) {
         return;
       }
       message.textContent = 'กำลังอัปโหลด WebP…';
-      const { error } = await db.storage.from('exam-images').upload(path, webp, {
+      const { error } = await db.storage.from(examBucket()).upload(path, webp, {
         contentType: 'image/webp', cacheControl: '0', upsert: false,
       });
       if (error) throw error;

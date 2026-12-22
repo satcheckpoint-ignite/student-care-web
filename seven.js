@@ -1,4 +1,4 @@
-import { createMonitor } from './seven-monitor.js?v=2';
+import { createMonitor } from './seven-monitor.js?v=3';
 import {domains, skills, domain} from './seven-skills.js?v=1';
 export const sevenTags = new Map(domains.map((name,d)=>[name,skills.filter((_,i)=>domain(i)===d)]));
 const date = new Intl.DateTimeFormat('th-TH-u-ca-gregory',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'});
@@ -77,10 +77,12 @@ export function createSeven(db, openExam){
   async function report(id,student,stillOpen=()=>true){
     const args={id,student}, data=await rpc('report',args);
     if(!stillOpen())return;
+    data.verbal=session.subject==='verbal';
+    reportDialog.setAttribute('aria-label',data.verbal?'Marathon Report':'7Days11Tests Report');
     active={args,data};
     frame=document.createElement('iframe');
     frame.title='Full-test score report';
-    frame.src='./seven-report.html?v=4';
+    frame.src='./seven-report.html?v=5';
     reportDialog.replaceChildren(frame);
     reportDialog.showModal();
   }
