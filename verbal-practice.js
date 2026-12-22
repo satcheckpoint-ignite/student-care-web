@@ -1,3 +1,4 @@
+import { enhanceExamField, renderExamContent } from './exam-content.js?v=18';
 import { verbalTags } from './verbal-skills.js';
 const defaults=['Form, Structure, and Sense','Boundaries','Transitions','Rhetorical Synthesis','Words in Context','Central Ideas and Details','Cross-Text Connections','Command of Evidence','Command of Evidence','Text Structure and Purpose','Inferences','Central Ideas and Details'];
 const units=['Grammar','Punctuation','Transition','Bullet Points','Words in Context','Central Ideas and Details','Paired Texts','Support & Weaken','Infographics','Text Structure and Purpose','Inference','Fiction & Poetry'];
@@ -14,6 +15,10 @@ function add(parent,tag,text='',cls=''){
 export function createPracticeBank(db,admin){
   const root=document.getElementById('verbal-practice');
   let disposed=false, busy=false, run=null, tick=0, timer, data, status, filter=1, query='';
+  const images=new Map();
+  function rich(parent,text){
+    renderExamContent(parent,text,db,images,'verbal-exam-images');
+  }
   const row=p=>add(p,'div','','vp-row');
   function button(parent,text,fn,cls='secondary'){
     const b=add(parent,'button',text,cls);
@@ -48,7 +53,7 @@ export function createPracticeBank(db,admin){
     return data;
   }
   function clear(){
-    clearInterval(timer);run=null;tick=0;root.replaceChildren();
+    images.clear();clearInterval(timer);run=null;tick=0;root.replaceChildren();
   }
   function heading(text,back){
     clear();const bar=row(root);
@@ -138,7 +143,12 @@ export function createPracticeBank(db,admin){
   function editor(set,i){
     const q=set.q[i]||{p:'',o:['','','',''],a:0,h:''};
     let dirty=false;
-    function leave(fn){if(!dirty||confirm('ออกโดยไม่บันทึกการแก้ไขข้อนี้?'))return fn()}
+    function uploading(){
+      if(!root.querySelector('.rich-tools[aria-busy=true]'))return false;
+      alert('กรุณารอให้อัปโหลดรูปเสร็จก่อน');
+      return true;
+    }
+    function leave(fn){if(uploading())return;if(!dirty||confirm('ออกโดยไม่บันทึกการแก้ไขข้อนี้?'))return fn()}
     heading(title(set.id),()=>leave(()=>list()));
     add(root,'p',set.q.length+'/15 ข้อ · '+(set.published?'เปิดฝึกแล้ว':'ฉบับร่าง')+' · บันทึกข้อจะพักการเผยแพร่และเริ่มงานค้างของชุดนี้ใหม่');
     const nav=row(root);
@@ -167,17 +177,34 @@ export function createPracticeBank(db,admin){
     const prompt=field('ข้อ '+(i+1)+' · บทอ่านและโจทย์',q.p);
     prompt.rows=5;
     const opts=add(form,'div','','vp-options');
-    const choices=q.o.map((o,j)=>field(letters[j],o,'textarea',opts));
+    const choices=q.o.map((o,j)=>field(letters[j],o,'textarea',add(opts,'div')));
     const correct=add(add(form,'label','เฉลย'),'select');
     for(const l of letters)add(correct,'option',l);
     correct.selectedIndex=q.a;
     const hint=field('เฉลย/Explanation',q.h);
+    for(const el of [prompt,...choices,hint]){
+      el.maxLength=8000;
+      enhanceExamField(el,db);
+    }
+    const preview=add(form,'details','','vp-preview');
+    add(preview,'summary','ดูตัวอย่างโจทย์ ตัวเลือก และเฉลย');
+    function refreshPreview(){
+      if(!preview.open)return;
+      const body=add(preview,'div');
+      rich(add(body,'p'),prompt.value);
+      choices.forEach((choice,j)=>rich(add(body,'div',letters[j]+'. '),choice.value));
+      add(body,'strong','เฉลย/Explanation · '+letters[correct.selectedIndex]);
+      rich(add(body,'p'),hint.value);
+      preview.replaceChildren(preview.firstElementChild,body);
+    }
+    preview.ontoggle=refreshPreview;
+    form.addEventListener('input',refreshPreview);
     const pdf=field('ลิงก์ PDF เฉลยของชุด (ถ้ามี)',set.pdf,'input');pdf.type='url';pdf.required=false;pdf.pattern='https://.+';
     const draft=field('สถานะเฉลย','', 'select');
     add(draft,'option','เฉลยร่าง');add(draft,'option','ครูตรวจแล้ว');draft.selectedIndex=set.provisional?0:1;
     const actions=row(form);
     const save=async live=>{
-      if(!form.reportValidity())return;
+      if(uploading()||!form.reportValidity())return;
       const item={domain:domain.value,questionType:questionType.value,level:level.value,p:prompt.value.trim(),o:choices.map(el=>el.value.trim()),a:correct.selectedIndex,h:hint.value.trim()};
       if(!item.p||!item.h||item.o.includes('')||new Set(item.o).size!==4)return alert('กรอกข้อมูลให้ครบและใช้ตัวเลือกที่ไม่ซ้ำกัน');
       const items=set.q.slice();items[i]=item;
@@ -230,14 +257,15 @@ export function createPracticeBank(db,admin){
       const left=add(body,'div');
       const cut=q.p.indexOf(' Which choice ');
       add(left,'strong','Question '+(i+1)+' / 15');
-      add(left,'p',cut<0?q.p:q.p.slice(0,cut),'vp-text');
+      rich(add(left,'div','','vp-text'),cut<0?q.p:q.p.slice(0,cut));
       const right=add(body,'div');
-      if(cut>=0)add(right,'h3',q.p.slice(cut));
+      if(cut>=0)rich(add(right,'h3'),q.p.slice(cut));
       q.o.forEach((o,j)=>{
-        const b=button(right,letters[j]+'.  '+o,async()=>{
+        const b=button(right,letters[j]+'. ',async()=>{
           r.answers[i]=r.answers[i]===j?null:j;
           draw();await persist();
         },'secondary vp-choice');
+        rich(add(b,'span'),o);
         b.setAttribute('aria-pressed',String(r.answers[i]===j));
       });
       const actions=row(root);
@@ -281,8 +309,8 @@ export function createPracticeBank(db,admin){
     add(root,'h3','เฉลยรายข้อ');
     r.solution.forEach((q,i)=>{
       const block=add(root,'article','','vp-solution');
-      add(block,'p',(i+1)+'. '+q.p);
-      add(block,'strong',letters[q.a]+'. '+q.o[q.a]);add(block,'p',q.h);
+      rich(add(block,'div',(i+1)+'. '),q.p);
+      rich(add(block,'strong',letters[q.a]+'. '),q.o[q.a]);rich(add(block,'div'),q.h);
     });
   }
   document.addEventListener('visibilitychange',countTime);

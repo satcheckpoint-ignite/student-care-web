@@ -31,3 +31,15 @@
 .vp-list{list-style:none;margin:0;padding:0}
 .vp-list>li{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:16px var(--pad,16px);border-top:1px solid var(--line,#eadcd5)}
 #verbal-practice .vp-tags{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));gap:12px}
+
+#verbal-practice .rich-tools{margin:.4rem 0 1rem;min-width:0}
+#verbal-practice .rich-tools button{font-size:.85rem;padding:5px 9px;min-height:34px}
+#verbal-practice .rich-tools label{margin:0}
+#verbal-practice .rich-tools select{width:auto;padding:6px}
+#verbal-practice .vp-options>div{min-width:0}
+#verbal-practice .exam-image{display:block;max-width:100%;height:auto;margin:8px auto}
+#verbal-practice .vp-choice{display:flex;align-items:baseline;gap:.6rem}
+#verbal-practice .vp-choice>span{min-width:0;flex:1}
+#verbal-practice .vp-preview{margin:16px 0;padding:14px;background:#fcf7f2;border-radius:12px}
+#verbal-practice .vp-preview summary{cursor:pointer;font-weight:700}
+#verbal-practice .vp-preview>div>div{padding:8px 0;border-top:1px solid #eadcd5}

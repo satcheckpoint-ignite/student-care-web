@@ -36,11 +36,11 @@ function renderMath(element, value, displayMode = false) {
   window.katex.render(value, element, { displayMode, throwOnError: false, trust: false, maxExpand: 100, maxSize: 10 });
 }
 
-async function readPrivateImage(db, path) {
+async function readPrivateImage(db, path, bucket = examBucket()) {
   const { data, error } = await db.auth.getSession();
   const token = data?.session?.access_token;
   if (error || !token) return null;
-  const response = await fetch(projectUrl + '/storage/v1/object/authenticated/' + examBucket() + '/' + encodeURIComponent(path), {
+  const response = await fetch(projectUrl + '/storage/v1/object/authenticated/' + bucket + '/' + encodeURIComponent(path), {
     headers: { apikey: publishableKey, Authorization: 'Bearer ' + token },
     cache: 'no-store',
   });
@@ -635,6 +635,7 @@ export function enhanceExamField(field, db, shortcuts = false) {
       return;
     }
     upload.disabled = true;
+    tools.setAttribute('aria-busy','true');
     try {
       message.textContent = 'กำลังเปิดตัวอย่างรูป…';
       let webp;
@@ -669,6 +670,7 @@ export function enhanceExamField(field, db, shortcuts = false) {
       message.textContent = 'อัปโหลดรูปไม่สำเร็จ กรุณาลองใหม่';
     } finally {
       upload.disabled = false;
+      tools.removeAttribute('aria-busy');
     }
   }
   file.addEventListener('change', () => {
@@ -726,7 +728,7 @@ function appendMath(parent, text) {
   }
   parent.append(document.createTextNode(text.slice(offset)));
 }
-function appendInline(parent, text, db, images) {
+function appendInline(parent, text, db, images, bucket) {
   let offset = 0;
   for (const match of text.matchAll(imageToken)) {
     appendMath(parent, text.slice(offset, match.index));
@@ -737,7 +739,7 @@ function appendInline(parent, text, db, images) {
     const path = match[1];
     let pending = images?.get(path);
     if (!pending) {
-      pending = readPrivateImage(db, path).catch(() => null);
+      pending = readPrivateImage(db, path, bucket).catch(() => null);
       images?.set(path, pending);
     }
     void pending.then(data => {
@@ -749,7 +751,7 @@ function appendInline(parent, text, db, images) {
   appendMath(parent, text.slice(offset));
 }
 
-export function renderExamContent(parent, text, db, images) {
+export function renderExamContent(parent, text, db, images, bucket) {
   const lines = text.split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     if (!/^\s*\|.*\|\s*$/.test(lines[i])) {
@@ -765,7 +767,7 @@ export function renderExamContent(parent, text, db, images) {
       parent.append(line);
       const centered = lines[i].startsWith(centerPrefix);
       if (centered) line.classList.add('exam-centered-text');
-      appendInline(line, centered ? lines[i].slice(centerPrefix.length) : lines[i], db, images);
+      appendInline(line, centered ? lines[i].slice(centerPrefix.length) : lines[i], db, images, bucket);
       continue;
     }
     const wrapper = document.createElement('span');
@@ -781,7 +783,7 @@ export function renderExamContent(parent, text, db, images) {
         const el = document.createElement(first ? 'th' : 'td');
         if (first) el.scope = 'col';
         row.append(el);
-        appendInline(el, cell.trim(), db, images);
+        appendInline(el, cell.trim(), db, images, bucket);
       }
       first = false;
     }
