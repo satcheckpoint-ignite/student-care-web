@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ลงทะเบียนเจ้าหน้าที่ · SAT Checkpoint</title>
+<link rel="stylesheet" href="style.css?v=105">
+<link rel="stylesheet" href="admin.css?v=5">
+<main id="staff-registration">
+<h1>ลงทะเบียนเจ้าหน้าที่</h1>
+<p>สำหรับทีม SAT Checkpoint เท่านั้น หลังยืนยันอีเมล กรุณาแจ้ง Super Admin ให้เพิ่มสิทธิ์ก่อนเข้าสู่ระบบ</p>
+<form id="signup">
+<label>อีเมลเจ้าหน้าที่<input name="email" type="email" required autocomplete="email"></label>
+<label>ตั้งรหัสผ่านอย่างน้อย 12 ตัวอักษร<input name="password" type="password" required minlength="12" autocomplete="new-password"></label>
+<label>ยืนยันรหัสผ่าน<input name="repeat" type="password" required autocomplete="new-password"></label>
+<button>ลงทะเบียนเจ้าหน้าที่</button>
+</form>
+<p id="feedback" role="status"></p>
+<a href="./">กลับไปหน้าเข้าสู่ระบบ</a>
+</main>
+<script type="module">
+import {projectUrl,publishableKey} from './config.js';
+const form=document.getElementById('signup'),feedback=document.getElementById('feedback');
+form.onsubmit=async event=>{
+  event.preventDefault();
+  const values=new FormData(form),email=values.get('email').trim(),password=values.get('password');
+  if(password!==values.get('repeat')){feedback.textContent='รหัสผ่านทั้งสองช่องไม่ตรงกัน';return}
+  const button=form.querySelector('button');
+  button.disabled=true;
+  try{
+    const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+    const db=createClient(projectUrl,publishableKey,{auth:{persistSession:false,detectSessionInUrl:false,autoRefreshToken:false}});
+    const {error}=await db.auth.signUp({email,password,options:{data:{staff_signup:true},emailRedirectTo:new URL('.',location.href).href}});
+    if(error)throw error;
+    form.reset();form.hidden=true;
+    feedback.textContent='ตรวจอีเมลที่ '+email+' รวมถึง Spam/Junk เพื่อยืนยันบัญชี แล้วแจ้งอีเมลนี้ให้ Super Admin อนุมัติ หากเคยสมัครเป็นนักเรียนแล้ว กรุณาใช้อีเมลอื่น';
+  }catch{feedback.textContent='ลงทะเบียนไม่สำเร็จ กรุณาตรวจข้อมูลแล้วลองอีกครั้ง'}
+  finally{button.disabled=false}
+};
+</script></html>

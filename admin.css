@@ -620,3 +620,30 @@ body.admin-view:has(#dashboard:not([hidden])) > .bar {
 #round-choices select, #exam-dialog-body select { width:100%; min-width:0; max-width:100%; }
 
 .admin-view .admin-create-round { margin-top:12px; }
+.super-admin .wordmark::after { content:"Super Admin"; white-space:nowrap }
+#staff-panel,#staff-registration { width:min(94vw,700px); padding:24px; color:#382c30; border:1px solid #ebdfd5; border-radius:20px; background:white; overflow-wrap:anywhere }
+#staff-registration { margin:6vh auto; max-width:500px }
+#staff-panel { max-height:90dvh; margin:auto }
+#staff-panel::backdrop { background:#24101580 }
+#staff-panel header,#staff-panel article,#staff-panel nav,#staff-add .copy { display:flex; align-items:center; justify-content:space-between; gap:10px }
+#staff-panel h2 { margin:0 }
+#staff-panel nav { justify-content:start; margin:16px 0 }
+#staff-panel button,#manage-staff { font:inherit; font-weight:650; background:white; color:#801b28; border:1px solid #e3cfcc; padding:8px 12px; border-radius:10px; white-space:nowrap }
+#staff-panel [aria-pressed=true],#staff-form button { background:#801b28; color:white }
+#staff-add { background:#fff7eb; border-radius:14px; padding:16px; font-size:14px }
+#staff-form { display:grid; grid-template-columns:1fr 1.3fr auto; align-items:end; gap:10px; margin-top:12px }
+#staff-registration form:not([hidden]) { display:grid; gap:16px }
+#staff-panel input,#staff-registration input { width:100%; min-width:0; display:block; margin-top:4px; border:1px solid #ddccc1; background:white; color:#32262a; border-radius:9px; font:inherit; padding:10px }
+#staff-panel label { min-width:0 }
+#staff-panel article { padding:14px 0; border-top:1px solid #eee5df }
+#staff-panel article small,#staff-panel summary { display:block; color:#685f62; font-size:13px }
+#staff-panel summary { cursor:pointer; text-decoration:underline }
+#staff-message { color:#801b28; position:sticky; top:0; background:white }
+@media(max-width:700px){
+ #staff-form { grid-template-columns:1fr }
+ #staff-panel { padding:14px }
+ #staff-panel button,#manage-staff { font-size:14px;padding:7px }
+ .super-admin .wordmark-app,.super-admin .wordmark::after { display:none }
+ .super-admin #manage-staff { margin-left:auto }
+ .super-admin #admin-name:not([hidden]) ~ #logout { margin-left:0 }
+}

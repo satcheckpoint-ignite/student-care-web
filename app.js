@@ -1,3 +1,4 @@
+import { mountStaff, resetStaff } from './staff.js?v=1';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=2';
 import { createStudentHome } from './student-home.js?v=10';
 import { privacy } from './privacy.js?v=2';
@@ -511,6 +512,7 @@ async function showSession(authUser, retries = 6) {
   clearTimeout(syncRetry);
   if (!byId('registered').hidden) showAccessMode(false);
   const version = ++viewVersion;
+  resetStaff();
   resetAdmin();
   home.reset();
   privacy.reset();
@@ -546,6 +548,10 @@ async function showSession(authUser, retries = 6) {
   if (version !== viewVersion) return;
   if (error) {
     notify('ตรวจบัญชีไม่สำเร็จ กรุณาโหลดหน้าใหม่ / Unable to check account. Please reload.');
+    return;
+  }
+  if (data?.role === 'suspended' || (!data && authUser.user_metadata?.staff_signup === true)) {
+    notify(data ? 'บัญชีผู้ดูแลถูกระงับ กรุณาติดต่อ Super Admin' : 'ยืนยันอีเมลแล้ว กรุณาแจ้ง Super Admin เพิ่มสิทธิ์ จากนั้นเข้าสู่ระบบอีกครั้ง');
     return;
   }
   if (data?.role !== 'admin') {
@@ -615,7 +621,14 @@ async function showSession(authUser, retries = 6) {
   byId('show-exams').hidden = !admin;
   const papersTab = byId('show-papers');
   papersTab.disabled = !rights.papers;
-  if (admin) mountAdmin(byId('identity').textContent);
+  if (admin) {
+    mountAdmin(byId('identity').textContent);
+    db.rpc('cp_is_super').then(result => {
+      if (version !== viewVersion) return;
+      if (result.error) notify('ตรวจสิทธิ์ Super Admin ไม่สำเร็จ กรุณาโหลดหน้าใหม่');
+      else if (result.data === true) mountStaff(db);
+    });
+  }
   if (admin) bookingTab.closest('.checkpoint-tabs').prepend(papersTab);
   else bookingTab.after(papersTab);
   byId('show-seven').hidden = !admin;
@@ -902,6 +915,11 @@ async function start() {
     }
     setInterval(async () => {
       const profile = currentUser;
+      if (profile?.role === 'admin') {
+        const result = await db.from('profiles').select('role').eq('id',profile.id).maybeSingle();
+        if (currentUser === profile && !result.error && result.data?.role !== 'admin') await showSession(signedInUser);
+        return;
+      }
       if (profile?.role !== 'student') return;
       const access = await db.rpc('checkpoint_permissions');
       if (currentUser !== profile) return;
