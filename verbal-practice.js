@@ -1,4 +1,4 @@
-import { enhanceExamField, renderExamContent } from './exam-content.js?v=19';
+import { enhanceExamField, renderExamContent } from './exam-content.js?v=20';
 import { verbalTags } from './verbal-skills.js';
 const defaults=['Form, Structure, and Sense','Boundaries','Transitions','Rhetorical Synthesis','Words in Context','Central Ideas and Details','Cross-Text Connections','Command of Evidence','Command of Evidence','Text Structure and Purpose','Inferences','Central Ideas and Details'];
 const units=['Grammar','Punctuation','Transition','Bullet Points','Words in Context','Central Ideas and Details','Paired Texts','Support & Weaken','Infographics','Text Structure and Purpose','Inference','Fiction & Poetry'];
@@ -18,19 +18,19 @@ export function createPracticeBank(db,admin){
   const images=new Map();
   function rich(parent,text){
     renderExamContent(parent,text,db,images,'verbal-exam-images');
-    if (!/\[\[[ui]\]\]/.test(text)) return;
-    // Apply only the two supported marks to text, leaving images and KaTeX intact.
+    if (!/\[\[[uib]\]\]/.test(text)) return;
+    // Apply only the three supported marks to text, leaving images and KaTeX intact.
     const walker=document.createTreeWalker(parent,NodeFilter.SHOW_TEXT);
     const nodes=[];
     while(walker.nextNode()){
       if(!walker.currentNode.parentElement.closest('.katex'))nodes.push(walker.currentNode);
     }
-    const depth={u:0,i:0};
+    const depth={u:0,i:0,b:0};
     for(const node of nodes){
       const fragment=document.createDocumentFragment();
-      for(const part of node.data.split(/(\[\[\/?[ui]\]\])/)){
+      for(const part of node.data.split(/(\[\[\/?[uib]\]\])/)){
         if(!part)continue;
-        if(/^\[\[\/?[ui]\]\]$/.test(part)){
+        if(/^\[\[\/?[uib]\]\]$/.test(part)){
           const tag=part.at(-3);
           depth[tag]=Math.max(0,depth[tag]+(part[2]==='/'?-1:1));
           continue;
@@ -38,6 +38,7 @@ export function createPracticeBank(db,admin){
         let target=fragment;
         if(depth.u)target=add(target,'u');
         if(depth.i)target=add(target,'i');
+        if(depth.b)target=add(target,'b');
         target.append(part);
       }
       node.replaceWith(fragment);
@@ -210,19 +211,6 @@ export function createPracticeBank(db,admin){
       el.maxLength=8000;
       enhanceExamField(el,db,false,{ emphasis:true });
     }
-    const preview=add(form,'details','','vp-preview');
-    add(preview,'summary','ดูตัวอย่างโจทย์ ตัวเลือก และเฉลย');
-    function refreshPreview(){
-      if(!preview.open)return;
-      const body=add(preview,'div');
-      rich(add(body,'p'),prompt.value);
-      choices.forEach((choice,j)=>rich(add(body,'div',letters[j]+'. '),choice.value));
-      add(body,'strong','เฉลย/Explanation · '+letters[correct.selectedIndex]);
-      rich(add(body,'p'),hint.value);
-      preview.replaceChildren(preview.firstElementChild,body);
-    }
-    preview.ontoggle=refreshPreview;
-    form.addEventListener('input',refreshPreview);
     const pdf=field('ลิงก์ PDF เฉลยของชุด (ถ้ามี)',set.pdf,'input');pdf.type='url';pdf.required=false;pdf.pattern='https://.+';
     const draft=field('สถานะเฉลย','', 'select');
     add(draft,'option','เฉลยร่าง');add(draft,'option','ครูตรวจแล้ว');draft.selectedIndex=set.provisional?0:1;
@@ -246,6 +234,20 @@ export function createPracticeBank(db,admin){
         await rpc('save',{...set,k:set.id,published:false});await list();
       }
     });
+    const preview=add(form,'details','','vp-preview');
+    add(preview,'summary','Preview · ดูตัวอย่างโจทย์ ตัวเลือก และเฉลย');
+    function refreshPreview(){
+      if(!preview.open)return;
+      const body=add(preview,'div');
+      rich(add(body,'p'),prompt.value);
+      choices.forEach((choice,j)=>rich(add(body,'div',letters[j]+'. '),choice.value));
+      add(body,'strong','เฉลย/Explanation · '+letters[correct.selectedIndex]);
+      rich(add(body,'p'),hint.value);
+      preview.replaceChildren(preview.firstElementChild,body);
+    }
+    preview.ontoggle=refreshPreview;
+    form.addEventListener('input',refreshPreview);
+    preview.open=true;
   }
   function countTime(){
     if(!run)return;
@@ -280,7 +282,7 @@ export function createPracticeBank(db,admin){
       const i=r.pos,q=r.q[i],body=add(root,'div','','vp-options');
       const left=add(body,'div');
       let cut=q.p.indexOf(' Which choice ');
-      if(cut>=0 && ['u','i'].some(tag=>{
+      if(cut>=0 && ['u','i','b'].some(tag=>{
         const before=q.p.slice(0,cut);
         return before.lastIndexOf('[['+tag+']]')>before.lastIndexOf('[[/'+tag+']]');
       }))cut=-1;

@@ -413,13 +413,13 @@ function fieldHistory(field) {
   });
   field.addEventListener('keydown', event => {
     if (field.readOnly || event.isComposing || !(event.ctrlKey || event.metaKey) || event.altKey) return;
-    const key = event.key.toLowerCase();
+    const key = event.code === 'KeyZ' ? 'z' : event.code === 'KeyY' ? 'y' : event.key.toLowerCase();
     if (key !== 'z' && key !== 'y') return;
     event.preventDefault();
     if (key === 'y' || event.shiftKey) move(redo, undo);
     else move(undo, redo);
   });
-  return remember;
+  return { remember, undoEdit: () => move(undo, redo) };
 }
 
 
@@ -429,7 +429,7 @@ export function enhanceExamField(field, db, shortcuts = false, { emphasis = fals
   const tools = document.createElement('div');
   tools.className = 'exam-toolbar rich-tools';
   field.parentElement.after(tools);
-  const remember = fieldHistory(field);
+  const { remember, undoEdit } = fieldHistory(field);
   const insert = (content, from = field.selectionStart, to = field.selectionEnd) => {
     if (field.value.length - (to - from) + content.length > field.maxLength) {
       message.textContent = 'เนื้อหาของช่องนี้ยาวเกินกำหนด';
@@ -727,18 +727,22 @@ export function enhanceExamField(field, db, shortcuts = false, { emphasis = fals
         return;
       }
       const open = '[[' + tag + ']]', close = '[[/' + tag + ']]';
-      const other = tag === 'u' ? 'i' : 'u';
-      const nested = value.slice(0,start).endsWith(open + '[[' + other + ']]') &&
-        value.startsWith('[[/' + other + ']]' + close, end);
-      const left = nested ? start - 5 : start;
-      const right = nested ? end + 6 : end;
+      // Keep any other marks on the same selection when removing an outer mark.
+      let left = start, right = end;
+      while (left >= 5) {
+        const previous = value.slice(left-5,left);
+        if (!/^\[\[[uib]\]\]$/.test(previous) || previous === open ||
+            !value.startsWith('[[/' + previous[2] + ']]',right)) break;
+        left -= 5;
+        right += 6;
+      }
       const wrapped = value.slice(0,left).endsWith(open) && value.startsWith(close,right);
       const includesTags = selected.startsWith(open) && selected.endsWith(close);
       message.textContent = '';
       if (wrapped) {
         insert(value.slice(left,right), left-open.length, right+close.length);
       } else if (includesTags) {
-        insert(selected.replace(/\[\[\/?[ui]\]\]/g, token => token.at(-3) === tag ? '' : token));
+        insert(selected.replace(/\[\[\/?[uib]\]\]/g, token => token.at(-3) === tag ? '' : token));
       } else {
         insert(open + selected + close);
       }
@@ -748,17 +752,24 @@ export function enhanceExamField(field, db, shortcuts = false, { emphasis = fals
         field.setSelectionRange(pos, pos + length);
       }
     }
-    for (const [tag, label] of [['u','ขีดเส้นใต้'], ['i','ตัวเอียง']]) {
+    const undoButton = addButton(bar, 'ย้อนกลับ', () => {
+      if (field.readOnly || field.disabled || upload.disabled) return;
+      undoEdit();
+      field.focus();
+    });
+    undoButton.title = 'ย้อนกลับการแก้ไขในช่องนี้ (Ctrl+Z)';
+    for (const [tag, label] of [['b','ตัวหนา'], ['u','ขีดเส้นใต้'], ['i','ตัวเอียง']]) {
       const btn = addButton(bar, label, () => toggle(tag));
       btn.title = 'เลือกข้อความแล้วกดเพื่อใส่หรือยกเลิก' + label + ' (Ctrl+' + tag.toUpperCase() + ')';
       if (tag === 'u') btn.style.textDecoration = 'underline';
-      else btn.style.fontStyle = 'italic';
+      else if (tag === 'i') btn.style.fontStyle = 'italic';
+      else btn.style.fontWeight = '800';
     }
     field.addEventListener('keydown', event => {
       if (event.isComposing || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
-      if (event.code !== 'KeyU' && event.code !== 'KeyI') return;
+      if (!['KeyU','KeyI','KeyB'].includes(event.code)) return;
       event.preventDefault();
-      if (!event.repeat) toggle(event.code === 'KeyU' ? 'u' : 'i');
+      if (!event.repeat) toggle(event.code.slice(-1).toLowerCase());
     });
   }
   return tools;
