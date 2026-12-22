@@ -60,7 +60,7 @@ export function createPracticeBank(db,admin){
     data=await rpc('list');catalog(selected);
   }
   function catalog(selected){
-    heading(admin?'คลังโจทย์ Verbal':'Checkpoint Practice by Question Type');
+    heading(admin?'ชุดข้อสอบรายหัวข้อ':'Checkpoint Practice by Question Type');
     const sets=data.sets||[],history=data.history||[];
     const bar=row(root);
     if(Number.isInteger(selected))button(bar,'ทุก Unit',()=>catalog());

@@ -1,4 +1,4 @@
-import { createPracticeBank } from './verbal-practice.js?v=1';
+import { createPracticeBank } from './verbal-practice.js?v=2';
 import { mountStaff, resetStaff } from './staff.js?v=2';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=2';
 import { createStudentHome } from './student-home.js?v=11';
@@ -225,7 +225,8 @@ async function loadAppointments() {
 }
 
 let bank;
-byId('show-bank').onclick = () => selectSection('bank');
+const setType = byId('verbal-set-select');
+setType.onchange = () => selectSection(setType.value);
 document.addEventListener('student-subject', () => {
   if (currentUser?.role === 'student') bank?.show(document.body.classList.contains('student-verbal') && currentUser.course_flags?.includes('verbal_checkpoint'));
 });
@@ -233,10 +234,16 @@ async function selectSection(section, practiceSlot) {
   const user = currentUser;
   if (!user?.[section]) return;
   const examSection = section === 'exams' || section === 'seven';
-  if (examSection && !exams.selectCollection(section)) return;
+  if (examSection && !exams.selectCollection(section)) {
+    if (user.bank && activeSection === 'bank') setType.value = 'bank';
+    return;
+  }
+  const showType = user.bank && (section === 'exams' || section === 'bank');
+  byId('verbal-set-type').hidden = !showType;
+  if (showType) setType.value = section;
   activeSection = section;
   if (user.role === 'admin') bank?.show(section === 'bank');
-  byId('show-bank').setAttribute('aria-pressed',String(section === 'bank'));
+
   byId('seven-monitor').hidden = section !== 'monitor';
   byId('show-monitor').setAttribute('aria-pressed', String(section === 'monitor'));
   exams.monitor(section === 'monitor');
@@ -261,7 +268,7 @@ async function selectSection(section, practiceSlot) {
   byId('show-bookings').setAttribute('aria-pressed', String(bookingGroup));
   byId('show-papers').setAttribute('aria-pressed', String(papers));
   byId('show-seven').setAttribute('aria-pressed', String(section === 'seven'));
-  byId('show-exams').setAttribute('aria-pressed', String(section === 'exams'));
+  byId('show-exams').setAttribute('aria-pressed', String(section === 'exams' || section === 'bank'));
   byId('show-reports').setAttribute('aria-pressed', String(section === 'reports'));
   home.select(section);
   if (section === 'appointments') return loadAppointments();
@@ -409,7 +416,7 @@ byId('show-papers').addEventListener('click', () => selectSection('papers'));
 byId('show-student-seven').addEventListener('click', () => openCourseTab('studentSeven'));
 byId('show-monitor').addEventListener('click', () => selectSection('monitor'));
 byId('show-seven').addEventListener('click', () => selectSection('seven'));
-byId('show-exams').addEventListener('click', () => selectSection('exams'));
+byId('show-exams').addEventListener('click', () => selectSection(currentUser?.bank ? setType.value : 'exams'));
 byId('show-operations').addEventListener('click', () => selectSection('operations'));
 byId('show-reports').addEventListener('click', () => selectSection('reports'));
 
@@ -522,7 +529,8 @@ async function showSession(authUser, retries = 6) {
   const version = ++viewVersion;
   bank?.destroy();
   bank = null;
-  byId('show-bank').hidden = true;
+  byId('verbal-set-type').hidden = true;
+  setType.value = 'bank';
   resetStaff();
   byId('admin-subjects').hidden = true;
   delete document.body.dataset.adminSubject;
@@ -646,7 +654,7 @@ async function showSession(authUser, retries = 6) {
     ? nickname.trim().slice(0, 100) : data.display_name;
   currentUser = { ...data, subject, scopes, display_name: displayName, ...rights, studentSeven: data.role === 'student' && rights.seven_days === true, exams: admin, seven: admin, monitor: admin, reports: admin, operations: admin, practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
   currentUser.bank = admin && subject === 'verbal';
-  byId('show-bank').hidden = !currentUser.bank;
+  byId('show-exams').setAttribute('aria-controls',currentUser.bank ? 'verbal-set-type verbal-practice exam-sets' : 'exam-sets');
   if (!admin || currentUser.bank) bank = createPracticeBank(db,admin);
   applyLanguage(!admin);
   if (!admin) watchCancellationNotices(currentUser);
