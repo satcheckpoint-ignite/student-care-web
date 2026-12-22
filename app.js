@@ -1,7 +1,7 @@
 import { createPracticeBank } from './verbal-practice.js?v=9';
 import { mountStaff, resetStaff } from './staff.js?v=2';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=3';
-import { createStudentHome } from './student-home.js?v=11';
+import { createStudentHome } from './student-home.js?v=12';
 import { privacy } from './privacy.js?v=2';
 import { createAvatarPicker } from './profile-avatar.js?v=6';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=10';
@@ -225,7 +225,31 @@ async function loadAppointments() {
 }
 
 let bank, practiceHistory;
+async function verbalPapers(user) {
+  const panel = byId('verbal-papers');
+  panel.replaceChildren();
+  panel.hidden = !document.body.classList.contains('student-verbal') || !user?.course_flags?.includes('verbal_papers');
+  if (panel.hidden) return;
+  const details = document.createElement('details');
+  details.open = !user.course_flags.includes('verbal_checkpoint');
+  panel.append(details);
+  addText(details, 'summary', 'Past Papers · SAT Verbal');
+  const status = addText(details, 'p', t('กำลังโหลดข้อสอบเก่า…'));
+  const {data,error} = await db.rpc('student_verbal_papers');
+  if (currentUser !== user || !details.isConnected) return;
+  const links = data?.filter(row => /^https:\/\//i.test(row.url)) || [];
+  status.textContent = error ? t('โหลดข้อสอบเก่าไม่สำเร็จ กรุณาลองใหม่') : links.length ? '' : t('ยังไม่มีข้อสอบเผยแพร่');
+  if (error) return;
+  for (const row of links) {
+    const a = addText(details,'a',[row.heading,row.title].filter(Boolean).join(' · ') || 'Past Paper');
+    a.href = row.url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    if (row.note) addText(details,'small',row.note);
+  }
+}
 document.addEventListener('student-subject', () => {
+  if (currentUser?.role === 'student') void verbalPapers(currentUser);
   if (currentUser?.role === 'student') bank?.show(document.body.classList.contains('student-verbal') && currentUser.course_flags?.includes('verbal_checkpoint'));
 });
 async function selectSection(section, practiceSlot) {
@@ -384,11 +408,11 @@ async function renderPaperPlan(target, data, user) {
   if (years.size) years.get([...years.keys()].sort().pop()).open = true;
 }
 
-const bookingCourses = ['Intensive Digital SAT Math', 'Advance SAT Math', 'SAT Math 7 Days 11 Tests'];
+
 function courseAccessHint(section) {
   const en = document.documentElement.lang === 'en';
   if (section === 'booking') {
-    return (en ? 'For students who purchased one of these courses: ' : 'สำหรับนักเรียนที่ซื้อคอร์ส ') + bookingCourses.join(', ');
+    return en ? 'Requires active Math tutoring access.' : 'สำหรับผู้มีสิทธิ์จองติว Checkpoint Math ที่ยังไม่หมดอายุ';
   }
   return en ? 'Only for students who purchased SAT Math 7 Days 11 Tests.' : 'สำหรับนักเรียนที่ซื้อคอร์ส SAT Math 7 Days 11 Tests เท่านั้น';
 }
@@ -429,8 +453,8 @@ function updateSevenAccess(access) {
 
 function renderFlags(preview, data, en = false) {
   const groups = [
-    ['SAT Math', [['math_papers',en ? 'Question bank' : 'คลังข้อสอบ'], ['math_checkpoint','Checkpoint'], ['seven','7-11 ProMax']]],
-    ['SAT Verbal', [['verbal_papers',en ? 'Question bank' : 'คลังข้อสอบ'], ['verbal_checkpoint','Checkpoint'], ['marathon','Marathon']]],
+    ['SAT Math', [['math_papers','Past Paper'], ['math_checkpoint',en ? 'Tutoring' : 'จองติว'], ['math_chapter',en ? 'Topic practice (coming soon)' : 'คลังรายบท (ยังไม่เปิด)'], ['seven','7Days11Tests']]],
+    ['SAT Verbal', [['verbal_papers','Past Paper'], ['verbal_checkpoint',en ? 'Topic practice' : 'ฝึกรายบท'], ['marathon','Marathon']]],
   ];
   for (const [subject, items] of groups) {
     const row = addText(preview, 'div', '');
@@ -522,6 +546,8 @@ async function showSession(authUser, retries = 6) {
   const version = ++viewVersion;
   practiceHistory?.destroy();
   practiceHistory = null;
+  byId('verbal-papers').hidden = true;
+  byId('verbal-papers').replaceChildren();
   bank?.destroy();
   bank = null;
   resetStaff();
@@ -979,7 +1005,7 @@ async function start() {
       if (profile?.role !== 'student') return;
       const access = await db.rpc('checkpoint_permissions');
       if (currentUser !== profile) return;
-      if (access.error || !access.data?.site_access || access.data.papers !== profile.papers || access.data.seven_days !== profile.seven_days || access.data.booking !== profile.booking) {
+      if (access.error || !access.data?.site_access || JSON.stringify(access.data.course_flags) !== JSON.stringify(profile.course_flags) || access.data.papers !== profile.papers || access.data.seven_days !== profile.seven_days || access.data.booking !== profile.booking) {
         await showSession(signedInUser);
       } else {
         Object.assign(profile, access.data, { seven_days: access.data.seven_days === true });

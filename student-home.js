@@ -187,6 +187,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     subjects.hidden = false;
     const math = profile.papers || profile.booking || profile.seven_days;
     subjects.querySelector('[data-subject="math"]').disabled = !math;
+    subjects.querySelector('[data-subject="verbal"]').disabled = !profile.course_flags?.some(f => ['verbal_papers','verbal_checkpoint','marathon'].includes(f));
     setSubject(!math);
     user = profile;
     const brand = document.querySelector('.wordmark-app');
@@ -325,7 +326,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     action.removeAttribute('aria-controls');
     if (hero.hidden) return;
     if (verbal) {
-      line.textContent = user.course_flags?.includes('verbal_checkpoint') ? text('เลือกหัวข้อด้านล่างเพื่อฝึก SAT Reading & Writing', 'Choose a practice unit below.') : text('Practice สำหรับผู้มีสิทธิ์ Checkpoint Verbal', 'Practice requires Checkpoint Verbal access.');
+      line.textContent = user.course_flags?.includes('verbal_checkpoint') ? text('เลือกหัวข้อด้านล่างเพื่อฝึก SAT Reading & Writing', 'Choose a practice unit below.') : user.course_flags?.includes('verbal_papers') ? text('ดูข้อสอบเก่า SAT Reading & Writing ด้านล่าง', 'Browse SAT Reading & Writing past papers below.') : text('ดูสิทธิ์ของคุณในเมนูคอร์สที่ซื้อ', 'See your access in My courses.');
       action.hidden = true;
       action.replaceChildren();
       return;
