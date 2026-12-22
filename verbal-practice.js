@@ -1,4 +1,4 @@
-import { enhanceExamField, renderExamContent } from './exam-content.js?v=18';
+import { enhanceExamField, renderExamContent } from './exam-content.js?v=19';
 import { verbalTags } from './verbal-skills.js';
 const defaults=['Form, Structure, and Sense','Boundaries','Transitions','Rhetorical Synthesis','Words in Context','Central Ideas and Details','Cross-Text Connections','Command of Evidence','Command of Evidence','Text Structure and Purpose','Inferences','Central Ideas and Details'];
 const units=['Grammar','Punctuation','Transition','Bullet Points','Words in Context','Central Ideas and Details','Paired Texts','Support & Weaken','Infographics','Text Structure and Purpose','Inference','Fiction & Poetry'];
@@ -18,6 +18,30 @@ export function createPracticeBank(db,admin){
   const images=new Map();
   function rich(parent,text){
     renderExamContent(parent,text,db,images,'verbal-exam-images');
+    if (!/\[\[[ui]\]\]/.test(text)) return;
+    // Apply only the two supported marks to text, leaving images and KaTeX intact.
+    const walker=document.createTreeWalker(parent,NodeFilter.SHOW_TEXT);
+    const nodes=[];
+    while(walker.nextNode()){
+      if(!walker.currentNode.parentElement.closest('.katex'))nodes.push(walker.currentNode);
+    }
+    const depth={u:0,i:0};
+    for(const node of nodes){
+      const fragment=document.createDocumentFragment();
+      for(const part of node.data.split(/(\[\[\/?[ui]\]\])/)){
+        if(!part)continue;
+        if(/^\[\[\/?[ui]\]\]$/.test(part)){
+          const tag=part.at(-3);
+          depth[tag]=Math.max(0,depth[tag]+(part[2]==='/'?-1:1));
+          continue;
+        }
+        let target=fragment;
+        if(depth.u)target=add(target,'u');
+        if(depth.i)target=add(target,'i');
+        target.append(part);
+      }
+      node.replaceWith(fragment);
+    }
   }
   const row=p=>add(p,'div','','vp-row');
   function button(parent,text,fn,cls='secondary'){
@@ -184,7 +208,7 @@ export function createPracticeBank(db,admin){
     const hint=field('เฉลย/Explanation',q.h);
     for(const el of [prompt,...choices,hint]){
       el.maxLength=8000;
-      enhanceExamField(el,db);
+      enhanceExamField(el,db,false,{ emphasis:true });
     }
     const preview=add(form,'details','','vp-preview');
     add(preview,'summary','ดูตัวอย่างโจทย์ ตัวเลือก และเฉลย');
@@ -255,7 +279,11 @@ export function createPracticeBank(db,admin){
       r.answers.forEach((a,j)=>button(nav,j+1,()=>move(j),r.pos===j?'':a===null?'secondary':'secondary vp-picked'));
       const i=r.pos,q=r.q[i],body=add(root,'div','','vp-options');
       const left=add(body,'div');
-      const cut=q.p.indexOf(' Which choice ');
+      let cut=q.p.indexOf(' Which choice ');
+      if(cut>=0 && ['u','i'].some(tag=>{
+        const before=q.p.slice(0,cut);
+        return before.lastIndexOf('[['+tag+']]')>before.lastIndexOf('[[/'+tag+']]');
+      }))cut=-1;
       add(left,'strong','Question '+(i+1)+' / 15');
       rich(add(left,'div','','vp-text'),cut<0?q.p:q.p.slice(0,cut));
       const right=add(body,'div');

@@ -425,7 +425,7 @@ function fieldHistory(field) {
 
 const centerPrefix = '[[center]]';
 
-export function enhanceExamField(field, db, shortcuts = false) {
+export function enhanceExamField(field, db, shortcuts = false, { emphasis = false } = {}) {
   const tools = document.createElement('div');
   tools.className = 'exam-toolbar rich-tools';
   field.parentElement.after(tools);
@@ -712,7 +712,56 @@ export function enhanceExamField(field, db, shortcuts = false) {
     imageTools.append(pasteHint, message);
     tools.append(imageTools, palette);
   }
-return tools;
+  if (emphasis) {
+    const bar = document.createElement('div');
+    bar.className = 'exam-format-tools';
+    tools.prepend(bar);
+    function toggle(tag) {
+      if (field.readOnly || field.disabled || upload.disabled) return;
+      const { value, selectionStart: start, selectionEnd: end } = field;
+      const selected = value.slice(start, end);
+      const insideToken = pos => value.lastIndexOf('[[', pos-1) > value.lastIndexOf(']]', pos-1) && pos > 0;
+      if (!selected.trim() || insideToken(start) || insideToken(end) || /\[\[(?:image:|size:|center\]\])/.test(selected)) {
+        message.textContent = 'เลือกข้อความที่ต้องการจัดรูปแบบก่อน โดยไม่รวมรหัสรูปหรือคำสั่งจัดกึ่งกลาง';
+        field.focus();
+        return;
+      }
+      const open = '[[' + tag + ']]', close = '[[/' + tag + ']]';
+      const other = tag === 'u' ? 'i' : 'u';
+      const nested = value.slice(0,start).endsWith(open + '[[' + other + ']]') &&
+        value.startsWith('[[/' + other + ']]' + close, end);
+      const left = nested ? start - 5 : start;
+      const right = nested ? end + 6 : end;
+      const wrapped = value.slice(0,left).endsWith(open) && value.startsWith(close,right);
+      const includesTags = selected.startsWith(open) && selected.endsWith(close);
+      message.textContent = '';
+      if (wrapped) {
+        insert(value.slice(left,right), left-open.length, right+close.length);
+      } else if (includesTags) {
+        insert(selected.replace(/\[\[\/?[ui]\]\]/g, token => token.at(-3) === tag ? '' : token));
+      } else {
+        insert(open + selected + close);
+      }
+      if (field.value !== value) {
+        const pos = wrapped ? start-open.length : includesTags ? start : start+open.length;
+        const length = includesTags && !wrapped ? selected.length + field.value.length - value.length : selected.length;
+        field.setSelectionRange(pos, pos + length);
+      }
+    }
+    for (const [tag, label] of [['u','ขีดเส้นใต้'], ['i','ตัวเอียง']]) {
+      const btn = addButton(bar, label, () => toggle(tag));
+      btn.title = 'เลือกข้อความแล้วกดเพื่อใส่หรือยกเลิก' + label + ' (Ctrl+' + tag.toUpperCase() + ')';
+      if (tag === 'u') btn.style.textDecoration = 'underline';
+      else btn.style.fontStyle = 'italic';
+    }
+    field.addEventListener('keydown', event => {
+      if (event.isComposing || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+      if (event.code !== 'KeyU' && event.code !== 'KeyI') return;
+      event.preventDefault();
+      if (!event.repeat) toggle(event.code === 'KeyU' ? 'u' : 'i');
+    });
+  }
+  return tools;
 }
 
 function appendMath(parent, text) {
