@@ -167,6 +167,7 @@ export function createSeven(db, openExam){
           node(score,'span','คะแนน Module 1');
           node(score,'strong',test.module1+' / 22');
         }
+        if(done)node(card,'p','ระบบจะลบผลสอบหลังปิดรอบครบ 30 วัน กรุณาเปิด View Report แล้วเลือก Print / PDF → บันทึกเป็น PDF ก่อน '+date.format(end+30*86400000)+' น. (เวลาไทย)');
         if(closed){
           node(card,'p',test.part===2?'ปิดสอบแล้ว · บันทึก Module 1 แล้ว แต่ส่งไม่ครบทั้งสองชุด':'ปิดสอบแล้ว','muted');
           continue;
