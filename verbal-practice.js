@@ -11,7 +11,7 @@ function add(parent,tag,text='',cls=''){
 }
 export function createPracticeBank(db,admin){
   const root=document.getElementById('verbal-practice');
-  let disposed=false, busy=false, run=null, tick=0, timer, data, status, filter=0;
+  let disposed=false, busy=false, run=null, tick=0, timer, data, status, filter=0, query='';
   const row=p=>add(p,'div','','vp-row');
   function button(parent,text,fn,cls='secondary'){
     const b=add(parent,'button',text,cls);
@@ -67,12 +67,43 @@ export function createPracticeBank(db,admin){
     if(admin)['ทุกชุด','มีโจทย์แล้ว','ยังว่าง'].forEach((t,i)=>button(bar,t,()=>{filter=i;catalog()},filter===i?'':'secondary'));
     button(bar,admin?'รายงานนักเรียน':'ประวัติการฝึก',()=>reports(history));
     add(root,'p',admin?'12 Units · '+sets.reduce((n,v)=>n+v.n,0)+' / 540 ข้อ · เปิดฝึก '+sets.filter(v=>v.published).length+' ชุด':'ชุดละ 15 ข้อ · จับเวลารายข้อ · พักแล้วกลับมาทำต่อได้','vp-muted');
+    if(admin){
+      const library=add(root,'div','','admin-library');
+      const search=add(library,'div','','admin-search');
+      const input=add(add(search,'label','ค้นหาชุดข้อสอบ'),'input');
+      input.type='search';
+      input.placeholder='ชื่อชุดข้อสอบ เช่น Grammar';
+      input.value=query;
+      const count=add(search,'span','','vp-muted');
+      count.setAttribute('role','status');
+      const list=add(library,'ul','','vp-list');
+      function refresh(){
+        query=input.value;
+        const words=query.trim().toLowerCase().split(/\s+/);
+        const matches=sets.filter(v=>(!filter||Boolean(v.n)===(filter===1))&&
+          words.every(word=>title(v.k).toLowerCase().includes(word)));
+        count.textContent=matches.length?'พบ '+matches.length+' ชุด':'ไม่พบชุดข้อสอบ';
+        list.replaceChildren();
+        for(const v of matches){
+          const li=add(list,'li','','exam-set-row');
+          const info=add(li,'div','','admin-set-info');
+          add(info,'strong',title(v.k));
+          add(info,'small',v.n+'/15 ข้อ · '+(v.published?'เปิดฝึก':v.n?'ฉบับร่าง':'ว่าง')+
+            (v.n&&v.draft?' · คะแนนอิงเฉลยร่าง':''));
+          button(li,v.n?'ตรวจ / แก้ไข':'เพิ่มโจทย์',async()=>{
+            editor(await rpc('edit',{k:v.k}),0);
+            root.scrollIntoView({block:'start'});
+          });
+        }
+      }
+      input.oninput=refresh;
+      return refresh();
+    }
     const grid=add(root,'div','','vp-grid');
     units.forEach((name,i)=>{
       if(Number.isInteger(selected)&&selected!==i)return;
-      const items=sets.filter(v=>Math.floor(v.k/3)===i&&(!admin||!filter||Boolean(v.n)===(filter===1)));
-      if(!items.length&&admin)return;
-      if(!admin&&!Number.isInteger(selected)){
+      const items=sets.filter(v=>Math.floor(v.k/3)===i);
+      if(!Number.isInteger(selected)){
         const b=button(grid,'',()=>catalog(i),'secondary vp-unit');
         add(b,'small','UNIT '+String(i+1).padStart(2,'0'));add(b,'strong',name);
         add(b,'span',items.length?'เปิดฝึก '+items.length+' ชุด'+(items.some(v=>v.open)?' · ทำค้างไว้':''):'ยังไม่เปิดฝึก');
@@ -83,11 +114,10 @@ export function createPracticeBank(db,admin){
           add(card,'small','UNIT '+(i+1)+' · '+name);
           add(card,'strong',levels[v.k%3]);
           const prev=history.find(r=>r.k===v.k);
-          add(card,'span',admin?v.n+'/15 ข้อ · '+(v.published?'เปิดฝึก':v.n?'ฉบับร่าง':'ว่าง'):prev?'ล่าสุด '+prev.score+'/15':'15 ข้อ');
+          add(card,'span',prev?'ล่าสุด '+prev.score+'/15':'15 ข้อ');
           note(card,v.n&&v.draft);
-          button(card,admin?(v.n?'ตรวจ / แก้ไข':'เพิ่มโจทย์'):v.open?'ทำต่อ':prev?'ฝึกอีกครั้ง':'เริ่มฝึก',async()=>{
-            if(admin)editor(await rpc('edit',{k:v.k}),0);
-            else quiz(await rpc('start',{k:v.k}));
+          button(card,v.open?'ทำต่อ':prev?'ฝึกอีกครั้ง':'เริ่มฝึก',async()=>{
+            quiz(await rpc('start',{k:v.k}));
             root.scrollIntoView({block:'start'});
           },'');
         }

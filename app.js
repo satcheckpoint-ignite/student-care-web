@@ -1,4 +1,4 @@
-import { createPracticeBank } from './verbal-practice.js?v=2';
+import { createPracticeBank } from './verbal-practice.js?v=3';
 import { mountStaff, resetStaff } from './staff.js?v=2';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=2';
 import { createStudentHome } from './student-home.js?v=11';
@@ -530,7 +530,7 @@ async function showSession(authUser, retries = 6) {
   bank?.destroy();
   bank = null;
   byId('verbal-set-type').hidden = true;
-  setType.value = 'bank';
+  setType.value = 'exams';
   resetStaff();
   byId('admin-subjects').hidden = true;
   delete document.body.dataset.adminSubject;
