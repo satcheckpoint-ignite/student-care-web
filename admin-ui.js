@@ -139,11 +139,14 @@ export function adminPopup(title, nodes, onClose = () => {}) {
   popup.scrollTop = 0;
 }
 
+// All Checkpoint sessions on one Bangkok date share the subject's capacity.
+export const dailySeats = () => document.body.dataset.adminSubject === 'verbal' ? 20 : 10;
+
 export function slotState(slot, cutoff, now = Date.now()) {
   if (slot.cancelled) return 'cancelled';
   if (Date.parse(slot.ends_at) <= now) return 'past';
   if (!slot.is_open || cutoff || Date.parse(slot.starts_at) <= now) return 'closed';
-  return slot.day_count >= 20 ? 'full' : 'available';
+  return slot.day_count >= dailySeats() ? 'full' : 'available';
 }
 export const stateText = {
   cancelled: 'ยกเลิกแล้ว', past: 'ผ่านแล้ว', closed: 'ปิดจอง', full: 'เต็ม', available: 'เปิดจอง'
@@ -179,14 +182,14 @@ export function adminSession(item, slot, date, summary, multiple, roster, openSe
   const count = Number(summary.day_count);
   const top = el('div', 'admin-line');
   const number = el('span', '', multiple ? 'จองทั้งวัน ' : 'จองแล้ว ');
-  number.append(el('strong', '', count + '/20'), ' คน');
+  number.append(el('strong', '', count + '/' + dailySeats()), ' คน');
   const show = action(multiple ? 'รายชื่อทั้งวัน' : 'รายชื่อผู้จอง', () => {
     adminPopup('รายชื่อผู้จอง · ' + count + ' คน', [el('p', '', date), roster]);
   });
   show.append(adminIcon('next'));
   top.append(number, show);
   const progress = el('progress', '');
-  progress.max = 20;
+  progress.max = dailySeats();
   progress.value = count;
   progress.setAttribute('aria-label', 'จำนวนผู้จองรวมทั้งวัน');
   const bottom = el('div', 'admin-line');
@@ -228,5 +231,5 @@ export function updateSessionState(item, slot, cutoff, now) {
   chip.dataset.state = state;
   chip.textContent = stateText[state];
   chip.nextElementSibling.textContent = state === 'available' || state === 'full'
-    ? 'เหลือ ' + (20 - slot.day_count) + ' ที่นั่ง' : 'ปิดรับจอง';
+    ? 'เหลือ ' + Math.max(0, dailySeats() - slot.day_count) + ' ที่นั่ง' : 'ปิดรับจอง';
 }

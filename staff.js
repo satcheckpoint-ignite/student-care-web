@@ -47,7 +47,7 @@ export function mountStaff(db){
     const math=!!box.querySelector('[name=math]')?.checked, verbal=!!box.querySelector('[name=verbal]')?.checked;
     const editing=action==='add'||action==='scopes';
     if(editing&&!math&&!verbal){message.textContent='เลือกอย่างน้อยหนึ่งวิชา';return}
-    const detail=editing?' · '+[math&&'Math',verbal&&'Verbal'].filter(Boolean).join(' + '):'';
+    const detail=editing?' · '+[math&&'Math',verbal&&'R&W'].filter(Boolean).join(' + '):'';
     if(busy||!confirm(actions[action]+' Admin ให้ '+name+' ('+email+')'+detail+' ใช่ไหม?'))return;
     const version=revision;
     busy=true;
@@ -77,7 +77,7 @@ export function mountStaff(db){
     const item=append(output,'article',''),info=append(item,'div','');
     append(info,'strong',row.name+' · '+(row.owner?'Super Admin':'Admin'));
     append(info,'small',row.email+' · '+(row.active?'ใช้งานอยู่':'ระงับแล้ว'));
-    if(row.owner)append(info,'small','Math + Verbal');
+    if(row.owner)append(info,'small','Math + R&W');
     else {
       const box=append(info,'div','');
       box.className='scope-options';
@@ -85,7 +85,7 @@ export function mountStaff(db){
         const label=append(box,'label','');
         const check=append(label,'input','');
         check.type='checkbox';check.name=key;check.checked=row[key];
-        label.append(key==='math'?' Math':' Verbal');
+        label.append(key==='math'?' Math':' R&W');
       }
       append(box,'button','บันทึกวิชา').onclick=()=>change('scopes',row.name,row.email,row.id,box);
     }
@@ -94,7 +94,7 @@ export function mountStaff(db){
   }
   function event(row){
     const item=append(output,'article',''),info=append(item,'div','');
-    const subject={math:'Math',verbal:'Verbal',system:'ระบบ'}[row.subject];
+    const subject={math:'Math',verbal:'R&W',system:'ระบบ'}[row.subject];
     append(info,'strong',subject+' · '+row.actor_name+' · '+(actions[row.operation]||row.operation)+' '+(row.subject==='verbal'&&row.kind==='seven_tests'?'Marathon':labels[row.kind]||row.kind));
     if(row.label)append(info,'div',row.label);
     append(info,'small',date.format(new Date(row.happened))+' น. (ไทย)');

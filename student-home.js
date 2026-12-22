@@ -1,4 +1,4 @@
-import { t, dateFormatter } from './student-language.js?v=10';
+import { t, dateFormatter } from './student-language.js?v=11';
 
 const byId = id => document.getElementById(id);
 const text = (th, en) => document.documentElement.lang === 'en' ? en : th;

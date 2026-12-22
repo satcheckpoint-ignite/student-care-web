@@ -1,6 +1,6 @@
 import { examFields, roundError } from './round-exams.js?v=1';
-import { t, dateFormatter } from './student-language.js?v=10';
-import { adminPopup, closeAdminPopup, adminSession, updateSessionState, slotState, stateText } from './admin-ui.js?v=3';
+import { t, dateFormatter } from './student-language.js?v=11';
+import { dailySeats, adminPopup, closeAdminPopup, adminSession, updateSessionState, slotState, stateText } from './admin-ui.js?v=4';
 // Match the topic at the start of a round title, including numbered sets.
 export function lessonArtwork(title) {
   const name = String(title).trim().toLowerCase().replace(/[^a-z]+/g, ' ');
@@ -138,7 +138,7 @@ export function createCalendar(db, openExam, onBookingChange) {
 
   function advanceBlocked(slot, today) {
     return advanceUsed >= ADVANCE_LIMIT && bangkokDay(slot.starts_at) > today
-      && !slot.booked_by_me && !slot.day_booked_by_me && slot.can_book && slot.is_open && slot.day_count < 20;
+      && !slot.booked_by_me && !slot.day_booked_by_me && slot.can_book && slot.is_open && slot.day_count < dailySeats();
   }
 
   const choices = byId('round-choices');
@@ -480,10 +480,10 @@ export function createCalendar(db, openExam, onBookingChange) {
             const end = Date.parse(slot.ends_at);
             if (end > now) nextChange = Math.min(nextChange, end);
             const limited = advanceBlocked(slot, today);
-            const available = !limited && slot.is_open && slot.can_book && !slot.day_booked_by_me && slot.day_count < 20 &&
+            const available = !limited && slot.is_open && slot.can_book && !slot.day_booked_by_me && slot.day_count < dailySeats() &&
               bookingWindow(slot.starts_at, now) !== 'cutoff';
             const state = slot.cancelled ? 'cancelled' : end <= now ? 'past'
-              : slot.booked_by_me ? 'booked' : slot.day_count >= 20 ? 'full' : available ? 'available' : 'closed';
+              : slot.booked_by_me ? 'booked' : slot.day_count >= dailySeats() ? 'full' : available ? 'available' : 'closed';
             label.dataset.state = state;
             const text = state === 'past' ? (document.documentElement.lang === 'en' ? 'Past' : 'ผ่านแล้ว') : limited ? advanceMessage()
               : slot.lesson_limit_reached && end > now ? limitMessage()
@@ -587,7 +587,7 @@ export function createCalendar(db, openExam, onBookingChange) {
       const timeLabel = starts.slice(11) + '–' + endLabel;
       const simple = admin && starts.slice(0, 10) === ends.slice(0, 10) && starts.endsWith(':00') && ends.endsWith(':00');
       add(lesson, 'span', simple ? starts.slice(11,16) + '–' + ends.slice(11,16) + ' น.' : timeLabel).className = 'calendar-time';
-      if (!admin && slot === summary && !slot.cancelled && Date.parse(slot.ends_at) > Date.now()) add(item, 'p', summary.day_count + t('/20 จองแล้ว')).className = 'calendar-quota';
+      if (!admin && slot === summary && !slot.cancelled && Date.parse(slot.ends_at) > Date.now()) add(item, 'p', summary.day_count + '/' + dailySeats() + t(' จองแล้ว')).className = 'calendar-quota';
       if (slot.lesson_details) add(item, 'p', slot.lesson_details).className = 'calendar-details';
       if (admin && (slot.cleanup === 'delete' || (slot.cancelled && slot.cleanup === 'hide'))) {
         const hide = slot.cleanup === 'hide';
@@ -680,7 +680,7 @@ export function createCalendar(db, openExam, onBookingChange) {
         add(item, 'p', advanceMessage()).className = 'calendar-quota';
       } else if (!slot.day_booked_by_me && slot.is_open && bookingWindow(slot.starts_at) === 'cutoff') {
         add(item, 'p', cutoffMessage());
-      } else if (slot.can_book && !slot.day_booked_by_me && slot.day_count < 20) {
+      } else if (slot.can_book && !slot.day_booked_by_me && slot.day_count < dailySeats()) {
         const notice = add(item, 'p', '');
         notice.className = 'calendar-quota';
         notice.setAttribute('role', 'status');

@@ -1,14 +1,14 @@
-import { createPracticeBank } from './verbal-practice.js?v=9';
-import { mountStaff, resetStaff } from './staff.js?v=2';
-import { mountAdmin, resetAdmin } from './admin-ui.js?v=3';
-import { createStudentHome } from './student-home.js?v=12';
+import { createPracticeBank } from './verbal-practice.js?v=10';
+import { mountStaff, resetStaff } from './staff.js?v=3';
+import { mountAdmin, resetAdmin } from './admin-ui.js?v=4';
+import { createStudentHome } from './student-home.js?v=13';
 import { privacy } from './privacy.js?v=2';
 import { createAvatarPicker } from './profile-avatar.js?v=6';
-import { t, dateFormatter, setLanguage } from './student-language.js?v=10';
+import { t, dateFormatter, setLanguage } from './student-language.js?v=11';
 import { projectUrl, publishableKey } from './config.js';
-import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=50';
+import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=51';
 import { createOperations } from './operations.js?v=10';
-import { createExams } from './exams.js?v=79';
+import { createExams } from './exams.js?v=80';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
@@ -233,7 +233,7 @@ async function verbalPapers(user) {
   const details = document.createElement('details');
   details.open = !user.course_flags.includes('verbal_checkpoint');
   panel.append(details);
-  addText(details, 'summary', 'Past Papers · SAT Verbal');
+  addText(details, 'summary', 'Past Papers · SAT R&W');
   const status = addText(details, 'p', t('กำลังโหลดข้อสอบเก่า…'));
   const {data,error} = await db.rpc('student_verbal_papers');
   if (currentUser !== user || !details.isConnected) return;
@@ -454,7 +454,7 @@ function updateSevenAccess(access) {
 function renderFlags(preview, data, en = false) {
   const groups = [
     ['SAT Math', [['math_papers','Past Paper'], ['math_checkpoint',en ? 'Tutoring' : 'จองติว'], ['seven','7Days11Tests']]],
-    ['SAT Verbal', [['verbal_papers','Past Paper'], ['verbal_checkpoint',en ? 'Topic practice' : 'ฝึกรายบท'], ['marathon','Marathon']]],
+    ['SAT R&W', [['verbal_papers','Past Paper'], ['verbal_checkpoint',en ? 'Topic practice' : 'ฝึกรายบท'], ['marathon','Marathon']]],
   ];
   for (const [subject, items] of groups) {
     const row = addText(preview, 'div', '');

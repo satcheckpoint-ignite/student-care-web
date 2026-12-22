@@ -61,7 +61,7 @@ export function createPracticeBank(db,admin,historyOnly=false){
       if(!disposed){
         const msg=error.message||'';
         if(/practice_denied|practice_stale|no rows/.test(msg)){
-          clear();add(root,'p',msg.includes('denied')?'ไม่พบสิทธิ์ Checkpoint Verbal ที่ใช้งานได้':'ชุดหรือความคืบหน้าเปลี่ยนไป กรุณาเปิดใหม่');
+          clear();add(root,'p',msg.includes('denied')?'ไม่พบสิทธิ์ Checkpoint R&W ที่ใช้งานได้':'ชุดหรือความคืบหน้าเปลี่ยนไป กรุณาเปิดใหม่');
           button(root,'โหลดใหม่',historyOnly?loadHistory:()=>list());
         } else {
           root.querySelector('.vp-error')?.remove();
@@ -267,7 +267,7 @@ export function createPracticeBank(db,admin,historyOnly=false){
       const item={domain:domain.value,questionType:questionType.value,level:level.value,p:prompt.value.trim(),o:choices.map(el=>el.value.trim()),a:correct.selectedIndex,h:hint.value.trim()};
       if(!item.p||!item.h||item.o.includes('')||new Set(item.o).size!==4)return alert('กรอกข้อมูลให้ครบและใช้ตัวเลือกที่ไม่ซ้ำกัน');
       const items=set.q.slice();items[i]=item;
-      if(live&&!confirm('เปิดฝึก '+title(set.id)+' สำหรับนักเรียน Checkpoint Verbal?'))return;
+      if(live&&!confirm('เปิดฝึก '+title(set.id)+' สำหรับนักเรียน Checkpoint R&W?'))return;
       if(set.published&&!live&&!confirm('พักการเผยแพร่และบันทึกเป็นร่าง? นักเรียนที่ทำค้างจะเริ่มชุดนี้ใหม่'))return;
       const saved=await rpc('save',{k:set.id,q:items,rev:set.rev,pdf:pdf.value.trim(),provisional:draft.selectedIndex===0,published:live});
       if(live)return list();

@@ -21,7 +21,7 @@
     <div class="wordmark"><span class="brand-icon" aria-hidden="true"></span><strong class="wordmark-app">Checkpoint</strong><strong class="wordmark-login">SAT Checkpoint ติวโจทย์โคตรสำคัญ</strong></div>
     <div id="subject-switch" role="group" aria-label="วิชา / Subject" hidden>
       <button type="button" aria-pressed="true" data-subject="math">Math</button>
-      <button type="button" aria-pressed="false" data-subject="verbal">Verbal</button>
+      <button type="button" aria-pressed="false" data-subject="verbal">R&amp;W</button>
     </div>
     <details id="home-account" hidden>
       <summary><span id="home-face" class="avatar-face" aria-hidden="true"></span><span id="home-name"></span></summary>
@@ -162,7 +162,7 @@
       <div id="admin-subjects" role="group" aria-label="วิชาที่ดูแล" hidden>
         <span>วิชาที่ดูแล</span>
         <button type="button" data-course="math">Math</button>
-        <button type="button" data-course="verbal">Verbal</button>
+        <button type="button" data-course="verbal">R&amp;W</button>
       </div>
       <nav class="checkpoint-tabs" aria-label="เมนูการเรียน" data-en-label="Student menu">
         <div class="tab-group">
@@ -198,7 +198,7 @@
           </button>
         </div>
       </section>
-      <section id="verbal-papers" class="card" aria-label="SAT Verbal Past Papers" hidden></section>
+      <section id="verbal-papers" class="card" aria-label="SAT R&amp;W Past Papers" hidden></section>
       <section id="verbal-practice" class="card" hidden></section>
       <section id="student-seven" class="card" aria-labelledby="show-student-seven" hidden></section>
       <dialog id="course-panel" aria-labelledby="course-heading">
@@ -400,11 +400,11 @@
       <form id="staff-form">
         <label>ชื่อผู้ดูแล<input name="display_name" required maxlength="100"></label>
         <label>อีเมลที่ยืนยันแล้ว<input name="email" type="email" required></label>
-        <div class="scope-options"><label><input type="checkbox" name="math" checked> Math</label><label><input type="checkbox" name="verbal"> Verbal</label></div>
+        <div class="scope-options"><label><input type="checkbox" name="math" checked> Math</label><label><input type="checkbox" name="verbal"> R&amp;W</label></div>
         <button type="submit">เพิ่ม Admin</button>
       </form>
     </div>
-    <select id="staff-filter" aria-label="กรองกิจกรรมตามวิชา" hidden><option value="">ทุกกิจกรรม</option><option value="math">Math</option><option value="verbal">Verbal</option><option value="system">การจัดการผู้ดูแล</option></select>
+    <select id="staff-filter" aria-label="กรองกิจกรรมตามวิชา" hidden><option value="">ทุกกิจกรรม</option><option value="math">Math</option><option value="verbal">R&amp;W</option><option value="system">การจัดการผู้ดูแล</option></select>
     <p role="status" id="staff-message"></p>
     <div id="staff-output"></div>
   </dialog>
@@ -423,6 +423,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=147"></script>
+  <script type="module" src="app.js?v=148"></script>
 </body>
 </html>

@@ -85,7 +85,7 @@ const english = {
   "กำลังโหลดช่วงเวลา…": "Loading sessions…",
   "โหลดปฏิทินไม่สำเร็จ กรุณาลองใหม่": "Could not load the calendar. Please try again.",
   "ไม่มีรอบจองในวันนี้": "No sessions available on this date",
-  "/20 จองแล้ว": "/20 seats booked",
+  " จองแล้ว": " seats booked",
   "คุณจองรอบนี้แล้ว": "You have booked this session",
   "รูปแบบการเรียน": "Attendance mode",
   "เลือก Onsite หรือ Online": "Choose Onsite or Online",
