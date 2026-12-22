@@ -453,7 +453,7 @@ function updateSevenAccess(access) {
 
 function renderFlags(preview, data, en = false) {
   const groups = [
-    ['SAT Math', [['math_papers','Past Paper'], ['math_checkpoint',en ? 'Tutoring' : 'จองติว'], ['math_chapter',en ? 'Topic practice (coming soon)' : 'คลังรายบท (ยังไม่เปิด)'], ['seven','7Days11Tests']]],
+    ['SAT Math', [['math_papers','Past Paper'], ['math_checkpoint',en ? 'Tutoring' : 'จองติว'], ['seven','7Days11Tests']]],
     ['SAT Verbal', [['verbal_papers','Past Paper'], ['verbal_checkpoint',en ? 'Topic practice' : 'ฝึกรายบท'], ['marathon','Marathon']]],
   ];
   for (const [subject, items] of groups) {
