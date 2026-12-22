@@ -170,7 +170,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     for (const button of subjects.children) {
       button.setAttribute('aria-pressed', String((button.dataset.subject === 'verbal') === verbal));
     }
-    hero.hidden = !verbal && section !== 'booking';
+    render();
     account.open = false;
     indicators.forEach(indicator => indicator.update());
   }
@@ -269,7 +269,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     if (!user) return;
     const first = !section;
     section = name;
-    hero.hidden = name !== 'booking' && !document.body.classList.contains('student-verbal');
+    render();
     if (hero.hidden) delete byId('home-reader').dataset.motion;
     updateSidebar();
     indicators.forEach(indicator => indicator.update());
@@ -305,7 +305,11 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
   }
 
   function render() {
-    if (!user?.booking) return;
+    if (!user) return;
+    const verbal = document.body.classList.contains('student-verbal');
+    const papers = section === 'papers' && user.papers;
+    const seven = section === 'studentSeven' && user.studentSeven;
+    hero.hidden = !(verbal || papers || seven || (section === 'booking' && user.booking));
     const now = Date.now();
     const today = day(now);
     const row = appointments?.[0];
@@ -316,6 +320,32 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     appointments?.slice(1, 3).forEach(renderAppointment);
     updateSidebar();
     note.replaceChildren();
+    action.onclick = null;
+    action.removeAttribute('aria-controls');
+    if (hero.hidden) return;
+    if (verbal) {
+      line.textContent = text('SAT Verbal ยังไม่เปิดให้บริการ', 'SAT Verbal is not available yet.');
+      action.hidden = true;
+      action.replaceChildren();
+      return;
+    }
+    if (papers || seven) {
+      const target = byId(papers ? 'past-papers' : 'student-seven');
+      line.textContent = papers
+        ? text('พร้อมฝึกโจทย์ SAT Math วันนี้หรือยัง?', 'Ready to practice SAT Math today?')
+        : text('เลือกชุดข้อสอบ 7Days11Tests ที่อยากทำได้เลย', 'Choose a 7Days11Tests exam to get started.');
+      action.hidden = false;
+      action.replaceChildren(papers ? text('เข้าคลังข้อสอบเก่า', 'Browse past papers') : text('เข้าทำข้อสอบ', 'Choose a test'), icon('go'));
+      action.setAttribute('aria-controls', target.id);
+      action.onclick = () => {
+        if (target.hidden) return;
+        target.tabIndex = -1;
+        target.focus({preventScroll:true});
+        const header = document.querySelector('body > .bar');
+        window.scrollBy(0, target.getBoundingClientRect().top - header.offsetHeight - 12);
+      };
+      return;
+    }
     action.hidden = !appointments;
     if (!row) {
       line.textContent = failed ? t('โหลดนัดหมายไม่สำเร็จ กรุณาเปิดแท็บนี้อีกครั้ง')

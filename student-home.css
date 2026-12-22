@@ -606,7 +606,7 @@ html:has(.seven-next[open]) { overflow: hidden; }
 #subject-switch button:focus-visible { outline: 2px solid #b88008; outline-offset:2px; }
 .student-verbal #dashboard > :not(#home-hero,dialog),
 .student-verbal .checkpoint-tabs, .student-verbal #access-expiry,
-.student-verbal #show-learning-history, .student-verbal #home-hero .home-welcome p,
+.student-verbal #show-learning-history,
 .student-verbal #home-hero .home-actions > :not(#avatar-change),
 .student-verbal main > #notice { display:none !important; }
 .student-verbal #avatar-change { grid-column:1/-1; }
