@@ -1,6 +1,7 @@
+import { createPracticeBank } from './verbal-practice.js?v=1';
 import { mountStaff, resetStaff } from './staff.js?v=2';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=2';
-import { createStudentHome } from './student-home.js?v=10';
+import { createStudentHome } from './student-home.js?v=11';
 import { privacy } from './privacy.js?v=2';
 import { createAvatarPicker } from './profile-avatar.js?v=6';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=10';
@@ -223,12 +224,19 @@ async function loadAppointments() {
   }
 }
 
+let bank;
+byId('show-bank').onclick = () => selectSection('bank');
+document.addEventListener('student-subject', () => {
+  if (currentUser?.role === 'student') bank?.show(document.body.classList.contains('student-verbal') && currentUser.course_flags?.includes('verbal_checkpoint'));
+});
 async function selectSection(section, practiceSlot) {
   const user = currentUser;
   if (!user?.[section]) return;
   const examSection = section === 'exams' || section === 'seven';
   if (examSection && !exams.selectCollection(section)) return;
   activeSection = section;
+  if (user.role === 'admin') bank?.show(section === 'bank');
+  byId('show-bank').setAttribute('aria-pressed',String(section === 'bank'));
   byId('seven-monitor').hidden = section !== 'monitor';
   byId('show-monitor').setAttribute('aria-pressed', String(section === 'monitor'));
   exams.monitor(section === 'monitor');
@@ -512,6 +520,9 @@ async function showSession(authUser, retries = 6) {
   clearTimeout(syncRetry);
   if (!byId('registered').hidden) showAccessMode(false);
   const version = ++viewVersion;
+  bank?.destroy();
+  bank = null;
+  byId('show-bank').hidden = true;
   resetStaff();
   byId('admin-subjects').hidden = true;
   delete document.body.dataset.adminSubject;
@@ -634,6 +645,9 @@ async function showSession(authUser, retries = 6) {
   const displayName = !admin && typeof nickname === 'string' && nickname.trim()
     ? nickname.trim().slice(0, 100) : data.display_name;
   currentUser = { ...data, subject, scopes, display_name: displayName, ...rights, studentSeven: data.role === 'student' && rights.seven_days === true, exams: admin, seven: admin, monitor: admin, reports: admin, operations: admin, practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
+  currentUser.bank = admin && subject === 'verbal';
+  byId('show-bank').hidden = !currentUser.bank;
+  if (!admin || currentUser.bank) bank = createPracticeBank(db,admin);
   applyLanguage(!admin);
   if (!admin) watchCancellationNotices(currentUser);
   exams.setUser(currentUser);

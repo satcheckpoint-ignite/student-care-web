@@ -167,6 +167,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
   const subjects = byId('subject-switch');
   function setSubject(verbal) {
     document.body.classList.toggle('student-verbal', verbal);
+    document.dispatchEvent(new Event('student-subject'));
     for (const button of subjects.children) {
       button.setAttribute('aria-pressed', String((button.dataset.subject === 'verbal') === verbal));
     }
@@ -324,7 +325,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     action.removeAttribute('aria-controls');
     if (hero.hidden) return;
     if (verbal) {
-      line.textContent = text('SAT Verbal ยังไม่เปิดให้บริการ', 'SAT Verbal is not available yet.');
+      line.textContent = user.course_flags?.includes('verbal_checkpoint') ? text('เลือกหัวข้อด้านล่างเพื่อฝึก SAT Reading & Writing', 'Choose a practice unit below.') : text('Practice สำหรับผู้มีสิทธิ์ Checkpoint Verbal', 'Practice requires Checkpoint Verbal access.');
       action.hidden = true;
       action.replaceChildren();
       return;

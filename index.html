@@ -8,7 +8,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="style.css?v=105">
-  <link rel="stylesheet" href="student-home.css?v=16">
+  <link rel="stylesheet" href="verbal-practice.css?v=1">
+  <link rel="stylesheet" href="student-home.css?v=17">
   <link rel="stylesheet" href="student-motion.css?v=3">
   <link rel="stylesheet" href="avatar-scenes.css?v=2">
   <link rel="stylesheet" href="admin.css?v=6">
@@ -170,6 +171,7 @@
           <button id="show-papers" type="button" aria-controls="past-papers" aria-pressed="false" data-student-label>ข้อสอบเก่า</button>
           <button id="show-student-seven" type="button" aria-controls="student-seven" aria-pressed="false" hidden disabled>7Days11Tests</button>
           <button id="show-exams" type="button" aria-label="ชุดข้อสอบ Checkpoint" aria-controls="exam-sets" aria-pressed="false" hidden>ชุดข้อสอบ<span class="tab-brand"> Checkpoint</span></button>
+          <button id="show-bank" type="button" aria-controls="verbal-practice" aria-pressed="false" hidden>คลังโจทย์ Practice</button>
           <button id="show-operations" type="button" aria-controls="operations" aria-pressed="false" hidden>การดำเนินงานวันนี้</button>
           <button id="show-reports" type="button" aria-controls="exam-reports" aria-pressed="false" hidden>ผลคะแนนย้อนหลัง</button>
         </div>
@@ -197,6 +199,7 @@
           </button>
         </div>
       </section>
+      <section id="verbal-practice" class="card" hidden></section>
       <section id="student-seven" class="card" aria-labelledby="show-student-seven" hidden></section>
       <dialog id="course-panel" aria-labelledby="course-heading">
         <form method="dialog"><button aria-label="ปิด" data-en-label="Close">×</button></form>
@@ -419,6 +422,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=135"></script>
+  <script type="module" src="app.js?v=136"></script>
 </body>
 </html>

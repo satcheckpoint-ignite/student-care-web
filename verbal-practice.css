@@ -1,0 +1,27 @@
+#verbal-practice{scroll-margin-top:140px;grid-column:1/-1;min-width:0;max-width:100%;padding:clamp(14px,3vw,32px);margin-block:20px;overflow-wrap:anywhere;line-height:1.6}
+#verbal-practice .vp-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-block:14px}
+#verbal-practice :is(h2,h3,p){margin:8px 0}
+#verbal-practice h2{font-size:clamp(21px,3vw,28px)}
+#verbal-practice button{width:auto;min-width:36px;height:auto;white-space:normal;padding:9px 14px}
+#verbal-practice[aria-busy=true] button{cursor:progress;opacity:.7}
+#verbal-practice .vp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:14px;margin-top:20px}
+#verbal-practice .vp-unit{display:flex;flex-direction:column;align-items:flex-start;text-align:left;justify-content:flex-start;gap:8px;background:white;color:#34252a;border:1px solid #eadcd5;border-radius:16px;padding:18px}
+#verbal-practice button.vp-unit:enabled:hover{background:#fff8ea;border-color:#eba323}
+#verbal-practice .vp-unit strong{font-size:18px}
+#verbal-practice .vp-unit small{color:#851b2b;font-weight:700;letter-spacing:.05em}
+#verbal-practice .vp-unit span,.vp-muted{font-size:14px;color:#635c60;margin-top:auto}
+#verbal-practice .vp-note{background:#fff2cf;color:#744209;padding:8px 12px;font-size:14px;border-radius:10px}
+#verbal-practice .vp-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+#verbal-practice .vp-text,.vp-solution{white-space:pre-wrap;font-size:17px;line-height:1.75}
+#verbal-practice .vp-choice{display:block;width:100%;text-align:left;font-weight:500;margin-top:10px;line-height:1.6}
+#verbal-practice .vp-choice[aria-pressed=true],#verbal-practice .vp-picked{background:#fff1cf;border-color:#da9310;color:#701729}
+#verbal-practice form{display:block}
+#verbal-practice label{display:block;margin-top:12px}
+#verbal-practice :is(textarea,input,select){display:block;width:100%;font:inherit;padding:10px;border:1px solid #ceb9aa;border-radius:9px}
+#verbal-practice .vp-scroll{overflow:auto}
+#verbal-practice table{width:100%;border-collapse:collapse}
+#verbal-practice :is(td,th){text-align:left;padding:9px;border-bottom:1px solid #eee}
+.vp-good{color:#14704d}.vp-error{color:#ad1836}
+.vp-solution{border-bottom:1px solid #eadcd5;padding:10px 0;break-inside:avoid}
+@media(max-width:720px){#verbal-practice .vp-options{grid-template-columns:1fr;gap:8px}#verbal-practice button{padding:8px}}
+@media print{body:has(#verbal-practice table:not([hidden])):has(#verbal-practice:not([hidden])) :is(header,nav,#dashboard>:not(#verbal-practice),#verbal-practice button,dialog){display:none!important}#verbal-practice{box-shadow:none!important;border:0}#verbal-practice .vp-solution{font-size:12pt}}

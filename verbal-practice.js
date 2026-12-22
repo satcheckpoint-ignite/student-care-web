@@ -1,0 +1,245 @@
+const units=['Grammar','Punctuation','Transition','Bullet Points','Words in Context','Central Ideas and Details','Paired Texts','Support & Weaken','Infographics','Text Structure and Purpose','Inference','Fiction & Poetry'];
+const levels=['Easy','Medium','Hard'], letters='ABCD';
+const title=k=>'Unit '+(1+Math.floor(k/3))+' · '+units[Math.floor(k/3)]+' · '+levels[k%3];
+const time=ms=>[Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(n=>String(n).padStart(2,'0')).join(':');
+function add(parent,tag,text='',cls=''){
+  const el=document.createElement(tag);
+  el.textContent=text;
+  if(cls) el.className=cls;
+  parent.append(el);
+  return el;
+}
+export function createPracticeBank(db,admin){
+  const root=document.getElementById('verbal-practice');
+  let disposed=false, busy=false, run=null, tick=0, timer, data, status, filter=0;
+  const row=p=>add(p,'div','','vp-row');
+  function button(parent,text,fn,cls='secondary'){
+    const b=add(parent,'button',text,cls);
+    b.type='button';
+    b.onclick=()=>perform(fn);
+    return b;
+  }
+  async function perform(fn){
+    if(disposed||busy)return;
+    busy=true;
+    root.setAttribute('aria-busy','true');
+    root.inert=true;
+    try{await fn()}catch(error){
+      if(!disposed){
+        const msg=error.message||'';
+        if(/practice_denied|practice_stale|no rows/.test(msg)){
+          clear();add(root,'p',msg.includes('denied')?'ไม่พบสิทธิ์ Checkpoint Verbal ที่ใช้งานได้':'ชุดหรือความคืบหน้าเปลี่ยนไป กรุณาเปิดใหม่');
+          button(root,'โหลดใหม่',()=>list());
+        } else {
+          root.querySelector('.vp-error')?.remove();
+          const warn=add(root,'p','ทำรายการไม่สำเร็จ กรุณาตรวจข้อมูลและลองอีกครั้ง','vp-error');
+          warn.role='alert'; button(warn,'ลองอีกครั้ง',fn);warn.scrollIntoView({block:'nearest'});
+        }
+      }
+    }finally{busy=false;if(!disposed){root.inert=false;root.removeAttribute('aria-busy')}}
+  }
+  async function rpc(op,payload={}){
+    const {data,error}=await db.rpc('verbal_practice',{op,payload});
+    if(disposed)throw Error('closed');
+    if(error)throw error;
+    root.querySelector('.vp-error')?.remove();
+    return data;
+  }
+  function clear(){
+    clearInterval(timer);run=null;tick=0;root.replaceChildren();
+  }
+  function heading(text,back){
+    clear();const bar=row(root);
+    if(back)button(bar,'← กลับ',back);
+    add(bar,'h2',text);
+  }
+  function note(p,show){
+    if(show)add(p,'p','คะแนนอิงเฉลยร่าง · รอครูตรวจสอบ','vp-note');
+  }
+  async function list(selected){
+    data=await rpc('list');catalog(selected);
+  }
+  function catalog(selected){
+    heading(admin?'คลังโจทย์ Verbal':'Checkpoint Practice by Question Type');
+    const sets=data.sets||[],history=data.history||[];
+    const bar=row(root);
+    if(Number.isInteger(selected))button(bar,'ทุก Unit',()=>catalog());
+    if(admin)['ทุกชุด','มีโจทย์แล้ว','ยังว่าง'].forEach((t,i)=>button(bar,t,()=>{filter=i;catalog()},filter===i?'':'secondary'));
+    button(bar,admin?'รายงานนักเรียน':'ประวัติการฝึก',()=>reports(history));
+    add(root,'p',admin?'12 Units · '+sets.reduce((n,v)=>n+v.n,0)+' / 540 ข้อ · เปิดฝึก '+sets.filter(v=>v.published).length+' ชุด':'ชุดละ 15 ข้อ · จับเวลารายข้อ · พักแล้วกลับมาทำต่อได้','vp-muted');
+    const grid=add(root,'div','','vp-grid');
+    units.forEach((name,i)=>{
+      if(Number.isInteger(selected)&&selected!==i)return;
+      const items=sets.filter(v=>Math.floor(v.k/3)===i&&(!admin||!filter||Boolean(v.n)===(filter===1)));
+      if(!items.length&&admin)return;
+      if(!admin&&!Number.isInteger(selected)){
+        const b=button(grid,'',()=>catalog(i),'secondary vp-unit');
+        add(b,'small','UNIT '+String(i+1).padStart(2,'0'));add(b,'strong',name);
+        add(b,'span',items.length?'เปิดฝึก '+items.length+' ชุด'+(items.some(v=>v.open)?' · ทำค้างไว้':''):'ยังไม่เปิดฝึก');
+        b.disabled=!items.length;
+      }else{
+        for(const v of items){
+          const card=add(grid,'div','','vp-unit');
+          add(card,'small','UNIT '+(i+1)+' · '+name);
+          add(card,'strong',levels[v.k%3]);
+          const prev=history.find(r=>r.k===v.k);
+          add(card,'span',admin?v.n+'/15 ข้อ · '+(v.published?'เปิดฝึก':v.n?'ฉบับร่าง':'ว่าง'):prev?'ล่าสุด '+prev.score+'/15':'15 ข้อ');
+          note(card,v.n&&v.draft);
+          button(card,admin?(v.n?'ตรวจ / แก้ไข':'เพิ่มโจทย์'):v.open?'ทำต่อ':prev?'ฝึกอีกครั้ง':'เริ่มฝึก',async()=>{
+            if(admin)editor(await rpc('edit',{k:v.k}),0);
+            else quiz(await rpc('start',{k:v.k}));
+            root.scrollIntoView({block:'start'});
+          },'');
+        }
+      }
+    });
+    if(!grid.children.length)add(root,'p','ยังไม่มีชุดในหมวดนี้');
+  }
+  function editor(set,i){
+    const q=set.q[i]||{p:'',o:['','','',''],a:0,h:''};
+    let dirty=false;
+    function leave(fn){if(!dirty||confirm('ออกโดยไม่บันทึกการแก้ไขข้อนี้?'))return fn()}
+    heading(title(set.id),()=>leave(()=>list()));
+    add(root,'p',set.q.length+'/15 ข้อ · '+(set.published?'เปิดฝึกแล้ว':'ฉบับร่าง')+' · บันทึกข้อจะพักการเผยแพร่และเริ่มงานค้างของชุดนี้ใหม่');
+    const nav=row(root);
+    for(let j=0;j<15;j++)button(nav,j+1,()=>leave(()=>editor(set,j)),j===i?'':'secondary').disabled=j>set.q.length;
+    const form=add(root,'form');form.oninput=()=>dirty=true;
+    function field(label,value,kind='textarea',parent=form){
+      const el=add(add(parent,'label',label),kind);
+      el.required=true;el.value=value;return el;
+    }
+    const prompt=field('ข้อ '+(i+1)+' · บทอ่านและโจทย์',q.p);
+    prompt.rows=5;
+    const opts=add(form,'div','','vp-options');
+    const choices=q.o.map((o,j)=>field(letters[j],o,'textarea',opts));
+    const correct=add(add(form,'label','เฉลย'),'select');
+    for(const l of letters)add(correct,'option',l);
+    correct.selectedIndex=q.a;
+    const hint=field('คำอธิบาย',q.h);
+    const pdf=field('ลิงก์ PDF เฉลยของชุด (ถ้ามี)',set.pdf,'input');pdf.type='url';pdf.required=false;pdf.pattern='https://.+';
+    const draft=field('สถานะเฉลย','', 'select');
+    add(draft,'option','เฉลยร่าง');add(draft,'option','ครูตรวจแล้ว');draft.selectedIndex=set.provisional?0:1;
+    const actions=row(form);
+    const save=async live=>{
+      if(!form.reportValidity())return;
+      const item={p:prompt.value.trim(),o:choices.map(el=>el.value.trim()),a:correct.selectedIndex,h:hint.value.trim()};
+      if(!item.p||!item.h||item.o.includes('')||new Set(item.o).size!==4)return alert('กรอกข้อมูลให้ครบและใช้ตัวเลือกที่ไม่ซ้ำกัน');
+      const items=set.q.slice();items[i]=item;
+      if(live&&!confirm('เปิดฝึก '+title(set.id)+' สำหรับนักเรียน Checkpoint Verbal?'))return;
+      if(set.published&&!live&&!confirm('พักการเผยแพร่และบันทึกเป็นร่าง? นักเรียนที่ทำค้างจะเริ่มชุดนี้ใหม่'))return;
+      const saved=await rpc('save',{k:set.id,q:items,rev:set.rev,pdf:pdf.value.trim(),provisional:draft.selectedIndex===0,published:live});
+      if(live)return list();
+      editor(saved,Math.min(i+1,14));
+    };
+    form.onsubmit=e=>{e.preventDefault();perform(()=>save(false))};
+    button(actions,'บันทึกร่างและไปต่อ',()=>save(false));
+    button(actions,'บันทึกและเปิดฝึก',()=>save(true),'').disabled=set.q.length<14||i<14&&set.q.length<15;
+    if(set.published)button(actions,'พักการเผยแพร่',async()=>{
+      if(confirm('พักการเผยแพร่และเริ่มงานค้างของชุดนี้ใหม่?')){
+        await rpc('save',{...set,k:set.id,published:false});await list();
+      }
+    });
+  }
+  function countTime(){
+    if(!run)return;
+    const now=performance.now();
+    if(tick)run.times[run.pos]+=Math.round(now-tick);
+    tick=!document.hidden&&!root.hidden?now:0;
+    if(status)status.textContent='เวลาข้อนี้ '+time(run.times[run.pos]);
+  }
+  function quiz(r){
+    clear();run=r;
+    if(!r.answers.length){r.answers=Array(15).fill(null);r.times=Array(15).fill(0)}
+    timer=setInterval(countTime,500);
+    draw();
+    async function persist(op='progress'){
+      countTime();
+      const {k,id,pos,seq,answers,times}=r;
+      const saved=await rpc(op,{k,id,pos,seq,answers,times});
+      if(saved.done){clear();button(root,'เปิดผลคะแนน',()=>report(id));await report(id);return false}
+      r.seq=saved.seq;return true;
+    }
+    async function move(j){
+      countTime();r.pos=j;draw();root.scrollIntoView({block:'start'});await persist();
+    }
+    function draw(){
+      root.replaceChildren();
+      const bar=row(root);
+      button(bar,'← พักและบันทึก',async()=>{if(await persist())await list()});
+      add(bar,'h3',title(r.k));status=add(bar,'strong');countTime();
+      note(root,r.provisional);
+      const nav=row(root);
+      r.answers.forEach((a,j)=>button(nav,j+1,()=>move(j),r.pos===j?'':a===null?'secondary':'secondary vp-picked'));
+      const i=r.pos,q=r.q[i],body=add(root,'div','','vp-options');
+      const left=add(body,'div');
+      const cut=q.p.indexOf(' Which choice ');
+      add(left,'strong','Question '+(i+1)+' / 15');
+      add(left,'p',cut<0?q.p:q.p.slice(0,cut),'vp-text');
+      const right=add(body,'div');
+      if(cut>=0)add(right,'h3',q.p.slice(cut));
+      q.o.forEach((o,j)=>{
+        const b=button(right,letters[j]+'.  '+o,async()=>{
+          r.answers[i]=r.answers[i]===j?null:j;
+          draw();await persist();
+        },'secondary vp-choice');
+        b.setAttribute('aria-pressed',String(r.answers[i]===j));
+      });
+      const actions=row(root);
+      button(actions,'← ก่อนหน้า',()=>move(i-1)).disabled=!i;
+      add(actions,'span','ตอบแล้ว '+r.answers.filter(v=>v!==null).length+'/15');
+      if(i<14)button(actions,'ถัดไป →',()=>move(i+1),'');
+      else button(actions,'ส่งคำตอบ',async()=>{
+        countTime();tick=0;
+        if(confirm('เว้นว่าง '+r.answers.filter(a=>a===null).length+' ข้อ ยืนยันส่งคำตอบ?'))await persist('submit');
+      },'');
+    }
+  }
+  function reports(rows){
+    heading(admin?'รายงานนักเรียน':'ประวัติการฝึก',()=>list());
+    add(root,'p',rows.length?'แสดงสูงสุด 100 ครั้งล่าสุด':'ยังไม่มีผลการฝึก');
+    for(const h of rows){
+      const line=row(root);
+      add(line,'strong',[h.name,title(h.k)].filter(Boolean).join(' · '));
+      add(line,'span',new Date(h.finished).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'}));
+      button(line,h.score+'/15'+(h.provisional?' · เฉลยร่าง':'')+' →',()=>report(h.id));
+    }
+  }
+  async function report(id){
+    const r=await rpc('report',{id});
+    heading(title(r.k),()=>list());
+    note(root,r.provisional);
+    const bar=row(root);
+    add(bar,'h2',r.score+'/15');
+    add(bar,'b','เวลารวม '+time(r.times.reduce((a,b)=>a+b,0)));
+    button(bar,'พิมพ์ / บันทึก PDF',()=>window.print());
+    if(r.pdf?.startsWith('https://')){
+      const link=add(bar,'a','PDF เฉลยจากครู ↗');link.href=r.pdf;link.target='_blank';link.rel='noopener noreferrer';
+    }
+    const table=add(add(root,'div','','vp-scroll'),'table'),head=add(table,'tr');
+    for(const h of ['ข้อ','เฉลย','คำตอบ','เวลา'])add(head,'th',h);
+    r.solution.forEach((q,i)=>{
+      const tr=add(table,'tr'),a=r.answers[i],correct=a===q.a;
+      add(tr,'td',i+1);add(tr,'td',letters[q.a]);
+      add(tr,'td',a===null?'เว้นว่าง':letters[a]+(correct?' ✓ ถูก':' ✗ ผิด'),correct?'vp-good':'vp-error');add(tr,'td',time(r.times[i]));
+    });
+    add(root,'h3','เฉลยรายข้อ');
+    r.solution.forEach((q,i)=>{
+      const block=add(root,'article','','vp-solution');
+      add(block,'p',(i+1)+'. '+q.p);
+      add(block,'strong',letters[q.a]+'. '+q.o[q.a]);add(block,'p',q.h);
+    });
+  }
+  document.addEventListener('visibilitychange',countTime);
+  return {
+    show(on){
+      if(disposed)return;
+      root.hidden=!on;countTime();
+      if(on&&!root.children.length){add(root,'p','กำลังโหลด Practice…');perform(()=>list())}
+      if(on&&!run&&data&&!root.querySelector('form,table')&&!busy)perform(()=>list());
+    },
+    destroy(){
+      disposed=true;clear();document.removeEventListener('visibilitychange',countTime);
+      root.hidden=true;root.inert=false;root.removeAttribute('aria-busy');
+    }
+  };
+}
