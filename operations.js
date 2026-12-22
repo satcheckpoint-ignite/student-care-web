@@ -99,8 +99,8 @@ export function createOperations(db) {
     }
   }
 
-  function renderRound(round) {
-    const section = add(content, 'section');
+  function renderRound(round, host = content) {
+    const section = add(host, 'section');
     section.className = 'operation-round';
     add(section, 'h3', round.title + ' · ' + time.formatRange(new Date(round.starts_at), new Date(round.ends_at)));
     if (round.owners.length) add(section, 'p', 'ผู้รับผิดชอบ · ' + round.owners.join(', '));
@@ -141,7 +141,7 @@ export function createOperations(db) {
       check.addEventListener('click', async () => {
         check.disabled = true;
         const { data, error } = await db.rpc('admin_set_check_in', {
-          p_slot: round.id, p_student: student.id, p_present: !student.checked_in,
+          p_slot: round.parent_id || round.id, p_student: student.id, p_present: !student.checked_in,
         });
         if (!check.isConnected) return;
         if (!error && data === true) return load();
@@ -224,7 +224,28 @@ export function createOperations(db) {
     }
     status.textContent = 'วันที่ ' + data.day.split('-').reverse().join('/') + ' · เวลาไทย';
     if (!data.rounds.length) add(content, 'p', 'วันนี้ไม่มีรอบเรียนในปฏิทิน');
-    for (const round of data.rounds) renderRound(round);
+    const groups = new Map();
+    for (const round of data.rounds) {
+      const key = round.parent_id || round.id;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(round);
+    }
+    for (const rounds of groups.values()) {
+      if (rounds.length === 1) { renderRound(rounds[0]); continue; }
+      rounds.sort((a,b) => a.ordinal - b.ordinal);
+      const choices = add(content, 'div');
+      const host = add(content, 'div');
+      for (const round of rounds) {
+        const pick = add(choices, 'button', 'ชุดที่ ' + round.ordinal + ' · ' + round.exam_title);
+        pick.type = 'button';
+        pick.onclick = () => {
+          for (const b of choices.children) b.className = b === pick ? 'primary' : 'secondary';
+          host.replaceChildren();
+          renderRound(round, host);
+        };
+      }
+      choices.firstChild.click();
+    }
   }
 
   root.querySelector('button').addEventListener('click', load);

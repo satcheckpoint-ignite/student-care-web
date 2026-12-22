@@ -1,5 +1,6 @@
+import { examFields, roundError } from './round-exams.js?v=1';
 import { t, dateFormatter } from './student-language.js?v=10';
-import { adminPopup, closeAdminPopup, adminSession, updateSessionState, slotState, stateText } from './admin-ui.js?v=1';
+import { adminPopup, closeAdminPopup, adminSession, updateSessionState, slotState, stateText } from './admin-ui.js?v=2';
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const BANGKOK_OFFSET = 7 * HOUR;
@@ -128,7 +129,13 @@ export function createCalendar(db, openExam, onBookingChange) {
       && !slot.booked_by_me && !slot.day_booked_by_me && slot.can_book && slot.is_open && slot.day_count < 20;
   }
 
+  const choices = byId('round-choices');
+  let selection, generation = 0;
   function resetEditor() {
+    generation++;
+    selection = null;
+    choices.hidden = true;
+    choices.replaceChildren();
     editing = null;
     form.reset();
     form.elements.booking_date.value = dateText(new Date(selectedDay).toISOString());
@@ -137,6 +144,7 @@ export function createCalendar(db, openExam, onBookingChange) {
   }
 
   function edit(slot) {
+    resetEditor();
     editing = slot.id;
     form.elements.booking_date.value = dateText(localInput(slot.starts_at));
     form.elements.start_time.value = localInput(slot.starts_at).slice(11);
@@ -154,11 +162,22 @@ export function createCalendar(db, openExam, onBookingChange) {
     status.textContent = '';
     adminPopup(title, [form, status], resetEditor);
   }
-  byId('admin-add-slot').addEventListener('click', () => {
+  async function createSlot() {
     if (user?.role !== 'admin' || save.disabled) return;
     resetEditor();
     showEditor('เพิ่มรอบเรียน');
-  });
+    const ticket = generation;
+    status.textContent = 'กำลังโหลดชุดข้อสอบ…';
+    const {data,error} = await db.rpc('admin_round_choices', {p_slot:null});
+    if (ticket !== generation || user?.role !== 'admin') return;
+    if (error || !data) {
+      status.textContent = 'โหลดชุดข้อสอบไม่ได้ กรุณาปิดแล้วเปิดใหม่';
+      return;
+    }
+    choices.hidden = false;
+    selection = examFields(choices, data);
+    status.textContent = '';
+  }
 
   let recentLateSlot;
   async function book(slot, mode, control) {
@@ -450,7 +469,7 @@ export function createCalendar(db, openExam, onBookingChange) {
             const state = slot.cancelled ? 'cancelled' : end <= now ? 'past'
               : slot.booked_by_me ? 'booked' : slot.day_count >= 20 ? 'full' : available ? 'available' : 'closed';
             label.dataset.state = state;
-            const text = limited ? advanceMessage()
+            const text = state === 'past' ? (document.documentElement.lang === 'en' ? 'Past' : 'ผ่านแล้ว') : limited ? advanceMessage()
               : slot.lesson_limit_reached && end > now ? limitMessage()
               : state === 'closed' ? t('รอบนี้ปิดรับจองแล้ว') : byId('home-legend-' + state)?.textContent;
             if (text) label.title = slot.lesson_title + ' · ' + text;
@@ -517,15 +536,8 @@ export function createCalendar(db, openExam, onBookingChange) {
     heading.id = 'home-day-heading';
     const slots = slotsByDay.get(date) || [];
     const admin = user.role === 'admin';
-    if (!slots.length) {
-      add(details, 'p', t('ไม่มีรอบจองในวันนี้')).className = 'muted';
-      if (admin) {
-        const create = add(details, 'button', 'เพิ่มรอบเรียน');
-        create.type = 'button';
-        create.className = 'secondary';
-        create.onclick = () => byId('admin-add-slot').click();
-      }
-    }
+    if (!slots.length) add(details, 'p', t('ไม่มีรอบจองในวันนี้')).className = 'muted';
+
     const summary = slots[0];
     const roster = document.createElement('div');
     if (admin && summary) {
@@ -558,7 +570,7 @@ export function createCalendar(db, openExam, onBookingChange) {
       const timeLabel = starts.slice(11) + '–' + endLabel;
       const simple = admin && starts.slice(0, 10) === ends.slice(0, 10) && starts.endsWith(':00') && ends.endsWith(':00');
       add(lesson, 'span', simple ? starts.slice(11,16) + '–' + ends.slice(11,16) + ' น.' : timeLabel).className = 'calendar-time';
-      if (!admin && slot === summary && !slot.cancelled) add(item, 'p', summary.day_count + t('/20 จองแล้ว')).className = 'calendar-quota';
+      if (!admin && slot === summary && !slot.cancelled && Date.parse(slot.ends_at) > Date.now()) add(item, 'p', summary.day_count + t('/20 จองแล้ว')).className = 'calendar-quota';
       if (slot.lesson_details) add(item, 'p', slot.lesson_details).className = 'calendar-details';
       if (slot.cancelled) {
         lesson.classList.add('cancelled-date');
@@ -634,6 +646,8 @@ export function createCalendar(db, openExam, onBookingChange) {
           add(item, 'strong', examDeadline());
         }
         if (Date.parse(slot.starts_at) > Date.now()) cancellationControl(item, slot);
+      } else if (!admin && Date.parse(slot.ends_at) <= Date.now()) {
+        add(item, 'p', document.documentElement.lang === 'en' ? 'Past' : 'ผ่านแล้ว').className = 'muted';
       } else if (!admin && slot.lesson_limit_reached && Date.parse(slot.starts_at) > Date.now()) {
         add(item, 'p', limitMessage()).className = 'calendar-quota';
       } else if (!admin && advanceBlocked(slot, bangkokDay())) {
@@ -677,6 +691,10 @@ export function createCalendar(db, openExam, onBookingChange) {
       if (admin) arrange(item, slot);
     }
     if (admin) {
+      const create = add(details, 'button', 'เพิ่มรอบเรียน');
+      create.type = 'button';
+      create.className = 'secondary admin-create-round';
+      create.onclick = createSlot;
       const back = add(details, 'button', '↑ กลับไปที่ปฏิทิน');
       back.className = 'admin-back secondary';
       back.type = 'button';
@@ -701,6 +719,10 @@ export function createCalendar(db, openExam, onBookingChange) {
     event.preventDefault();
     if (user?.role !== 'admin' || save.disabled) return;
     const owner = user;
+    if (!editing && !selection) {
+      status.textContent = 'กรุณารอรายการข้อสอบและเลือกอย่างน้อย 1 ชุด';
+      return;
+    }
     const day = form.elements.booking_date.value.trim();
     const start = parseTime(day, form.elements.start_time.value.trim());
     const end = parseTime(day, form.elements.end_time.value.trim());
@@ -725,16 +747,16 @@ export function createCalendar(db, openExam, onBookingChange) {
       const table = db.from('calendar_slots');
       const { error } = editing
         ? await table.update(values).eq('id', editing).select('id').single()
-        : await table.insert(values);
+        : await db.rpc('admin_save_round_exams', {p_slot:null,p_values:values,...selection()});
       if (user !== owner) return;
       if (error) {
-        status.textContent = error.message === 'booked_day_cannot_change'
+        status.textContent = roundError(error) || (error.message === 'booked_day_cannot_change'
           ? 'รอบนี้มีผู้จองแล้ว จึงย้ายไปวันอื่นไม่ได้'
           : error.message === 'exam_already_open'
           ? 'ข้อสอบเปิดแล้ว จึงเปลี่ยนเวลาเริ่มของรอบไม่ได้'
           : error.code === '23P01'
           ? 'ช่วงเวลานี้ซ้อนกับช่วงเวลาที่เปิดอยู่ กรุณาเลือกเวลาใหม่'
-          : 'บันทึกช่วงเวลาไม่สำเร็จ กรุณาลองใหม่';
+          : 'บันทึกช่วงเวลาไม่สำเร็จ กรุณาลองใหม่');
         return;
       }
       closeAdminPopup();

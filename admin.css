@@ -332,10 +332,6 @@ body.admin-view:has(#dashboard:not([hidden])) > .bar {
 #admin-popup .slot-settings label { gap: 6px; }
 #admin-popup .slot-settings > * { grid-area: auto; }
 #admin-popup .calendar-roster li { padding: 10px 0; border-top: 1px solid var(--line); }
-#admin-popup .admin-danger-zone > * + * { margin-top: 20px; }
-#admin-popup .admin-danger-zone summary { padding: 12px; background: #fff1df; color: #804844; border-radius: 10px; cursor: pointer; font-weight: 620; }
-#admin-popup .admin-danger-zone form { margin-top: 12px; }
-#admin-popup .admin-danger-zone button { background: #a61b2b; color: white; }
 
 /* Reports, roster and live filters */
 .admin-view :is(#operations, #seven-monitor, #exam-reports, #exam-dialog) table {
@@ -607,3 +603,14 @@ body.admin-view:has(#dashboard:not([hidden])) > .bar {
 @media (prefers-reduced-motion: no-preference) {
   .admin-view button { transition: background-color .14s, color .14s, border-color .14s; }
 }
+
+.admin-view .admin-round-actions { flex-wrap:wrap; align-items:center; }
+.admin-view .admin-round-actions > details { flex:1 1 100%; }
+.admin-view .admin-round-actions summary { padding:12px; color:#92192a; cursor:pointer; font-weight:600; }
+.admin-view .admin-round-actions > button:not(.calendar-exam) { color:#92192a; }
+
+#round-choices { grid-column:1/-1; min-width:0; }
+#round-choices:not([hidden]) { display:grid; gap:12px; }
+#round-choices select, #exam-dialog-body select { width:100%; min-width:0; max-width:100%; }
+
+.admin-view .admin-create-round { margin-top:12px; }

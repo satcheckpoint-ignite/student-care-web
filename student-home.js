@@ -333,7 +333,9 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     renderMode(meta, row);
     const status = exam?.status;
     let label = row.slot_id ? t('ข้อสอบและข้อมูลเข้าเรียน') : t('นัดหมาย');
-    if (status === 'ready' || status === 'open') {
+    if (exam?.pair) {
+      label = text('เลือกชุดข้อสอบและดูข้อมูลเข้าเรียน', 'Choose exam and view class details');
+    } else if (status === 'ready' || status === 'open') {
       label = exam.deadline ? text('ทำข้อสอบต่อ', 'Resume exam') : text('ทำข้อสอบก่อนเรียน', 'Take pre-class exam');
       const end = Math.min(Date.parse(exam.closes_at), Date.parse(exam.deadline || exam.closes_at));
       if (Number.isFinite(end)) {
@@ -369,7 +371,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     if (!user?.booking || appointments?.[0]?.slot_id !== id) return;
     statusVersion++;
     const { status, opens_at, closes_at, deadline } = data;
-    exam = { status, opens_at, closes_at, deadline };
+    exam = { status, opens_at, closes_at, deadline, pair: !!data.second_slot_id };
     render();
     schedule();
   }

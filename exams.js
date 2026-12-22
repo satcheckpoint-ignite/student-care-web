@@ -1,4 +1,5 @@
-import { adminIcon } from './admin-ui.js?v=1';
+import { examFields, roundError } from './round-exams.js?v=1';
+import { adminIcon } from './admin-ui.js?v=2';
 import { createExamClock } from './exam-clock.js?v=1';
 import { createSeven, sevenTags, sevenWindow } from './seven.js?v=10';
 import { t, dateFormatter } from './student-language.js?v=10';
@@ -888,7 +889,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
   }
 
   function showStudent(slot, data, request) {
-    onExamStatus?.(slot.id, data);
+    if (!slot.chooseAgain) onExamStatus?.(slot.id, data);
     const messages = {
       early: t('ข้อสอบจะเปิดตามเวลาที่แสดงด้านบน'),
       none: t('รอบนี้ยังไม่มีชุดข้อสอบ'),
@@ -1449,7 +1450,8 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       form.remove();
       dialog.scrollTop = 0;
       status.textContent = t('ส่งคำตอบแล้ว');
-      onExamStatus?.(slot.id, { status: 'submitted' });
+      if (slot.chooseAgain) add(body, 'button', 'กลับไปเลือกชุดข้อสอบ').onclick = slot.chooseAgain;
+      else onExamStatus?.(slot.id, { status: 'submitted' });
       void showTiming(slot, request);
     });
   }
@@ -1505,11 +1507,11 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
 
   function renderReports() {
     const rows = reportRounds.filter(round =>
-      (!reportRound.value || reportRound.value === round.slot_id)
+      (!reportRound.value || reportRound.value === (round.parent_id || round.slot_id))
       && (!reportExam.value || reportExam.value === round.exam_id));
     reportRows.replaceChildren();
     const submitted = rows.reduce((total, round) => total + round.submission_count, 0);
-    reportSummary.textContent = rows.length + ' รอบ · ส่งข้อสอบแล้ว ' + submitted + ' รายการ';
+    reportSummary.textContent = new Set(rows.map(r => r.parent_id || r.slot_id)).size + ' รอบ · ส่งข้อสอบแล้ว ' + submitted + ' รายการ';
     reportMessage.textContent = rows.length ? '' : 'ไม่พบรอบที่ตรงกับตัวกรอง';
     for (const round of rows) {
       const row = add(reportRows, 'tr');
@@ -1519,7 +1521,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       const view = add(add(row, 'td'), 'button', 'ดูผลสอบ');
       view.type = 'button';
       view.className = 'secondary';
-      view.setAttribute('aria-label', 'ดูผลสอบ ' + reportRoundLabel(round));
+      view.setAttribute('aria-label', 'ดูผลสอบ ' + reportRoundLabel(round) + ' · ' + round.exam_title);
       view.addEventListener('click', () => void openReport(round));
     }
   }
@@ -1545,12 +1547,15 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     selectOption(reportRound, 'ทุกรอบ', '');
     selectOption(reportExam, 'ทุกชุดข้อสอบ', '');
     const sets = new Map();
+    const parents = new Set();
     for (const round of reportRounds) {
-      selectOption(reportRound, reportRoundLabel(round), round.slot_id);
+      const parent = round.parent_id || round.slot_id;
+      if (!parents.has(parent)) selectOption(reportRound, reportRoundLabel(round), parent);
+      parents.add(parent);
       sets.set(round.exam_id, round.exam_title + (round.archived ? ' (ลบแล้ว)' : ''));
     }
     for (const [id, title] of sets) selectOption(reportExam, title, id);
-    reportRound.value = reportRounds.some(round => round.slot_id === selectedRound) ? selectedRound : '';
+    reportRound.value = parents.has(selectedRound) ? selectedRound : '';
     reportExam.value = sets.has(selectedExam) ? selectedExam : '';
     renderReports();
   }
@@ -1578,56 +1583,35 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
   reportExam.addEventListener('change', renderReports);
   refreshDashboard.addEventListener('click', () => void showReports());
 
-  async function calendarExamSets() {
-    const result = await db.rpc('admin_exam_sets_with_duration');
-    if (result.error) return result;
-    const links = await Promise.all(result.data.map(exam =>
-      db.rpc('admin_exam_practice_link', { p_source: exam.id })));
-    const failed = links.find(link => link.error);
-    if (failed) return failed;
-    const practiceIds = new Set(links.map(link => link.data?.practice_id));
-    return { data: result.data.filter(exam => !exam.title.startsWith(sevenPrefix) && !practiceIds.has(exam.id)) };
-  }
-
-  function showAdmin(slot, data, sets, request) {
+  function showAdmin(slot, data, sets, request, active, reopen) {
     add(body, 'p', 'ข้อสอบเปิด ' + thaiTime().format(new Date(data.opens_at)) +
       (data.closes_at ? ' · ปิด ' + thaiTime().format(new Date(data.closes_at)) : '') + t(' เวลาไทย'));
     const form = add(body, 'form');
-    const picker = control(form, 'ชุดข้อสอบของรอบนี้', 'select');
-    picker.required = false;
-    selectOption(picker, 'ไม่มีชุดข้อสอบ', '');
-    for (const exam of sets) selectOption(picker, exam.title, exam.id);
-    if (data.exam_id && !sets.some(exam => exam.id === data.exam_id)) {
-      const suffix = data.archived ? ' (ลบแล้ว)' : ' (ชุดฝึกที่ผูกกับรอบไว้แล้ว)';
-      const current = new Option((data.exam_title || 'ชุดข้อสอบ') + suffix, data.exam_id);
-      current.disabled = true;
-      picker.add(current);
-    }
-    picker.value = data.exam_id || '';
+    const selection = examFields(form, sets);
     const button = add(form, 'button', 'บันทึกการผูกชุดข้อสอบ');
     form.addEventListener('submit', async event => {
       event.preventDefault();
+      if (button.disabled) return;
       button.disabled = true;
-      const { data: result, error } = await db.rpc('admin_attach_exam', {
-        p_slot_id: slot.id, p_exam_id: picker.value || null,
+      const {data:result,error} = await db.rpc('admin_save_round_exams', {
+        p_slot:slot.id, p_values:null, ...selection()
       });
       if (request !== dialogRequest) return;
       button.disabled = false;
-      status.textContent = !error && result === 'saved' ? 'บันทึกแล้ว'
-        : result === 'locked' ? 'ข้อสอบเปิดแล้ว จึงเปลี่ยนชุดไม่ได้'
-        : result === 'practice_only' ? 'ชุดนี้กำลังใช้เป็นชุดฝึก กรุณาเลือกชุดอื่น' : 'บันทึกไม่สำเร็จ';
+      if (!error && result === 'saved') return reopen(0, true);
+      status.textContent = roundError(error) || 'บันทึกไม่สำเร็จ';
     });
-    const duration = add(form, 'p');
-    function describeDuration() {
-      const selected = sets.find(exam => exam.id === picker.value);
-      duration.textContent = !selected ? '' : selected.duration_minutes
-        ? 'เวลาตามชุดข้อสอบ ' + selected.duration_minutes + t(' นาที')
-        : 'ชุดนี้ใช้เวลาได้จนถึงเวลาปิดรับคำตอบ';
+    if (sets.selected?.length === 2) {
+      add(body, 'h3', 'ผลสอบแยกตามชุด');
+      sets.selected.forEach((id, i) => {
+        const button = add(body, 'button', 'ชุดที่ ' + (i+1) + ' · ' + (sets.sets.find(s=>s.id===id)?.title || 'ข้อสอบเดิม'));
+        button.type = 'button';
+        button.className = (active.id === slot.id) === (i === 0) ? 'primary' : 'secondary';
+        button.onclick = () => reopen(i);
+      });
     }
-    picker.addEventListener('change', describeDuration);
-    describeDuration();
-    if (data.exam_id) void showTiming(slot, request, true);
-    showReportPanel(slot.id, data, request);
+    if (data.exam_id) void showTiming(active, request, true);
+    showReportPanel(active.id, data, request);
   }
 
   function showReportPanel(slotId, data, request) {
@@ -1798,7 +1782,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         reportMessage.textContent = '';
       }
     },
-    async open(slot) {
+    open: async function openRound(slot, index = null, saved = false) {
       if (!user?.booking) return;
       stopAttempt();
       const request = ++dialogRequest;
@@ -1809,16 +1793,54 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       if (!dialog.open) dialog.showModal();
       const [exam, sets] = await Promise.all([
         db.rpc('slot_exam', { p_slot_id: slot.id }),
-        admin ? calendarExamSets() : Promise.resolve({ data: [] }),
+        admin ? db.rpc('admin_round_choices', {p_slot:slot.id}) : Promise.resolve({ data: [] }),
       ]);
       if (request !== dialogRequest) return;
       if (exam.error || sets.error) {
         status.textContent = t('โหลดข้อสอบไม่สำเร็จ กรุณาลองใหม่');
         return;
       }
-      status.textContent = '';
-      if (admin && exam.data.status === 'admin') showAdmin(slot, exam.data, sets.data, request);
-      else showStudent(slot, exam.data, request);
+      const reopen = (i, success) => openRound(slot, i, success);
+      const second = exam.data?.second_slot_id;
+      let data = exam.data;
+      let active = slot;
+      if (second && (index === 1 || (!admin && index === null))) {
+        const next = await db.rpc('slot_exam', {p_slot_id:second});
+        if (request !== dialogRequest) return;
+        if (next.error || !next.data || next.data.status === 'denied') {
+          status.textContent = t('โหลดข้อสอบไม่สำเร็จ กรุณาลองใหม่');
+          return;
+        }
+        if (index === null) {
+          byId('exam-dialog-title').textContent = 'เลือกชุดข้อสอบ';
+          status.textContent = 'ทำทั้ง 2 ชุด ระบบจับเวลาและเก็บคะแนนแยกกัน';
+          showClassResources(slot, data);
+          const states = {early:'ยังไม่เปิดสอบ',ready:'ยังไม่เริ่ม',open:'เปิดสอบ',submitted:'ส่งคำตอบแล้ว',
+            expired:'หมดเวลา',closed:'ปิดรับคำตอบแล้ว',removed:'ข้อสอบถูกลบ'};
+          [data,next.data].forEach((item,i) => {
+            const card = add(body, 'article');
+            card.className = 'operation-round';
+            add(card, 'h3', 'ชุดที่ ' + (i+1) + ' · ' + (item.title || 'ข้อสอบ'));
+            add(card, 'p', (item.duration_minutes ? item.duration_minutes + ' นาที · ' : '') +
+              (item.deadline && item.status === 'open' ? 'กำลังทำ' : states[item.status] || ''));
+            const pick = add(card, 'button', item.status === 'submitted' ? 'ดูผลสอบ' : 'เปิดชุดที่ ' + (i+1));
+            pick.type = 'button';
+            pick.onclick = () => reopen(i);
+          });
+          return;
+        }
+        active = {...slot,id:second};
+        data = next.data;
+      }
+      status.textContent = saved ? 'บันทึกแล้ว' : '';
+      if (admin && data.status === 'admin') showAdmin(slot, data, sets.data, request, active, reopen);
+      else {
+        if (second) {
+          active = {...active,chooseAgain:() => openRound(slot)};
+          if (data.status !== 'open') add(body, 'button', 'กลับไปเลือกชุดข้อสอบ').onclick = active.chooseAgain;
+        }
+        showStudent(active, data, request);
+      }
     },
   };
 }

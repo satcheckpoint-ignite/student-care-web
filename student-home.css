@@ -404,6 +404,7 @@ html:has(#learning-history[open]) { overflow: hidden; }
 .student-home .calendar-cell-title[data-state=available] { color: #865215; background: #fff1d2; }
 .student-home .calendar-cell-title[data-state=available]::before { content: "+ "; }
 .student-home .calendar-cell-title[data-state=booked] { color: var(--green); background: #e2f5ed; }
+.student-home .calendar-cell-title[data-state=past] { color: #595959; background: #eee; }
 .student-home .calendar-cell-title[data-state=past]::before { content: none; }
 .student-home .calendar-cell-title[data-state=cancelled] { color: #804844; background: #f7efee; }
 .student-home .calendar-cell-title small { display: none; }

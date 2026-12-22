@@ -78,7 +78,7 @@ export function mountAdmin(name) {
   const buttons = {
     'show-papers': 'book', 'show-bookings': 'calendar', 'show-exams': 'paper',
     'show-operations': 'clip', 'show-reports': 'chart', 'show-seven': 'layers', 'show-monitor': 'pulse',
-    'admin-add-slot': 'plus', 'admin-new-set': 'plus', 'watch-reload': 'refresh', 'report-refresh': 'refresh'
+    'admin-new-set': 'plus', 'watch-reload': 'refresh', 'report-refresh': 'refresh'
   };
   for (const [id, key] of Object.entries(buttons)) {
     const icon = adminIcon(key);
@@ -216,16 +216,7 @@ export function adminSession(item, slot, date, summary, multiple, roster, openSe
   exam.prepend(adminIcon('clip'));
   actions.append(exam);
   const options = Array.from(item.querySelectorAll(':scope > details, :scope > button'));
-  if (options.length) {
-    const panel = el('div', 'admin-danger-zone');
-    panel.append(...options);
-    const more = action('', () => adminPopup('จัดการรอบเรียน', [
-      el('p', 'admin-context', slot.lesson_title + ' · ' + date + ' · ' + time.textContent), panel
-    ]), 'more', 'secondary');
-    more.setAttribute('aria-label', 'ตัวเลือกเพิ่มเติมของรอบเรียน ' + slot.lesson_title);
-    more.title = 'จัดการรอบเรียน';
-    actions.append(more);
-  }
+  actions.append(...options);
   item.append(info, actions);
 }
 

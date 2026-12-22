@@ -1,12 +1,12 @@
-import { mountAdmin, resetAdmin } from './admin-ui.js?v=1';
-import { createStudentHome } from './student-home.js?v=8';
+import { mountAdmin, resetAdmin } from './admin-ui.js?v=2';
+import { createStudentHome } from './student-home.js?v=9';
 import { privacy } from './privacy.js?v=2';
 import { createAvatarPicker } from './profile-avatar.js?v=6';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=10';
 import { projectUrl, publishableKey } from './config.js';
-import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=45';
-import { createOperations } from './operations.js?v=8';
-import { createExams } from './exams.js?v=76';
+import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=46';
+import { createOperations } from './operations.js?v=9';
+import { createExams } from './exams.js?v=77';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
