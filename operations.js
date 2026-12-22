@@ -223,7 +223,7 @@ export function createOperations(db) {
       return;
     }
     status.textContent = 'วันที่ ' + data.day.split('-').reverse().join('/') + ' · เวลาไทย';
-    if (!data.rounds.length) add(content, 'p', 'วันนี้ไม่มีรอบเรียนในปฏิทิน');
+    if (!data.rounds.length) add(content, 'p', 'วันนี้ไม่มีรอบที่จัดเรียน');
     const groups = new Map();
     for (const round of data.rounds) {
       const key = round.parent_id || round.id;

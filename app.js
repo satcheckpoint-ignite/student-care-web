@@ -5,7 +5,7 @@ import { createAvatarPicker } from './profile-avatar.js?v=6';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=10';
 import { projectUrl, publishableKey } from './config.js';
 import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=47';
-import { createOperations } from './operations.js?v=9';
+import { createOperations } from './operations.js?v=10';
 import { createExams } from './exams.js?v=77';
 
 const byId = (id) => document.getElementById(id);
