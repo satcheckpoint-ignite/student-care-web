@@ -4,7 +4,7 @@ import { privacy } from './privacy.js?v=2';
 import { createAvatarPicker } from './profile-avatar.js?v=6';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=10';
 import { projectUrl, publishableKey } from './config.js';
-import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=47';
+import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=48';
 import { createOperations } from './operations.js?v=10';
 import { createExams } from './exams.js?v=77';
 

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 165 150" aria-hidden="true" fill="none">
+<defs><pattern id="mesh" width="17" height="17" patternUnits="userSpaceOnUse"><path d="M0 17V0H17" stroke="#ffdbbd" opacity=".15"/></pattern><linearGradient id="f"><stop stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="white"/></linearGradient><mask id="fade"><rect width="165" height="150" fill="url(#f)"/></mask></defs>
+<rect width="165" height="150" mask="url(#fade)" fill="url(#mesh)"/>
+<g transform="translate(6 7)" stroke-linejoin="round">
+<circle cx="93" cy="74" r="67" stroke="#ffc592" opacity=".48" stroke-dasharray="3 6"/>
+<g stroke="#ffdfac" stroke-width="1.6" stroke-linecap="round">
+<path d="M31 63H155l-5 -5m5 5l-5 5M93 132V16l-5 5m5-5l5 5"/>
+<path d="M40 20Q93 206 146 20" stroke="#ffce63" stroke-width="3"/>
+<g fill="#ffd56b"><circle cx="93" cy="113" r="4"/><circle cx="54" cy="63" r="4"/><circle cx="132" cy="63" r="4"/></g>
+<text x="100" y="42" fill="#ffe6b6" stroke="none" font-style="italic" font-size="18">f(x)</text>
+</g><g fill="#ffd16e"><path d="M28 47q0 8-8 8 8 0 8 8 0-8 8-8-8 0-8-8M144 23q0 6-6 6 6 0 6 6 0-6 6-6-6 0-6-6"/></g></g></svg>

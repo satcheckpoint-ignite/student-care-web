@@ -266,7 +266,7 @@ body.admin-view:has(#dashboard:not([hidden])) > .bar {
 .admin-view #calendar-day-details .muted { margin: 8px 0 16px; }
 .admin-view #dashboard #calendar-day-details article + article { margin-top: 16px; }
 .admin-view .calendar-lesson {
-  background: #731625 url('admin-geometry.svg') right center / auto min(150px,100%) no-repeat;
+  background: #731625 var(--lesson-art, none) right center / auto min(150px,100%) no-repeat;
   padding: 20px var(--pad) 16px;
   margin: 0 calc(-1 * var(--pad));
   color: white;
@@ -275,6 +275,12 @@ body.admin-view:has(#dashboard:not([hidden])) > .bar {
   isolation: isolate;
   text-decoration: none;
 }
+.admin-view .calendar-lesson[data-art="algebra"] { --lesson-art: url('admin-algebra.svg'); }
+.admin-view .calendar-lesson[data-art="graphs"] { --lesson-art: url('admin-graphs.svg'); }
+.admin-view .calendar-lesson[data-art="function"] { --lesson-art: url('admin-function.svg'); }
+.admin-view .calendar-lesson[data-art="problem"] { --lesson-art: url('admin-problem.svg'); }
+.admin-view .calendar-lesson[data-art="data"] { --lesson-art: url('admin-data.svg'); }
+.admin-view .calendar-lesson[data-art="geometry"] { --lesson-art: url('admin-geometry.svg'); }
 .admin-view .admin-when, .admin-view .calendar-time { display: flex; align-items: center; gap: 7px; font-size: .875rem; }
 .admin-view .admin-when { flex: 0 0 100%; color: #ffe4bc; font-weight: 510; }
 .admin-view .calendar-time { color: white; min-height: 36px; }

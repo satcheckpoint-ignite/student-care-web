@@ -1,6 +1,18 @@
 import { examFields, roundError } from './round-exams.js?v=1';
 import { t, dateFormatter } from './student-language.js?v=10';
 import { adminPopup, closeAdminPopup, adminSession, updateSessionState, slotState, stateText } from './admin-ui.js?v=2';
+// Match the topic at the start of a round title, including numbered sets.
+export function lessonArtwork(title) {
+  const name = String(title).trim().toLowerCase().replace(/[^a-z]+/g, ' ');
+  if (/^algebra\b/.test(name)) return 'algebra';
+  if (/^(coordinates?|graphs?)\b/.test(name)) return 'graphs';
+  if (/^functions?\b/.test(name)) return 'function';
+  if (/^(problem ?solving|word ?problems?)\b/.test(name)) return 'problem';
+  if (/^data ?analysis\b/.test(name)) return 'data';
+  if (/^(geometry|trigonometry|trig)\b/.test(name)) return 'geometry';
+  return 'general';
+}
+
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const BANGKOK_OFFSET = 7 * HOUR;
@@ -567,6 +579,7 @@ export function createCalendar(db, openExam, onBookingChange) {
         : dateText(ends) + ' ' + ends.slice(11);
       const lesson = add(item, 'div', '');
       lesson.className = 'calendar-lesson';
+      if (admin) lesson.dataset.art = lessonArtwork(slot.lesson_title);
       add(lesson, 'strong', slot.lesson_title);
       const timeLabel = starts.slice(11) + '–' + endLabel;
       const simple = admin && starts.slice(0, 10) === ends.slice(0, 10) && starts.endsWith(':00') && ends.endsWith(':00');
