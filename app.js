@@ -1,4 +1,4 @@
-import { createPracticeBank } from './verbal-practice.js?v=7';
+import { createPracticeBank } from './verbal-practice.js?v=8';
 import { mountStaff, resetStaff } from './staff.js?v=2';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=3';
 import { createStudentHome } from './student-home.js?v=11';
@@ -224,7 +224,7 @@ async function loadAppointments() {
   }
 }
 
-let bank;
+let bank, practiceHistory;
 document.addEventListener('student-subject', () => {
   if (currentUser?.role === 'student') bank?.show(document.body.classList.contains('student-verbal') && currentUser.course_flags?.includes('verbal_checkpoint'));
 });
@@ -256,7 +256,8 @@ async function selectSection(section, practiceSlot) {
   byId('show-appointments').setAttribute('aria-pressed', String(section === 'appointments'));
   byId('past-papers').hidden = !papers;
   byId('exam-sets').hidden = !examSection;
-  byId('exam-reports').hidden = section !== 'reports';
+  byId('exam-reports').hidden = section !== 'reports' || user.bank;
+  practiceHistory?.show(section === 'reports');
   byId('show-bookings').setAttribute('aria-pressed', String(bookingGroup));
   byId('show-papers').setAttribute('aria-pressed', String(papers));
   byId('show-seven').setAttribute('aria-pressed', String(section === 'seven'));
@@ -267,7 +268,7 @@ async function selectSection(section, practiceSlot) {
   if (section === 'studentSeven') return exams.showSeven();
   if (section === 'practice') return practiceSlot ? exams.startPractice(practiceSlot) : exams.showPractice();
   if (section === 'operations') return operations.load();
-  if (section === 'reports') return exams.showReports();
+  if (section === 'reports' && !user.bank) return exams.showReports();
   if (examSection) return exams.showSets();
   if (!papers) return;
   const target = byId('paper-links');
@@ -519,6 +520,8 @@ async function showSession(authUser, retries = 6) {
   clearTimeout(syncRetry);
   if (!byId('registered').hidden) showAccessMode(false);
   const version = ++viewVersion;
+  practiceHistory?.destroy();
+  practiceHistory = null;
   bank?.destroy();
   bank = null;
   resetStaff();
@@ -645,6 +648,8 @@ async function showSession(authUser, retries = 6) {
   currentUser = { ...data, subject, scopes, display_name: displayName, ...rights, studentSeven: data.role === 'student' && rights.seven_days === true, exams: admin, seven: admin, monitor: admin, reports: admin, operations: admin && subject !== 'verbal', practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
   currentUser.bank = admin && subject === 'verbal';
   byId('show-exams').setAttribute('aria-controls',currentUser.bank ? 'verbal-practice' : 'exam-sets');
+  byId('show-reports').setAttribute('aria-controls',currentUser.bank ? 'verbal-history' : 'exam-reports');
+  if (currentUser.bank) practiceHistory = createPracticeBank(db,admin,true);
   if (!admin || currentUser.bank) bank = createPracticeBank(db,admin);
   applyLanguage(!admin);
   if (!admin) watchCancellationNotices(currentUser);

@@ -12,8 +12,8 @@ function add(parent,tag,text='',cls=''){
   parent.append(el);
   return el;
 }
-export function createPracticeBank(db,admin){
-  const root=document.getElementById('verbal-practice');
+export function createPracticeBank(db,admin,historyOnly=false){
+  const root=document.getElementById(historyOnly?'verbal-history':'verbal-practice');
   let disposed=false, busy=false, run=null, tick=0, timer, data, status, filter=1, query='';
   const images=new Map();
   function rich(parent,text){
@@ -61,7 +61,7 @@ export function createPracticeBank(db,admin){
         const msg=error.message||'';
         if(/practice_denied|practice_stale|no rows/.test(msg)){
           clear();add(root,'p',msg.includes('denied')?'ไม่พบสิทธิ์ Checkpoint Verbal ที่ใช้งานได้':'ชุดหรือความคืบหน้าเปลี่ยนไป กรุณาเปิดใหม่');
-          button(root,'โหลดใหม่',()=>list());
+          button(root,'โหลดใหม่',historyOnly?loadHistory:()=>list());
         } else {
           root.querySelector('.vp-error')?.remove();
           const warn=add(root,'p','ทำรายการไม่สำเร็จ กรุณาตรวจข้อมูลและลองอีกครั้ง','vp-error');
@@ -105,7 +105,7 @@ export function createPracticeBank(db,admin){
       button(row(root),'เพิ่มโจทย์',async()=>editor(await rpc('edit',{k:Number(pick.value)}),0),'');
     },'');
     if(admin)['ทุกชุด','มีโจทย์แล้ว','ยังว่าง'].forEach((t,i)=>button(bar,t,()=>{filter=i;catalog()},filter===i?'':'secondary'));
-    button(bar,admin?'รายงานนักเรียน':'ประวัติการฝึก',()=>reports(history));
+    if(!admin)button(bar,'ประวัติการฝึก',()=>reports(history));
     add(root,'p',admin?'12 Units · '+sets.reduce((n,v)=>n+v.n,0)+' / 540 ข้อ · เปิดฝึก '+sets.filter(v=>v.published).length+' ชุด':'ชุดละ 15 ข้อ · จับเวลารายข้อ · พักแล้วกลับมาทำต่อได้','vp-muted');
     if(admin){
       const library=add(root,'div','','admin-library');
@@ -308,8 +308,53 @@ export function createPracticeBank(db,admin){
       },'');
     }
   }
+  let selectedSet='';
+  const submittedAt=h=>new Date(h.finished).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'});
+  async function loadHistory(){
+    data=await rpc('list');
+    historyView();
+  }
+  function historyView(){
+    heading('ประวัติการฝึกของนักเรียน');
+    const rows=data.history||[];
+    const filters=row(root);
+    const search=add(add(filters,'label','ค้นหานักเรียน'),'input');
+    search.type='search';search.placeholder='ชื่อนักเรียน';search.value=query;
+    const sets=add(add(filters,'label','ชุดข้อสอบ'),'select');
+    add(sets,'option','ทุกชุดข้อสอบ').value='';
+    for(const k of [...new Set(rows.map(h=>h.k))].sort((a,b)=>a-b)){
+      add(sets,'option',title(k)).value=k;
+    }
+    sets.value=selectedSet;
+    if(sets.selectedIndex<0)selectedSet=sets.value='';
+    button(filters,'อัปเดตผลการฝึก',loadHistory);
+    const status=add(root,'p','','vp-muted');
+    status.role='status';
+    const table=add(add(root,'div','','vp-scroll'),'table');
+    const head=add(add(table,'thead'),'tr');
+    for(const label of ['นักเรียน','ชุดข้อสอบ','เวลาส่ง (ไทย)','คะแนน','ผลรายข้อ'])add(head,'th',label);
+    const body=add(table,'tbody');
+    function draw(){
+      query=search.value;selectedSet=sets.value;
+      const matches=rows.filter(h=>(!selectedSet||String(h.k)===selectedSet)&&
+        (h.name||'').toLowerCase().includes(query.trim().toLowerCase()));
+      status.textContent=matches.length?'แสดง '+matches.length+' จาก '+rows.length+' ครั้ง · สูงสุด 100 ครั้งล่าสุด':
+        rows.length?'ไม่พบประวัติที่ตรงกับตัวกรอง':'ยังไม่มีนักเรียนส่งแบบฝึกหัด';
+      body.replaceChildren();table.hidden=!matches.length;
+      for(const h of matches){
+        const tr=add(body,'tr');
+        add(tr,'td',h.name||'ไม่ระบุชื่อ');
+        add(tr,'td',title(h.k));
+        add(tr,'td',submittedAt(h));
+        add(tr,'td',h.score+'/15'+(h.provisional?' · เฉลยร่าง':''));
+        button(add(tr,'td'),'ดูผล',()=>report(h.id,h));
+      }
+    }
+    search.oninput=sets.onchange=draw;
+    draw();
+  }
   function reports(rows){
-    heading(admin?'รายงานนักเรียน':'ประวัติการฝึก',()=>list());
+    heading('ประวัติการฝึก',()=>list());
     add(root,'p',rows.length?'แสดงสูงสุด 100 ครั้งล่าสุด':'ยังไม่มีผลการฝึก');
     for(const h of rows){
       const line=row(root);
@@ -318,9 +363,10 @@ export function createPracticeBank(db,admin){
       button(line,h.score+'/15'+(h.provisional?' · เฉลยร่าง':'')+' →',()=>report(h.id));
     }
   }
-  async function report(id){
+  async function report(id,attempt){
     const r=await rpc('report',{id});
-    heading(title(r.k),()=>list());
+    heading(title(r.k),historyOnly?historyView:()=>list());
+    if(attempt)add(root,'strong',(attempt.name||'ไม่ระบุชื่อ')+' · '+submittedAt(attempt));
     note(root,r.provisional);
     const bar=row(root);
     add(bar,'h2',r.score+'/15');
@@ -348,6 +394,13 @@ export function createPracticeBank(db,admin){
     show(on){
       if(disposed)return;
       root.hidden=!on;countTime();
+      if(historyOnly){
+        if(on&&!busy){
+          clear();add(root,'p','กำลังโหลดประวัติการฝึก…');
+          perform(loadHistory);
+        }
+        return;
+      }
       if(on&&!root.children.length){add(root,'p','กำลังโหลด Practice…');perform(()=>list())}
       if(on&&!run&&data&&!root.querySelector('form,table')&&!busy)perform(()=>list());
     },
