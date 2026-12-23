@@ -1,5 +1,5 @@
 import { t, dateFormatter } from './student-language.js?v=11';
-import { mathTopic } from './calendar.js?v=53';
+import { mathTopic } from './calendar.js?v=54';
 
 const byId = id => document.getElementById(id);
 const text = (th, en) => document.documentElement.lang === 'en' ? en : th;

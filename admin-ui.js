@@ -151,10 +151,39 @@ export function adminPopup(title, nodes, onClose = () => {}) {
 
 // Math counts all bookings. R&W only caps onsite seats per Bangkok date.
 export const rwOnsiteLimit = 30;
+export function rwGroups(bookings) {
+  const groups = { onsite: [], online: [], unknown: [] };
+  for (const booking of bookings) {
+    const mode = booking.mode === 'onsite' || booking.mode === 'online' ? booking.mode : 'unknown';
+    groups[mode].push(booking);
+  }
+  return groups;
+}
 export function rwCounts(bookings) {
-  const onsite = bookings.filter(b => b.mode === 'onsite').length;
-  const online = bookings.filter(b => b.mode === 'online').length;
-  return { onsite, online, remaining: Math.max(0, rwOnsiteLimit - onsite) };
+  const groups = rwGroups(bookings);
+  const onsite = groups.onsite.length;
+  return { onsite, online: groups.online.length, remaining: Math.max(0, rwOnsiteLimit - onsite) };
+}
+
+function rwRoster(bookings) {
+  const roster = el('div', 'calendar-roster rw-roster');
+  const labels = { onsite: 'Onsite', online: 'Online', unknown: 'ยังไม่ระบุรูปแบบ' };
+  for (const [mode, members] of Object.entries(rwGroups(bookings))) {
+    if (mode === 'unknown' && !members.length) continue;
+    const group = el('section', 'rw-roster-group');
+    const heading = el('h3', '', labels[mode]);
+    heading.append(el('span', '', members.length + ' คน'));
+    group.append(heading);
+    if (members.length) {
+      const list = el('ol', '');
+      for (const member of members) list.append(el('li', '', member.name || 'ไม่ระบุชื่อ'));
+      group.append(list);
+    } else {
+      group.append(el('p', 'muted', 'ยังไม่มีผู้จอง'));
+    }
+    roster.append(group);
+  }
+  return roster;
 }
 export const dailySeats = () => 10;
 
@@ -204,7 +233,7 @@ export function adminSession(item, slot, date, summary, multiple, roster, openSe
     meter.append(el('div', '', 'Onsite ' + rw.onsite + '/' + rwOnsiteLimit + ' คน · Online ' + rw.online + ' คน (ไม่จำกัด)'));
   } else number.append(el('strong', '', count + '/' + dailySeats()), ' คน');
   const show = action(multiple ? 'รายชื่อทั้งวัน' : 'รายชื่อผู้จอง', () => {
-    adminPopup('รายชื่อผู้จอง · ' + count + ' คน', [el('p', '', date), roster]);
+    adminPopup('รายชื่อผู้จอง · ' + count + ' คน', [el('p', '', date), rw ? rwRoster(summary.day_bookings) : roster]);
   });
   show.append(adminIcon('next'));
   top.append(number, show);

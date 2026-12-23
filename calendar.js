@@ -1,6 +1,6 @@
 import { examFields, roundError } from './round-exams.js?v=1';
 import { t, dateFormatter } from './student-language.js?v=11';
-import { rwCounts, dailySeats, adminPopup, closeAdminPopup, adminSession, updateSessionState, slotState, stateText } from './admin-ui.js?v=6';
+import { rwCounts, dailySeats, adminPopup, closeAdminPopup, adminSession, updateSessionState, slotState, stateText } from './admin-ui.js?v=7';
 // Match the topic at the start of a round title, including numbered sets.
 export function lessonArtwork(title) {
   const name = String(title).trim().toLowerCase().replace(/[^a-z]+/g, ' ');
@@ -593,8 +593,8 @@ export function createCalendar(db, openExam, onBookingChange) {
 
     const summary = slots[0];
     const roster = document.createElement('div');
-    if (admin && summary) {
-      heading.hidden = true;
+    if (admin && summary) heading.hidden = true;
+    if (admin && summary && !isRWAdmin()) {
       roster.className = 'calendar-roster';
       if (summary.day_bookings.length) {
         const names = add(roster, 'ol', '');

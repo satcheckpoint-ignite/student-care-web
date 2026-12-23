@@ -339,6 +339,18 @@ body.admin-view:has(#dashboard:not([hidden])) > .bar {
 #admin-popup .slot-settings > * { grid-area: auto; }
 #admin-popup .calendar-roster li { padding: 10px 0; border-top: 1px solid var(--line); }
 
+#admin-popup .rw-roster { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr)); gap:14px; align-items:start; }
+#admin-popup .rw-roster-group { border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+#admin-popup .rw-roster-group h3 {
+  display:flex; justify-content:space-between; align-items:center; gap:6px; margin:0;
+  padding:12px 14px; font-size:1rem; color:#781c2a; background:#fbf0ed;
+}
+#admin-popup .rw-roster-group:nth-child(2) h3 { color:#19594c; background:#e8f5ef; }
+#admin-popup .rw-roster-group h3 span { font-size:.875rem; white-space:nowrap; }
+#admin-popup .rw-roster-group ol { margin:0; padding:0 14px 0 38px; font-size:.94rem; }
+#admin-popup .rw-roster-group li:first-child { border-top:0; }
+#admin-popup .rw-roster-group p { margin:14px; }
+
 /* Reports, roster and live filters */
 .admin-view :is(#operations, #seven-monitor, #exam-reports, #exam-dialog) table {
   font-size: .875rem; border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums;
