@@ -1,17 +1,15 @@
-const art=['<rect x="9" y="14" width="49" height="54" rx="7" fill="white"/><path d="M20 26h25M20 36h20M20 46h8M20 56h5"/><path fill="#ffc349" d="M34 52L60 17Q64 12 69 16T71 24L45 59L31 63Z"/><path d="M34 52l11 7M56 22l11 8"/>',
- '<g transform="rotate(-23 38 42)"><rect x="10" y="12" width="47" height="52" rx="7" fill="#9ccebe"/></g><rect x="20" y="16" width="46" height="53" rx="7" fill="white"/><path d="M27 53h31"/><text x="43" y="45" text-anchor="middle" font-size="22" font-weight="800" fill="currentColor" stroke="none">Aa</text>',
- '<path fill="#c9909b" d="M4 25L40 32L76 25V61L40 69L4 61Z"/><path fill="white" d="M7 18Q23 15 40 26Q57 15 73 18V55Q55 54 40 64Q25 54 7 55Z"/><path d="M40 26V64M15 30l16 4M15 39l12 3M47 42l18 -5M47 50l18 -5"/><path fill="#ffc63f" d="M52 19L52 34L58 29L63 32V18Z"/>'];
-
-
 const text = (th, en) => document.documentElement.lang === 'en' ? en : th;
 const format = (date, options) => new Intl.DateTimeFormat(text('th-TH-u-ca-gregory','en-GB'),
   { timeZone:'Asia/Bangkok', ...options }).format(new Date(date));
 const clock = date => format(date, { hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
 const day = date => format(date, { day:'numeric', month:'long', weekday:'long' });
-const month = date => format(date, { month:'long', year:'numeric' });
 const times = slot => clock(slot.starts_at) + '–' +
   (day(slot.starts_at) === day(slot.ends_at) ? '' : day(slot.ends_at) + ' ') + clock(slot.ends_at);
-const themes = [['#fff0cf','#844612'],['#e3f4ec','#245e52'],['#f8e5e6','#842f49']];
+const topics = ['Checkpoint Grammar', 'Checkpoint Vocab', 'Reading Club'];
+const topicPatterns = [/grammar|ไวยากรณ์|แกรมมาร์/i, /vocab|ศัพท์/i, /reading|การอ่าน/i];
+const bangkokDate = new Intl.DateTimeFormat('sv-SE', {
+  timeZone:'Asia/Bangkok', year:'numeric', month:'2-digit', day:'2-digit'
+});
 
 function add(root, tag, value = '', css = '') {
   const el = document.createElement(tag);
@@ -80,26 +78,22 @@ export function createRWBookings(db) {
     dialog.showModal();
   }
 
-  function card(grid, slot) {
-    const title = slot.lesson_title.replace(/^checkpoint\s+/i,'');
-    const theme = /vocab/i.test(title) ? 1 : /reading/i.test(title) ? 2 : 0;
-    const box = add(grid,'article','','session');
-    box.style.setProperty('--bg',themes[theme][0]);
-    box.style.setProperty('--color',themes[theme][1]);
-    const head = add(box,'div','','head');
-    head.innerHTML = '<small>CHECKPOINT</small><svg aria-hidden="true" viewBox="0 0 80 80" fill="none">' + art[theme] + '</svg>';
-    add(head,'h3',title);
-    const lower = add(box,'div','','lower');
-    const info = add(lower,'div','','timeBox');
-    const badge = add(info,'div','','day');
-    add(badge,'b',format(slot.starts_at,{day:'numeric'}));
-    badge.append(format(slot.starts_at,{month:'short'}));
-    add(add(info,'div',day(slot.starts_at)),'small',times(slot) + text(' น.',''));
+  function session(cell, slot) {
+    const box = add(cell, 'div', '', 'rw-session');
+    const title = slot.lesson_title.trim();
+    if (!/^(checkpoint\s+)?(grammar|vocab(ulary)?|reading( club)?)$/i.test(title)) {
+      add(box, 'strong', title);
+    }
+    const date = format(slot.starts_at,{day:'numeric',month:'long'});
+    const weekday = format(slot.starts_at,{weekday:'long'});
+    const start = add(box,'time',date + ' (' + weekday + ')');
+    start.dateTime = slot.starts_at;
+    add(box,'div',times(slot) + text(' น.',''),'rw-time');
     const booked = slot.state === 'booked';
     const open = slot.state === 'open';
-    const cta = add(lower,'div','',booked ? 'cta check' : 'cta');
+    const cta = add(box,'div','',booked ? 'cta check' : 'cta');
     const status = {
-      open: text('เหลือ ' + slot.remaining + ' ที่นั่ง',slot.remaining + ' seats left'),
+      open: text('เหลือ ' + slot.remaining + ' ที่นั่ง',slot.remaining + (slot.remaining === 1 ? ' seat left' : ' seats left')),
       booked: text('จองแล้ว','Booked'), full:text('ที่นั่งเต็มแล้ว','Fully booked'),
       already:text('มีนัดวันนี้แล้ว','Already booked this day')
     };
@@ -107,27 +101,59 @@ export function createRWBookings(db) {
     label.style.color = booked ? '#157355' : open ? '#9d5501' : '#ab3348';
     const action = booked ? text('ดูนัดหมาย','View booking') : open ? text('จองรอบนี้','Book class')
       : slot.state === 'full' ? text('เต็มแล้ว','Full') : text('จองไม่ได้','Unavailable');
-    button(cta,action,() => details(slot)).disabled = !booked && !open;
+    const control = button(cta,action,() => details(slot));
+    control.disabled = !booked && !open;
+    control.setAttribute('aria-label', [action, title, date, times(slot)].join(' · '));
+  }
+
+  function schedule() {
+    const years = new Map();
+    for (const slot of slots) {
+      const [year, month] = bangkokDate.format(new Date(slot.starts_at)).split('-');
+      if (!years.has(year)) years.set(year, new Map());
+      const months = years.get(year);
+      if (!months.has(month)) months.set(month, new Map());
+      const groups = months.get(month);
+      const index = topicPatterns.findIndex(pattern => pattern.test(slot.lesson_title));
+      if (!groups.has(index)) groups.set(index, []);
+      groups.get(index).push(slot);
+    }
+    for (const [year, months] of years) {
+      const columns = topics.map((name,index) => [index,name]);
+      if ([...months.values()].some(groups => groups.has(-1))) {
+        columns.push([-1,text('คลาสอื่น ๆ','Other classes')]);
+      }
+      const table = add(root,'table','','rw-schedule');
+      add(table,'caption',year);
+      const header = add(add(table,'thead'),'tr');
+      for (const name of [text('เดือน','Month'), ...columns.map(([,name]) => name)]) {
+        add(header,'th',name).scope = 'col';
+      }
+      const body = add(table,'tbody');
+      for (const groups of months.values()) {
+        const row = add(body,'tr');
+        const first = groups.values().next().value[0];
+        add(row,'th',format(first.starts_at,{month:'long'})).scope = 'row';
+        for (const [index,name] of columns) {
+          const sessions = groups.get(index);
+          const cell = add(row,'td',sessions ? '' : '—',sessions ? '' : 'rw-empty');
+          if (!sessions) continue;
+          add(cell,'div',name,'rw-topic');
+          for (const slot of sessions) session(cell,slot);
+        }
+      }
+    }
   }
 
   function render(message = '', busy = false) {
     if (unavailable) message = text('ระบบจองติว R&W ยังไม่พร้อมใช้งาน กรุณากดอัปเดตรอบเพื่อลองอีกครั้ง', 'R&W booking is unavailable. Select Refresh to try again.');
     root.replaceChildren();
     const top = add(root,'div','','topline');
-    add(top,'h2',text('จองรอบติว R&W','Book an R&W class')).id = 'rw-heading';
+    add(top,'h2',text('จองคลาส Checkpoint กับ P’ Kao','Book a Checkpoint Class by P’ Kao')).id = 'rw-heading';
     button(top,text('อัปเดตรอบ','Refresh'),() => request(),'secondary').disabled = busy;
     add(root,'div',message || (slots.length ? '' : text('ยังไม่มีรอบเปิดจอง','No classes available yet.')))
       .setAttribute('role','status');
-    let group, grid;
-    for (const slot of slots) {
-      const key = month(slot.starts_at);
-      if (key !== group) {
-        group = key;
-        add(root,'h3',key,'mo');
-        grid = add(root,'div','','choices');
-      }
-      card(grid,slot);
-    }
+    schedule();
   }
 
   async function request(action = 'list', id = null, mode = null) {

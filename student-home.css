@@ -726,35 +726,46 @@ html:has(.seven-next[open]) { overflow: hidden; }
 #profile-courses .expired { color:#a52626; }
 
 
- body.student-verbal #dashboard #rw-booking{grid-column:1/-1;min-width:0;margin-top:20px;padding:22px 24px 24px;background:white;border-radius:20px;border:1px solid #ebe4dc;box-shadow:0 4px 12px #50310705}
- #rw-booking .topline{display:flex;align-items:center;gap:12px;margin-bottom:16px}
- #rw-booking h2{font-size:22px;margin:0;color:#362b2d;letter-spacing:-.4px}
-
- #rw-booking .mo{margin-left:auto;font-weight:680;color:#79182a;font-size:16px}
- #rw-booking .choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:15px}
- #rw-booking .session{margin:0;border:1px solid #e8ddd4;border-radius:16px;overflow:hidden}
- #rw-booking .head{color:var(--color);background:var(--bg);padding:17px 18px 13px;position:relative}
- #rw-booking .head svg{width:74px;height:69px;position:absolute;right:13px;top:50%;transform:translateY(-50%) rotate(8deg);stroke-width:2.3;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round}
- #rw-booking .head small{font:750 12px/1.4 Student;letter-spacing:1.3px}
- #rw-booking .head h3{font:800 24px/1.4 Student;letter-spacing:-.5px;margin:0;color:inherit}
- #rw-booking .lower{padding:16px 18px}
- #rw-booking .timeBox{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:680}
- #rw-booking .day{display:grid;justify-items:center;font-size:12px;color:var(--color);background:var(--bg);border-radius:12px;width:52px;padding:7px 0 6px;line-height:1.2}
- #rw-booking .day b{font:800 22px/1.15 Student}
- #rw-booking .timeBox small{display:block;color:#716466;font-size:14px;font-weight:500}
- #rw-booking .cta{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #efe7e0;padding-top:13px;margin-top:14px;gap:5px}
- #rw-booking .cta span{font-size:14px;font-weight:680}
- #rw-booking .cta span:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:2px}
- #rw-booking button{border-radius:12px;font:680 14px/1.5 Student;padding:8px 16px;background:#811c2b;color:white;min-height:38px;border:1px solid transparent}
- #rw-booking .check button{background:#fff;border-color:#dec5be;color:#811c2b}
- #rw-booking button:disabled{opacity:1;color:#948585;background:#f5f2ee}
- @media(max-width:880px){#rw-booking .choices{grid-template-columns:1fr}#dashboard #rw-booking{padding:15px 12px}#rw-booking h2{font-size:19px}#rw-booking .mo{font-size:14px}#rw-booking .lower{padding:11px 14px}#rw-booking .cta{margin-top:10px;padding-top:9px}#rw-booking .head{padding:10px 14px}#rw-booking .head svg{width:63px;height:55px}#rw-booking .head h3{font-size:21px}}
-
- #rw-booking .head { padding-right:96px; overflow-wrap:anywhere; }
- #rw-booking .session { display:flex; flex-direction:column; }
- #rw-booking .lower { margin-top:auto; }
- #rw-booking .mo { margin:16px 0 8px; }
- #rw-booking .topline { flex-wrap:wrap; margin:0; justify-content:space-between; }
+body.student-verbal #dashboard #rw-booking {
+  grid-column:1/-1; min-width:0; margin-top:20px;
+  padding:clamp(12px,2vw,26px); background:#fff;
+  border:1px solid #ebe4dc; border-radius:20px;
+}
+#rw-booking .topline { display:flex; align-items:center; flex-wrap:wrap; gap:12px; justify-content:space-between; }
+#rw-booking h2 { flex:1 1 180px; margin:0; color:#241f20; font-size:clamp(20px,2.4vw,32px); line-height:1.25; letter-spacing:-.025em; }
+#rw-booking .rw-schedule {
+  width:100%; table-layout:fixed; border-spacing:0; border-collapse:separate;
+  border:1px solid #d6d1ce; border-radius:15px; overflow:hidden;
+  color:#282325; font-size:clamp(14px,1.35vw,17px); line-height:1.5;
+}
+#rw-booking caption { text-align:left; padding:20px 0 14px; font-size:clamp(22px,2.3vw,30px); font-weight:750; }
+#rw-booking :is(th,td) { padding:clamp(10px,1.65vw,24px); text-align:left; vertical-align:top; overflow-wrap:anywhere; }
+#rw-booking thead th { vertical-align:middle; font-weight:750; }
+#rw-booking thead th:first-child { width:17%; }
+#rw-booking tbody th { font-weight:600; }
+#rw-booking tr > * + * { border-left:1px solid #d6d1ce; }
+#rw-booking tbody tr > * { border-top:1px solid #d6d1ce; }
+#rw-booking .rw-empty { color:#aaa19d; }
+#rw-booking .rw-topic { display:none; }
+#rw-booking .rw-session + .rw-session { border-top:1px solid #ede6e1; padding-top:16px; margin-top:16px; }
+#rw-booking time { display:block; font-weight:500; }
+#rw-booking .rw-time { font-variant-numeric:tabular-nums; }
+#rw-booking .cta { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-top:12px; }
+#rw-booking .cta span { font-size:14px; font-weight:650; }
+#rw-booking .cta span:before { content:""; display:inline-block; width:6px; height:6px; border-radius:50%; background:currentColor; margin-right:6px; vertical-align:2px; }
+#rw-booking button { border-radius:10px; font:680 14px/1.5 Student,sans-serif; padding:8px 13px; background:#811c2b; color:white; min-height:38px; border:1px solid transparent; }
+#rw-booking .check button { background:#fff; border-color:#dec5be; color:#811c2b; }
+#rw-booking button:disabled { opacity:1; color:#736564; background:#f5f2ee; }
+@media(max-width:600px) {
+  #rw-booking .rw-schedule, #rw-booking :is(caption,tbody,tr,th,td) { display:block; }
+  #rw-booking .rw-schedule { border:0; border-radius:0; font-size:15px; }
+  #rw-booking thead, #rw-booking .rw-empty { display:none; }
+  #rw-booking tbody tr { border:1px solid #d6d1ce; border-radius:13px; overflow:hidden; }
+  #rw-booking tbody tr + tr { margin-top:14px; }
+  #rw-booking tbody tr > * { padding:14px; border-left:0; }
+  #rw-booking tbody th { border-top:0; background:#faf6f2; font-size:17px; }
+  #rw-booking .rw-topic { display:block; font-size:16px; font-weight:750; margin-bottom:4px; color:#811c2b; }
+}
  #rw-booking button.secondary { color:#811c2b; background:white; border-color:#dec5be; }
  #rw-booking dialog { width:min(420px,92vw); border:0; border-radius:18px; padding:24px; color:#362b2d; }
  #rw-booking dialog::backdrop { background:#21141d66; }
