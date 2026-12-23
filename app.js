@@ -1,5 +1,5 @@
 import { displayTitle } from './seven-name.js?v=1';
-import { createRWBookings } from './rw-booking.js?v=1';
+import { createRWBookings } from './rw-booking.js?v=2';
 import { createPracticeBank } from './verbal-practice.js?v=10';
 import { mountStaff, resetStaff } from './staff.js?v=4';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=5';

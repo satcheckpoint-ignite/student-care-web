@@ -40,6 +40,7 @@ export function createRWBookings(db) {
   let slots = [];
   let timer;
   let dialog;
+  let unavailable = false;
 
   function details(slot) {
     const booked = slot.state === 'booked';
@@ -110,6 +111,7 @@ export function createRWBookings(db) {
   }
 
   function render(message = '', busy = false) {
+    if (unavailable) message = text('ระบบจองติว R&W ยังไม่พร้อมใช้งาน กรุณากดอัปเดตรอบเพื่อลองอีกครั้ง', 'R&W booking is unavailable. Select Refresh to try again.');
     root.replaceChildren();
     const top = add(root,'div','','topline');
     add(top,'h2',text('จองรอบติว R&W','Book an R&W class')).id = 'rw-heading';
@@ -133,6 +135,7 @@ export function createRWBookings(db) {
     clearTimeout(timer);
     dialog?.close();
     slots = [];
+    unavailable = false;
     render(text('กำลังอัปเดต…','Updating…'),true);
     let result;
     try {
@@ -140,7 +143,8 @@ export function createRWBookings(db) {
     } catch { /* Allow checking the current reservation before retrying. */ }
     if (ticket !== version) return;
     if (result?.error?.code === 'PGRST202') {
-      root.hidden = true;
+      unavailable = true;
+      render();
       return;
     }
     if (result?.error || !Array.isArray(result?.data?.slots)) {
