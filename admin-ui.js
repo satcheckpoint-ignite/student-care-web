@@ -149,14 +149,20 @@ export function adminPopup(title, nodes, onClose = () => {}) {
   popup.scrollTop = 0;
 }
 
-// All Checkpoint sessions on one Bangkok date share the subject's capacity.
+// Math counts all bookings. R&W only caps onsite seats per Bangkok date.
+export const rwOnsiteLimit = 30;
+export function rwCounts(bookings) {
+  const onsite = bookings.filter(b => b.mode === 'onsite').length;
+  const online = bookings.filter(b => b.mode === 'online').length;
+  return { onsite, online, remaining: Math.max(0, rwOnsiteLimit - onsite) };
+}
 export const dailySeats = () => 10;
 
 export function slotState(slot, cutoff, now = Date.now()) {
   if (slot.cancelled) return 'cancelled';
   if (Date.parse(slot.ends_at) <= now) return 'past';
   if (!slot.is_open || cutoff || Date.parse(slot.starts_at) <= now) return 'closed';
-  return slot.day_count >= dailySeats() ? 'full' : 'available';
+  return !slot.rwCounts && slot.day_count >= dailySeats() ? 'full' : 'available';
 }
 export const stateText = {
   cancelled: 'ยกเลิกแล้ว', past: 'ผ่านแล้ว', closed: 'ปิดจอง', full: 'เต็ม', available: 'เปิดจอง'
@@ -192,16 +198,20 @@ export function adminSession(item, slot, date, summary, multiple, roster, openSe
   const count = Number(summary.day_count);
   const top = el('div', 'admin-line');
   const number = el('span', '', multiple ? 'จองทั้งวัน ' : 'จองแล้ว ');
-  number.append(el('strong', '', count + '/' + dailySeats()), ' คน');
+  const rw = summary.rwCounts;
+  if (rw) {
+    number.append(el('strong', '', count + ' คน'));
+    meter.append(el('div', '', 'Onsite ' + rw.onsite + '/' + rwOnsiteLimit + ' คน · Online ' + rw.online + ' คน (ไม่จำกัด)'));
+  } else number.append(el('strong', '', count + '/' + dailySeats()), ' คน');
   const show = action(multiple ? 'รายชื่อทั้งวัน' : 'รายชื่อผู้จอง', () => {
     adminPopup('รายชื่อผู้จอง · ' + count + ' คน', [el('p', '', date), roster]);
   });
   show.append(adminIcon('next'));
   top.append(number, show);
   const progress = el('progress', '');
-  progress.max = dailySeats();
-  progress.value = count;
-  progress.setAttribute('aria-label', 'จำนวนผู้จองรวมทั้งวัน');
+  progress.max = rw ? rwOnsiteLimit : dailySeats();
+  progress.value = rw ? rw.onsite : count;
+  progress.setAttribute('aria-label', rw ? 'จำนวนผู้จอง Onsite ทั้งวัน' : 'จำนวนผู้จองรวมทั้งวัน');
   const bottom = el('div', 'admin-line');
   bottom.append(el('span', 'admin-chip'), el('small', ''));
   meter.append(top, progress, bottom);
@@ -240,6 +250,11 @@ export function updateSessionState(item, slot, cutoff, now) {
   const chip = item.querySelector('.admin-chip');
   chip.dataset.state = state;
   chip.textContent = stateText[state];
+  if (slot.rwCounts && state === 'available') {
+    const { remaining } = slot.rwCounts;
+    chip.nextElementSibling.textContent = remaining ? 'Onsite เหลือ ' + remaining + ' ที่นั่ง' : 'Onsite เต็ม · รับเฉพาะ Online';
+    return;
+  }
   chip.nextElementSibling.textContent = state === 'available' || state === 'full'
     ? 'เหลือ ' + Math.max(0, dailySeats() - slot.day_count) + ' ที่นั่ง' : 'ปิดรับจอง';
 }

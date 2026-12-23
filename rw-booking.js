@@ -41,6 +41,7 @@ export function createRWBookings(db) {
   let unavailable = false;
 
   function details(slot) {
+    const onlineOnly = slot.remaining === 0;
     const booked = slot.state === 'booked';
     dialog = add(root,'dialog');
     dialog.setAttribute('aria-labelledby','rw-title');
@@ -56,9 +57,10 @@ export function createRWBookings(db) {
       resource(dialog,text('เอกสารเรียน','Class materials'),slot.handout_url);
     } else {
       mode = add(add(dialog,'label',text('รูปแบบเข้าเรียน','Attendance mode')),'select');
-      mode.add(new Option(text('เลือกรูปแบบ','Choose a mode'),''));
+      if (onlineOnly) add(dialog,'p',text('Onsite เต็มแล้ว จองได้เฉพาะ Online','Onsite is full. Only online booking is available.'));
+      else mode.add(new Option(text('เลือกรูปแบบ','Choose a mode'),''));
       mode.add(new Option('Online','online'));
-      mode.add(new Option('Onsite','onsite'));
+      if (!onlineOnly) mode.add(new Option('Onsite','onsite'));
       mode.required = true;
     }
     const footer = add(dialog,'footer');
@@ -93,7 +95,10 @@ export function createRWBookings(db) {
     const open = slot.state === 'open';
     const cta = add(box,'div','',booked ? 'cta check' : 'cta');
     const status = {
-      open: text('เหลือ ' + slot.remaining + ' ที่นั่ง',slot.remaining + (slot.remaining === 1 ? ' seat left' : ' seats left')),
+      open: slot.remaining === 0
+        ? text('Onsite เต็ม · จองได้เฉพาะ Online','Onsite full · Online only')
+        : text('Onsite เหลือ ' + slot.remaining + ' ที่นั่ง · Online ไม่จำกัด',
+          'Onsite: ' + slot.remaining + (slot.remaining === 1 ? ' seat left' : ' seats left') + ' · Unlimited online'),
       booked: text('จองแล้ว','Booked'), full:text('ที่นั่งเต็มแล้ว','Fully booked'),
       already:text('มีนัดวันนี้แล้ว','Already booked this day')
     };
@@ -183,6 +188,7 @@ export function createRWBookings(db) {
       booked:text('จองรอบเรียนแล้ว','Booking confirmed.'),
       cancelled:text('ยกเลิกการจองแล้ว','Booking cancelled.'),
       already:text('คุณจอง R&W ในวันนี้แล้ว','You already have an R&W booking on this date.'),
+      onsite_full:text('Onsite เพิ่งเต็ม กรุณาเลือกจอง Online','Onsite just filled up. Please book online instead.'),
       full:text('ที่นั่งเต็มแล้ว กรุณาเลือกวันอื่น','All seats are taken. Choose another day.'),
       closed:text('รอบนี้ปิดรับจองแล้ว','This class is closed.'),
       unchanged:text('ไม่พบการจองที่ยกเลิกได้','No cancellable booking found.'),

@@ -1,6 +1,6 @@
 import { examFields, roundError } from './round-exams.js?v=1';
 import { t, dateFormatter } from './student-language.js?v=11';
-import { dailySeats, adminPopup, closeAdminPopup, adminSession, updateSessionState, slotState, stateText } from './admin-ui.js?v=5';
+import { rwCounts, dailySeats, adminPopup, closeAdminPopup, adminSession, updateSessionState, slotState, stateText } from './admin-ui.js?v=6';
 // Match the topic at the start of a round title, including numbered sets.
 export function lessonArtwork(title) {
   const name = String(title).trim().toLowerCase().replace(/[^a-z]+/g, ' ');
@@ -452,6 +452,7 @@ export function createCalendar(db, openExam, onBookingChange) {
     for (const slot of Array.from(rounds.values()).sort((a,b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))) {
       const key = Date.parse(localInput(slot.starts_at).slice(0, 10));
       if (!slotsByDay.has(key)) slotsByDay.set(key, []);
+      if (isRWAdmin()) slot.rwCounts = rwCounts(slot.day_bookings || []);
       slotsByDay.get(key).push({ ...slot, cleanup: actions.get(slot.id), cancellationAvailable: cancellationBySlot.has(slot.id), cancelled: !!cancellationBySlot.get(slot.id), owners: settings.get(slot.id)?.names || [], ownersLoaded: !owners?.error,
         legacy: !!owners?.legacy, online_url: settings.get(slot.id)?.online_url,
         handout_url: settings.get(slot.id)?.handout_url, onsite_location: settings.get(slot.id)?.onsite_location });
