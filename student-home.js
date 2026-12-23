@@ -154,13 +154,16 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     }
   }
   document.addEventListener('click', e => {
-    if (resourceMenu.open && !trigger.contains(e.target)) resourceMenu.open = false;
+    for (const menu of resources.querySelectorAll('details[open]')) {
+      if (!menu.querySelector('summary').contains(e.target)) menu.open = false;
+    }
     if (account.open && !account.contains(e.target)) account.open = false;
   });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && resourceMenu.open) {
-      resourceMenu.open = false;
-      trigger.focus();
+    const openMenu = e.key === 'Escape' && resources.querySelector('details[open]');
+    if (openMenu) {
+      openMenu.open = false;
+      openMenu.querySelector('summary').focus();
     }
     if (e.key === 'Escape' && account.open && !document.querySelector('dialog[open]')) {
       account.open = false;
@@ -178,15 +181,25 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
 
   const subjects = byId('subject-switch');
   const resources = byId('rw-resources');
-  const resourceMenu = document.createElement('details');
-  const trigger = add(resourceMenu, 'summary', 'Resources');
-  trigger.prepend(icon('folder'));
-  trigger.append(icon('down'));
-  const choices = add(resourceMenu, 'div', '', 'resource-links');
+  function createMenu(key, th, en) {
+    const menu = add(resources, 'details');
+    const trigger = add(menu, 'summary');
+    trigger.append(icon(key));
+    addLabel(trigger, th, en);
+    trigger.append(icon('down'));
+    return add(menu, 'div', '', 'resource-links');
+  }
+  function addLabel(parent, th, en) {
+    const label = add(parent, 'span', text(th, en));
+    label.dataset.th = th;
+    label.dataset.en = en;
+  }
+  const isFolder = url => typeof url === 'string' && url.startsWith('https://drive.google.com/drive/folders/');
   const quizlet = 'https://quizlet.com/join/7rKQHyw5C?i=5mk7mv&x=1bqt';
-  function addResource(parent, name, key, url) {
-    if (url !== quizlet && (typeof url !== 'string' || !url.startsWith('https://drive.google.com/drive/folders/'))) return;
-    const link = add(parent, 'a', name);
+  function addResource(parent, key, url, th, en = th) {
+    if (url !== quizlet && !isFolder(url)) return;
+    const link = add(parent, 'a');
+    addLabel(link, th, en);
     link.href = url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
@@ -195,7 +208,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
   }
   function setSubject(verbal) {
     document.body.classList.toggle('student-verbal', verbal);
-    resourceMenu.open = false;
+    for (const menu of resources.querySelectorAll('details[open]')) menu.open = false;
     resources.hidden = !verbal || !resources.childElementCount;
     document.dispatchEvent(new Event('student-subject'));
     for (const button of subjects.children) {
@@ -221,14 +234,17 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     subjects.querySelector('[data-subject="verbal"]').disabled = !rwPapers &&
       !profile.course_flags?.includes('verbal_checkpoint') && !profile.course_flags?.includes('marathon');
     resources.replaceChildren();
-    choices.replaceChildren();
     if (rwPapers) {
       const item = profile.course_items?.find(i => i.end >= profile.today && i.rw_papers && i.rw_materials);
-      addResource(resources, 'Past paper', 'book', item?.rw_papers);
-      addResource(choices, 'Extra Material', 'folder', item?.rw_materials);
-      if (choices.childElementCount) {
-        addResource(choices, 'Quizlet', 'cap', quizlet);
-        resources.append(resourceMenu);
+      if (isFolder(item?.rw_papers)) {
+        const papers = createMenu('book', 'ข้อสอบเก่า', 'Past paper');
+        addResource(papers, 'book', 'https://drive.google.com/drive/folders/1hCHN3cJc3F7eFOfgjL5WWTeh7WpdMUVx?usp=drive_link', 'ข้อสอบเปล่า', 'Blank tests');
+        addResource(papers, 'ok', 'https://drive.google.com/drive/folders/1sYJa2Wyq8JYCsKbICrw7ONEZQ7Xg1uR4?usp=drive_link', 'เฉลย', 'Answer keys');
+      }
+      if (isFolder(item?.rw_materials)) {
+        const choices = createMenu('folder', 'Resources', 'Resources');
+        addResource(choices, 'folder', item.rw_materials, 'Extra Material');
+        addResource(choices, 'cap', quizlet, 'Quizlet');
       }
     }
     setSubject(!math);
@@ -257,7 +273,6 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
 
   function reset() {
     subjects.hidden = true;
-    choices.replaceChildren();
     resources.hidden = true;
     resources.replaceChildren();
     document.body.classList.remove('student-verbal');
@@ -292,6 +307,9 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
       el.firstChild.nodeValue = text(['จันทร์','อังคาร','พุธ','พฤหัสฯ','ศุกร์'][i], ['Mon','Tue','Wed','Thu','Fri'][i]);
     });
     account.querySelector('summary').ariaLabel = text('โปรไฟล์ ', 'Profile ') + user.display_name;
+    for (const label of resources.querySelectorAll('[data-th]')) {
+      label.textContent = text(label.dataset.th, label.dataset.en);
+    }
     for (const link of resources.querySelectorAll('a')) {
       link.title = text('เปิดในแท็บใหม่', 'Open in a new tab');
     }
