@@ -1,12 +1,21 @@
-import { enhanceExamField, renderExamContent } from './exam-content.js?v=20';
+import { enhanceExamField, renderExamContent } from './exam-content.js?v=21';
 import { verbalTags } from './verbal-skills.js';
 const defaults=['Form, Structure, and Sense','Boundaries','Transitions','Rhetorical Synthesis','Words in Context','Central Ideas and Details','Cross-Text Connections','Command of Evidence','Command of Evidence','Text Structure and Purpose','Inferences','Central Ideas and Details'];
 const originalUnits=['Grammar','Punctuation','Transition','Bullet Points','Words in Context','Central Ideas and Details','Paired Texts','Support & Weaken','Infographics','Text Structure and Purpose','Inference','Fiction & Poetry'];
 const levels=['Easy','Medium','Hard'], letters='ABCD';
 const time=ms=>[Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(n=>String(n).padStart(2,'0')).join(':');
+// Update only UI text, keeping the active question, timer and rich content intact.
+const translations=new WeakMap();
+const english=()=>document.documentElement.lang==='en';
+function label(th,en){
+  const node=document.createTextNode(english()?en:th);
+  translations.set(node,{th,en});
+  return node;
+}
 function add(parent,tag,text='',cls=''){
   const el=document.createElement(tag);
-  el.textContent=text;
+  if(text instanceof Text)el.append(text);
+  else el.textContent=text;
   if(cls) el.className=cls;
   parent.append(el);
   return el;
@@ -18,7 +27,8 @@ export function createPracticeBank(db,admin,historyOnly=false){
   const title=k=>'Unit '+(1+Math.floor(k/3))+' · '+(units[Math.floor(k/3)]||'Practice')+' · '+levels[k%3];
   const images=new Map();
   function rich(parent,text){
-    renderExamContent(parent,text,db,images,'verbal-exam-images');
+    renderExamContent(parent,text,db,images,'verbal-exam-images',alt=>
+      label('โหลดรูปไม่สำเร็จ · '+alt,'Could not load image · '+alt));
     if (!/\[\[[uib]\]\]/.test(text)) return;
     // Apply only the three supported marks to text, leaving images and KaTeX intact.
     const walker=document.createTreeWalker(parent,NodeFilter.SHOW_TEXT);
@@ -61,12 +71,12 @@ export function createPracticeBank(db,admin,historyOnly=false){
       if(!disposed){
         const msg=error.message||'';
         if(/practice_denied|practice_stale|no rows/.test(msg)){
-          clear();add(root,'p',msg.includes('denied')?'ไม่พบสิทธิ์ Checkpoint R&W ที่ใช้งานได้':'ชุดหรือความคืบหน้าเปลี่ยนไป กรุณาเปิดใหม่');
-          button(root,'โหลดใหม่',historyOnly?loadHistory:()=>list());
+          clear();add(root,'p',msg.includes('denied')?label('ไม่พบสิทธิ์ Checkpoint R&W ที่ใช้งานได้','You don’t have active access to Checkpoint R&W.'):label('ชุดหรือความคืบหน้าเปลี่ยนไป กรุณาเปิดใหม่','This set or your progress has changed. Please reopen it.'));
+          button(root,label('โหลดใหม่','Reload'),historyOnly?loadHistory:()=>list());
         } else {
           root.querySelector('.vp-error')?.remove();
-          const warn=add(root,'p','ทำรายการไม่สำเร็จ กรุณาตรวจข้อมูลและลองอีกครั้ง','vp-error');
-          warn.role='alert'; button(warn,'ลองอีกครั้ง',fn);warn.scrollIntoView({block:'nearest'});
+          const warn=add(root,'p',label('ทำรายการไม่สำเร็จ กรุณาตรวจข้อมูลและลองอีกครั้ง','Something went wrong. Please check your details and try again.'),'vp-error');
+          warn.role='alert'; button(warn,label('ลองอีกครั้ง','Try again'),fn);warn.scrollIntoView({block:'nearest'});
         }
       }
     }finally{busy=false;if(!disposed){root.inert=false;root.removeAttribute('aria-busy')}}
@@ -87,11 +97,11 @@ export function createPracticeBank(db,admin,historyOnly=false){
   }
   function heading(text,back){
     clear();const bar=row(root);
-    if(back)button(bar,'← กลับ',back);
+    if(back)button(bar,label('← กลับ','← Back'),back);
     add(bar,'h2',text);
   }
   function note(p,show){
-    if(show)add(p,'p','คะแนนอิงเฉลยร่าง · รอครูตรวจสอบ','vp-note');
+    if(show)add(p,'p',label('คะแนนอิงเฉลยร่าง · รอครูตรวจสอบ','This score uses a draft answer key and is awaiting teacher review.'),'vp-note');
   }
   async function list(selected){
     data=await rpc('list');catalog(selected);
@@ -100,7 +110,7 @@ export function createPracticeBank(db,admin,historyOnly=false){
     heading(admin?'ชุดข้อสอบ Checkpoint':'Checkpoint Practice by Question Type');
     const sets=data.sets||[],history=data.history||[];
     const bar=row(root);
-    if(Number.isInteger(selected))button(bar,'ทุก Unit',()=>catalog());
+    if(Number.isInteger(selected))button(bar,label('ทุก Unit','All units'),()=>catalog());
     if(admin)button(bar,'＋ สร้างชุดข้อสอบ',()=>{
       const empty=sets.filter(v=>!v.n);
       heading('สร้างชุดข้อสอบ',()=>catalog());
@@ -144,8 +154,8 @@ export function createPracticeBank(db,admin,historyOnly=false){
         button(row(root),'เพิ่มโจทย์',async()=>editor(await rpc('edit',{k:Number(pick.value)}),0),'');
       }
     },'');
-    if(!admin)button(bar,'ประวัติการฝึก',()=>reports(history));
-    add(root,'p',admin?(sets.length/3)+' Units · '+sets.reduce((n,v)=>n+v.n,0)+' / '+sets.length*15+' ข้อ · เปิดฝึก '+sets.filter(v=>v.published).length+' ชุด':'ชุดละ 15 ข้อ · จับเวลารายข้อ · พักแล้วกลับมาทำต่อได้','vp-muted');
+    if(!admin)button(bar,label('ประวัติการฝึก','Practice history'),()=>reports(history));
+    add(root,'p',admin?(sets.length/3)+' Units · '+sets.reduce((n,v)=>n+v.n,0)+' / '+sets.length*15+' ข้อ · เปิดฝึก '+sets.filter(v=>v.published).length+' ชุด':label('ชุดละ 15 ข้อ · จับเวลารายข้อ · พักแล้วกลับมาทำต่อได้','15 questions per set · Time tracked per question · Pause and resume anytime'),'vp-muted');
     if(admin){
       const state=add(bar,'select');
       state.setAttribute('aria-label','สถานะชุดข้อสอบ');
@@ -191,7 +201,11 @@ export function createPracticeBank(db,admin,historyOnly=false){
       if(!Number.isInteger(selected)){
         const b=button(grid,'',()=>catalog(i),'secondary vp-unit');
         add(b,'small','UNIT '+String(i+1).padStart(2,'0'));add(b,'strong',name);
-        add(b,'span',items.length?'เปิดฝึก '+items.length+' ชุด'+(items.some(v=>v.open)?' · ทำค้างไว้':''):'ยังไม่เปิดฝึก');
+        const inProgress=items.some(v=>v.open);
+        add(b,'span',items.length?label(
+          'เปิดฝึก '+items.length+' ชุด'+(inProgress?' · ทำค้างไว้':''),
+          items.length+(items.length===1?' set':' sets')+' available'+(inProgress?' · In progress':'')
+        ):label('ยังไม่เปิดฝึก','Not yet available'));
         b.disabled=!items.length;
       }else{
         for(const v of items){
@@ -199,16 +213,16 @@ export function createPracticeBank(db,admin,historyOnly=false){
           add(card,'small','UNIT '+(i+1)+' · '+name);
           add(card,'strong',levels[v.k%3]);
           const prev=history.find(r=>r.k===v.k);
-          add(card,'span',prev?'ล่าสุด '+prev.score+'/15':'15 ข้อ');
+          add(card,'span',prev?label('ล่าสุด '+prev.score+'/15','Last score: '+prev.score+'/15'):label('15 ข้อ','15 questions'));
           note(card,v.n&&v.draft);
-          button(card,v.open?'ทำต่อ':prev?'ฝึกอีกครั้ง':'เริ่มฝึก',async()=>{
+          button(card,v.open?label('ทำต่อ','Resume'):prev?label('ฝึกอีกครั้ง','Practice again'):label('เริ่มฝึก','Start practice'),async()=>{
             quiz(await rpc('start',{k:v.k}));
             root.scrollIntoView({block:'start'});
           },'');
         }
       }
     });
-    if(!grid.children.length)add(root,'p','ยังไม่มีชุดในหมวดนี้');
+    if(!grid.children.length)add(root,'p',label('ยังไม่มีชุดในหมวดนี้','No sets available in this unit yet.'));
   }
   function editor(set,i){
     const q=set.q[i]||{p:'',o:['','','',''],a:0,h:''};
@@ -301,7 +315,10 @@ export function createPracticeBank(db,admin,historyOnly=false){
     const now=performance.now();
     if(tick)run.times[run.pos]+=Math.round(now-tick);
     tick=!document.hidden&&!root.hidden?now:0;
-    if(status)status.textContent='เวลาข้อนี้ '+time(run.times[run.pos]);
+    updateClock();
+  }
+  function updateClock(){
+    if(status)status.textContent=(english()?'Time on this question: ':'เวลาข้อนี้ ')+time(run.times[run.pos]);
   }
   function quiz(r){
     clear();run=r;
@@ -312,7 +329,7 @@ export function createPracticeBank(db,admin,historyOnly=false){
       countTime();
       const {k,id,pos,seq,answers,times}=r;
       const saved=await rpc(op,{k,id,pos,seq,answers,times});
-      if(saved.done){clear();button(root,'เปิดผลคะแนน',()=>report(id));await report(id);return false}
+      if(saved.done){clear();button(root,label('เปิดผลคะแนน','View results'),()=>report(id));await report(id);return false}
       r.seq=saved.seq;return true;
     }
     async function move(j){
@@ -321,7 +338,7 @@ export function createPracticeBank(db,admin,historyOnly=false){
     function draw(){
       root.replaceChildren();
       const bar=row(root);
-      button(bar,'← พักและบันทึก',async()=>{if(await persist())await list()});
+      button(bar,label('← พักและบันทึก','← Pause and save'),async()=>{if(await persist())await list()});
       add(bar,'h3',title(r.k));status=add(bar,'strong');countTime();
       note(root,r.provisional);
       const nav=row(root);
@@ -333,7 +350,7 @@ export function createPracticeBank(db,admin,historyOnly=false){
         const before=q.p.slice(0,cut);
         return before.lastIndexOf('[['+tag+']]')>before.lastIndexOf('[[/'+tag+']]');
       }))cut=-1;
-      add(left,'strong','Question '+(i+1)+' / 15');
+      add(left,'strong',label('ข้อ '+(i+1)+' / 15','Question '+(i+1)+' / 15'));
       rich(add(left,'div','','vp-text'),cut<0?q.p:q.p.slice(0,cut));
       const right=add(body,'div');
       if(cut>=0)rich(add(right,'h3'),q.p.slice(cut));
@@ -346,12 +363,17 @@ export function createPracticeBank(db,admin,historyOnly=false){
         b.setAttribute('aria-pressed',String(r.answers[i]===j));
       });
       const actions=row(root);
-      button(actions,'← ก่อนหน้า',()=>move(i-1)).disabled=!i;
-      add(actions,'span','ตอบแล้ว '+r.answers.filter(v=>v!==null).length+'/15');
-      if(i<14)button(actions,'ถัดไป →',()=>move(i+1),'');
-      else button(actions,'ส่งคำตอบ',async()=>{
+      button(actions,label('← ก่อนหน้า','← Previous'),()=>move(i-1)).disabled=!i;
+      const answered=r.answers.filter(v=>v!==null).length;
+      add(actions,'span',label('ตอบแล้ว '+answered+'/15',answered+'/15 answered'));
+      if(i<14)button(actions,label('ถัดไป →','Next →'),()=>move(i+1),'');
+      else button(actions,label('ส่งคำตอบ','Submit answers'),async()=>{
         countTime();tick=0;
-        if(confirm('เว้นว่าง '+r.answers.filter(a=>a===null).length+' ข้อ ยืนยันส่งคำตอบ?'))await persist('submit');
+        const blank=15-answered;
+        const message=english()
+          ? (blank?blank+(blank===1?' unanswered question. ':' unanswered questions. '):'')+'Submit your answers?'
+          : 'เว้นว่าง '+blank+' ข้อ ยืนยันส่งคำตอบ?';
+        if(confirm(message))await persist('submit');
       },'');
     }
   }
@@ -401,13 +423,13 @@ export function createPracticeBank(db,admin,historyOnly=false){
     draw();
   }
   function reports(rows){
-    heading('ประวัติการฝึก',()=>list());
-    add(root,'p',rows.length?'แสดงสูงสุด 100 ครั้งล่าสุด':'ยังไม่มีผลการฝึก');
+    heading(label('ประวัติการฝึก','Practice history'),()=>list());
+    add(root,'p',rows.length?label('แสดงสูงสุด 100 ครั้งล่าสุด','Showing up to 100 recent attempts'):label('ยังไม่มีผลการฝึก','No practice results yet.'));
     for(const h of rows){
       const line=row(root);
       add(line,'strong',[h.name,title(h.k)].filter(Boolean).join(' · '));
-      add(line,'span',new Date(h.finished).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'}));
-      button(line,h.score+'/15'+(h.provisional?' · เฉลยร่าง':'')+' →',()=>report(h.id));
+      add(line,'span',label(submittedAt(h),new Date(h.finished).toLocaleString('en-GB',{timeZone:'Asia/Bangkok'})));
+      button(line,label(h.score+'/15'+(h.provisional?' · เฉลยร่าง':'')+' →',h.score+'/15'+(h.provisional?' · Draft key':'')+' →'),()=>report(h.id));
     }
   }
   async function report(id,attempt){
@@ -417,19 +439,20 @@ export function createPracticeBank(db,admin,historyOnly=false){
     note(root,r.provisional);
     const bar=row(root);
     add(bar,'h2',r.score+'/15');
-    add(bar,'b','เวลารวม '+time(r.times.reduce((a,b)=>a+b,0)));
-    button(bar,'พิมพ์ / บันทึก PDF',()=>window.print());
+    const elapsed=time(r.times.reduce((a,b)=>a+b,0));
+    add(bar,'b',label('เวลารวม '+elapsed,'Total time: '+elapsed));
+    button(bar,label('พิมพ์ / บันทึก PDF','Print / Save as PDF'),()=>window.print());
     if(r.pdf?.startsWith('https://')){
-      const link=add(bar,'a','PDF เฉลยจากครู ↗');link.href=r.pdf;link.target='_blank';link.rel='noopener noreferrer';
+      const link=add(bar,'a',label('PDF เฉลยจากครู ↗','Teacher’s answer key (PDF) ↗'));link.href=r.pdf;link.target='_blank';link.rel='noopener noreferrer';
     }
     const table=add(add(root,'div','','vp-scroll'),'table'),head=add(table,'tr');
-    for(const h of ['ข้อ','เฉลย','คำตอบ','เวลา'])add(head,'th',h);
+    for(const h of [label('ข้อ','Question'),label('เฉลย','Answer key'),label('คำตอบ','Your answer'),label('เวลา','Time')])add(head,'th',h);
     r.solution.forEach((q,i)=>{
       const tr=add(table,'tr'),a=r.answers[i],correct=a===q.a;
       add(tr,'td',i+1);add(tr,'td',letters[q.a]);
-      add(tr,'td',a===null?'เว้นว่าง':letters[a]+(correct?' ✓ ถูก':' ✗ ผิด'),correct?'vp-good':'vp-error');add(tr,'td',time(r.times[i]));
+      add(tr,'td',a===null?label('เว้นว่าง','Unanswered'):label(letters[a]+(correct?' ✓ ถูก':' ✗ ผิด'),letters[a]+(correct?' ✓ Correct':' ✗ Incorrect')),correct?'vp-good':'vp-error');add(tr,'td',time(r.times[i]));
     });
-    add(root,'h3','เฉลยรายข้อ');
+    add(root,'h3',label('เฉลยรายข้อ','Explanations by question'));
     r.solution.forEach((q,i)=>{
       const block=add(root,'article','','vp-solution');
       rich(add(block,'div',(i+1)+'. '),q.p);
@@ -438,6 +461,16 @@ export function createPracticeBank(db,admin,historyOnly=false){
   }
   document.addEventListener('visibilitychange',countTime);
   return {
+    localize(){
+      if(disposed||admin)return;
+      const lang=english()?'en':'th';
+      const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+      while(walker.nextNode()){
+        const pair=translations.get(walker.currentNode);
+        if(pair)walker.currentNode.data=pair[lang];
+      }
+      if(run)updateClock();
+    },
     show(on){
       if(disposed)return;
       root.hidden=!on;countTime();
@@ -448,7 +481,7 @@ export function createPracticeBank(db,admin,historyOnly=false){
         }
         return;
       }
-      if(on&&!root.children.length){add(root,'p','กำลังโหลด Practice…');perform(()=>list())}
+      if(on&&!root.children.length){add(root,'p',label('กำลังโหลด Practice…','Loading practice…'));perform(()=>list())}
       if(on&&!run&&data&&!root.querySelector('form,table')&&!busy)perform(()=>list());
     },
     destroy(){

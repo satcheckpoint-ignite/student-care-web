@@ -788,7 +788,7 @@ function appendMath(parent, text) {
   }
   parent.append(document.createTextNode(text.slice(offset)));
 }
-function appendInline(parent, text, db, images, bucket) {
+function appendInline(parent, text, db, images, bucket, imageError) {
   let offset = 0;
   for (const match of text.matchAll(imageToken)) {
     appendMath(parent, text.slice(offset, match.index));
@@ -803,7 +803,13 @@ function appendInline(parent, text, db, images, bucket) {
       images?.set(path, pending);
     }
     void pending.then(data => {
-      if (!data) images?.delete(path);
+      if (!data) {
+        images?.delete(path);
+        if (imageError) {
+          image.replaceWith(imageError(image.alt));
+          return;
+        }
+      }
       showImageBlob(image, data, Number(match[3] || 100));
     });
     offset = match.index + match[0].length;
@@ -811,7 +817,7 @@ function appendInline(parent, text, db, images, bucket) {
   appendMath(parent, text.slice(offset));
 }
 
-export function renderExamContent(parent, text, db, images, bucket) {
+export function renderExamContent(parent, text, db, images, bucket, imageError) {
   const lines = text.split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     if (!/^\s*\|.*\|\s*$/.test(lines[i])) {
@@ -827,7 +833,7 @@ export function renderExamContent(parent, text, db, images, bucket) {
       parent.append(line);
       const centered = lines[i].startsWith(centerPrefix);
       if (centered) line.classList.add('exam-centered-text');
-      appendInline(line, centered ? lines[i].slice(centerPrefix.length) : lines[i], db, images, bucket);
+      appendInline(line, centered ? lines[i].slice(centerPrefix.length) : lines[i], db, images, bucket, imageError);
       continue;
     }
     const wrapper = document.createElement('span');
@@ -843,7 +849,7 @@ export function renderExamContent(parent, text, db, images, bucket) {
         const el = document.createElement(first ? 'th' : 'td');
         if (first) el.scope = 'col';
         row.append(el);
-        appendInline(el, cell.trim(), db, images, bucket);
+        appendInline(el, cell.trim(), db, images, bucket, imageError);
       }
       first = false;
     }

@@ -1,6 +1,6 @@
 import { displayTitle } from './seven-name.js?v=1';
 import { createRWBookings } from './rw-booking.js?v=2';
-import { createPracticeBank } from './verbal-practice.js?v=10';
+import { createPracticeBank } from './verbal-practice.js?v=11';
 import { mountStaff, resetStaff } from './staff.js?v=4';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=5';
 import { createStudentHome } from './student-home.js?v=18';
@@ -514,6 +514,7 @@ languagePicker.addEventListener('change', () => {
   applyLanguage(true);
   home.localize();
   rwBookings?.localize();
+  bank?.localize();
   avatar.refreshLanguage();
   byId('booking-label').textContent = t('นัดจอง');
   byId('show-bookings').title = currentUser.booking ? '' : courseAccessHint('booking');
