@@ -154,9 +154,14 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     }
   }
   document.addEventListener('click', e => {
+    if (resourceMenu.open && !trigger.contains(e.target)) resourceMenu.open = false;
     if (account.open && !account.contains(e.target)) account.open = false;
   });
   document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && resourceMenu.open) {
+      resourceMenu.open = false;
+      trigger.focus();
+    }
     if (e.key === 'Escape' && account.open && !document.querySelector('dialog[open]')) {
       account.open = false;
       account.querySelector('summary').focus();
@@ -173,9 +178,15 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
 
   const subjects = byId('subject-switch');
   const resources = byId('rw-resources');
-  function addResource(name, key, url) {
-    if (typeof url !== 'string' || !url.startsWith('https://drive.google.com/drive/folders/')) return;
-    const link = add(resources, 'a', name);
+  const resourceMenu = document.createElement('details');
+  const trigger = add(resourceMenu, 'summary', 'Resources');
+  trigger.prepend(icon('folder'));
+  trigger.append(icon('down'));
+  const choices = add(resourceMenu, 'div', '', 'resource-links');
+  const quizlet = 'https://quizlet.com/join/7rKQHyw5C?i=5mk7mv&x=1bqt';
+  function addResource(parent, name, key, url) {
+    if (url !== quizlet && (typeof url !== 'string' || !url.startsWith('https://drive.google.com/drive/folders/'))) return;
+    const link = add(parent, 'a', name);
     link.href = url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
@@ -184,6 +195,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
   }
   function setSubject(verbal) {
     document.body.classList.toggle('student-verbal', verbal);
+    resourceMenu.open = false;
     resources.hidden = !verbal || !resources.childElementCount;
     document.dispatchEvent(new Event('student-subject'));
     for (const button of subjects.children) {
@@ -209,10 +221,15 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     subjects.querySelector('[data-subject="verbal"]').disabled = !rwPapers &&
       !profile.course_flags?.includes('verbal_checkpoint') && !profile.course_flags?.includes('marathon');
     resources.replaceChildren();
+    choices.replaceChildren();
     if (rwPapers) {
       const item = profile.course_items?.find(i => i.end >= profile.today && i.rw_papers && i.rw_materials);
-      addResource('Past paper', 'book', item?.rw_papers);
-      addResource('Extra Materials', 'folder', item?.rw_materials);
+      addResource(resources, 'Past paper', 'book', item?.rw_papers);
+      addResource(choices, 'Extra Material', 'folder', item?.rw_materials);
+      if (choices.childElementCount) {
+        addResource(choices, 'Quizlet', 'cap', quizlet);
+        resources.append(resourceMenu);
+      }
     }
     setSubject(!math);
     user = profile;
@@ -240,6 +257,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
 
   function reset() {
     subjects.hidden = true;
+    choices.replaceChildren();
     resources.hidden = true;
     resources.replaceChildren();
     document.body.classList.remove('student-verbal');
@@ -274,8 +292,8 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
       el.firstChild.nodeValue = text(['จันทร์','อังคาร','พุธ','พฤหัสฯ','ศุกร์'][i], ['Mon','Tue','Wed','Thu','Fri'][i]);
     });
     account.querySelector('summary').ariaLabel = text('โปรไฟล์ ', 'Profile ') + user.display_name;
-    for (const link of resources.children) {
-      link.title = text('เปิด Google Drive ในแท็บใหม่', 'Open Google Drive in a new tab');
+    for (const link of resources.querySelectorAll('a')) {
+      link.title = text('เปิดในแท็บใหม่', 'Open in a new tab');
     }
     historyButton.replaceChildren(icon('book'), text('ประวัติการเรียน', 'Learning history'), icon('next'));
     byId('lesson-heading').textContent = text('ประวัติการเรียน', 'Learning history');

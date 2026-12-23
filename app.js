@@ -3,7 +3,7 @@ import { createRWBookings } from './rw-booking.js?v=2';
 import { createPracticeBank } from './verbal-practice.js?v=10';
 import { mountStaff, resetStaff } from './staff.js?v=4';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=5';
-import { createStudentHome } from './student-home.js?v=17';
+import { createStudentHome } from './student-home.js?v=18';
 import { privacy } from './privacy.js?v=2';
 import { createAvatarPicker } from './profile-avatar.js?v=6';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=11';
@@ -227,32 +227,8 @@ async function loadAppointments() {
 }
 
 let bank, practiceHistory, rwBookings;
-async function verbalPapers(user) {
-  const panel = byId('verbal-papers');
-  panel.replaceChildren();
-  panel.hidden = !document.body.classList.contains('student-verbal') || !user?.course_flags?.includes('verbal_papers');
-  if (panel.hidden) return;
-  const details = document.createElement('details');
-  details.open = !user.course_flags.includes('verbal_checkpoint');
-  panel.append(details);
-  addText(details, 'summary', 'Past Papers · SAT R&W');
-  const status = addText(details, 'p', t('กำลังโหลดข้อสอบเก่า…'));
-  const {data,error} = await db.rpc('student_verbal_papers');
-  if (currentUser !== user || !details.isConnected) return;
-  const links = data?.filter(row => /^https:\/\//i.test(row.url)) || [];
-  status.textContent = error ? t('โหลดข้อสอบเก่าไม่สำเร็จ กรุณาลองใหม่') : links.length ? '' : t('ยังไม่มีข้อสอบเผยแพร่');
-  if (error) return;
-  for (const row of links) {
-    const a = addText(details,'a',[row.heading,row.title].filter(Boolean).join(' · ') || 'Past Paper');
-    a.href = row.url;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    if (row.note) addText(details,'small',row.note);
-  }
-}
 document.addEventListener('student-subject', () => {
   rwBookings?.show(document.body.classList.contains('student-verbal'));
-  if (currentUser?.role === 'student') void verbalPapers(currentUser);
   if (currentUser?.role === 'student') bank?.show(document.body.classList.contains('student-verbal') && currentUser.course_flags?.includes('verbal_checkpoint'));
 });
 async function selectSection(section, practiceSlot) {
@@ -557,8 +533,6 @@ async function showSession(authUser, retries = 6) {
   rwBookings = null;
   practiceHistory?.destroy();
   practiceHistory = null;
-  byId('verbal-papers').hidden = true;
-  byId('verbal-papers').replaceChildren();
   bank?.destroy();
   bank = null;
   resetStaff();
