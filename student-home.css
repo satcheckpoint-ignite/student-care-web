@@ -720,3 +720,7 @@ html:has(.seven-next[open]) { overflow: hidden; }
  #rw-booking dialog select { width:100%; }
  #rw-booking dialog footer { display:flex; justify-content:end; gap:10px; margin-top:18px; }
  #rw-booking [role=status]:not(:empty) { margin-top:12px; }
+
+@media (max-width: 640px) {
+  .student-home .checkpoint-tabs #show-student-seven { max-width: 10em; white-space:normal; line-height:1.25; }
+}

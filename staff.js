@@ -1,3 +1,4 @@
+import { displayTitle } from './seven-name.js?v=1';
 const get = id => document.getElementById(id);
 const panel = get('staff-panel'), open = get('manage-staff'), output = get('staff-output');
 let revision = 0;
@@ -6,7 +7,7 @@ const labels = {
   seat_bookings:'การจอง', slot_owners:'ผู้ดูแลรอบ', exam_sets:'ชุดข้อสอบ', slot_exams:'ข้อสอบของรอบ',
   exam_acknowledgments:'การรับทราบผลสอบ', exam_image_titles:'ชื่อรูปข้อสอบ',
   exam_practice_links:'การผูกแบบฝึกหัด', exam_practice_assignments:'แบบฝึกหัดเสริม',
-  seven_tests:'7Days11Tests',past_paper_links:'ข้อสอบเก่า',staff:'ผู้ดูแล'
+  seven_tests:'7Days11Tests Pro Max',past_paper_links:'ข้อสอบเก่า',staff:'ผู้ดูแล'
 };
 const actions = {scopes:'แก้ไขวิชาที่ดูแล',INSERT:'เพิ่ม',UPDATE:'แก้ไข',DELETE:'ลบ',present:'เช็กชื่อเข้าเรียน',absent:'ยกเลิกเช็กชื่อ',
   cancel:'ยกเลิก',hide:'ซ่อน',add:'เพิ่มสิทธิ์',suspend:'ระงับสิทธิ์',restore:'คืนสิทธิ์',bootstrap:'ตั้ง Super Admin'};
@@ -96,7 +97,7 @@ export function mountStaff(db){
     const item=append(output,'article',''),info=append(item,'div','');
     const subject={math:'Math',verbal:'R&W',system:'ระบบ'}[row.subject];
     append(info,'strong',subject+' · '+row.actor_name+' · '+(actions[row.operation]||row.operation)+' '+(row.subject==='verbal'&&row.kind==='seven_tests'?'Marathon':labels[row.kind]||row.kind));
-    if(row.label)append(info,'div',row.label);
+    if(row.label)append(info,'div',displayTitle(row.label));
     append(info,'small',date.format(new Date(row.happened))+' น. (ไทย)');
     const details=append(info,'details','');
     append(details,'summary','รหัสอ้างอิง');

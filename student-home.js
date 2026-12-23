@@ -338,7 +338,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
       const target = byId(papers ? 'past-papers' : 'student-seven');
       line.textContent = papers
         ? text('พร้อมฝึกโจทย์ SAT Math วันนี้หรือยัง?', 'Ready to practice SAT Math today?')
-        : text('เลือกชุดข้อสอบ 7Days11Tests ที่อยากทำได้เลย', 'Choose a 7Days11Tests exam to get started.');
+        : text('เลือกชุดข้อสอบ 7Days11Tests Pro Max ที่อยากทำได้เลย', 'Choose a 7Days11Tests Pro Max exam to get started.');
       action.hidden = false;
       action.replaceChildren(papers ? text('เข้าคลังข้อสอบเก่า', 'Browse past papers') : text('เข้าทำข้อสอบ', 'Choose a test'), icon('go'));
       action.setAttribute('aria-controls', target.id);

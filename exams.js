@@ -1,8 +1,9 @@
+import { displayTitle } from './seven-name.js?v=1';
 import { verbalTags } from './verbal-skills.js';
 import { examFields, roundError } from './round-exams.js?v=1';
 import { adminIcon } from './admin-ui.js?v=4';
 import { createExamClock } from './exam-clock.js?v=1';
-import { createSeven, sevenTags, sevenWindow } from './seven.js?v=13';
+import { createSeven, sevenTags, sevenWindow } from './seven.js?v=14';
 import { t, dateFormatter } from './student-language.js?v=11';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=17';
 
@@ -162,7 +163,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     stopAttempt();
     status.textContent = '';
     body.replaceChildren();
-    byId('exam-dialog-title').textContent = data.title || sevenPrefix.split(' ')[0];
+    byId('exam-dialog-title').textContent = displayTitle(data.title || sevenPrefix.slice(0,-3));
     showExamMode(slot, data, request);
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
@@ -372,7 +373,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     picker.className = 'exam-library exam-practice-picker';
     picker.setAttribute('aria-label', 'ผูกชุดแบบฝึกหัดเสริม');
     add(picker, 'h2', 'ผูกชุดแบบฝึกหัดเสริม');
-    add(picker, 'p', 'ชุดต้นฉบับ · ' + source.title);
+    add(picker, 'p', 'ชุดต้นฉบับ · ' + displayTitle(source.title));
     const form = add(picker, 'form');
     const label = add(form, 'label', 'ชุดฝึก');
     const select = add(label, 'select');
@@ -382,7 +383,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     const eligible = sets.filter(set => set.id !== source.id &&
       set.question_count >= source.question_count && !attached.has(set.id));
     add(form, 'small', 'ชุดที่ผูกกับรอบในปฏิทินจะเลือกได้เมื่อถอดออกจากทุกรอบ');
-    for (const set of eligible) select.add(new Option(set.title + ' · ' + set.question_count + t(' ข้อ'), set.id));
+    for (const set of eligible) select.add(new Option(displayTitle(set.title) + ' · ' + set.question_count + t(' ข้อ'), set.id));
     const defaultCopy = eligible.filter(set => set.title === copyTitle(source.title));
     select.value = link?.practice_id || (defaultCopy.length === 1 ? defaultCopy[0].id : '');
     if (!select.value) select.value = '';
@@ -553,7 +554,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         const button = add(row, 'button', label);
         button.type = 'button';
         button.className = 'secondary';
-        button.setAttribute('aria-label', label + ' ' + exam.title);
+        button.setAttribute('aria-label', label + ' ' + displayTitle(exam.title));
         if (!isCopy) button.prepend(adminIcon('eye'));
         button.addEventListener('click', () => loadSet(exam, isCopy, button));
       }
@@ -563,15 +564,15 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         const practice = add(row, 'button', label);
         practice.type = 'button';
         practice.className = 'secondary';
-        practice.setAttribute('aria-label', label + ' ' + exam.title);
+        practice.setAttribute('aria-label', label + ' ' + displayTitle(exam.title));
         practice.addEventListener('click', () => linkPractice(exam, sets, practice));
       }
       const remove = add(row, 'button', 'ลบชุดข้อสอบ');
       remove.type = 'button';
       remove.className = 'secondary exam-remove';
-      remove.setAttribute('aria-label', 'ลบชุดข้อสอบ ' + exam.title);
+      remove.setAttribute('aria-label', 'ลบชุดข้อสอบ ' + displayTitle(exam.title));
       remove.addEventListener('click', async () => {
-        if (saveButton.disabled || !window.confirm('ลบชุด “' + exam.title + '” หรือไม่? ทุกคนที่กำลังทำชุดนี้จะส่งคำตอบต่อไม่ได้')) return;
+        if (saveButton.disabled || !window.confirm('ลบชุด “' + displayTitle(exam.title) + '” หรือไม่? ทุกคนที่กำลังทำชุดนี้จะส่งคำตอบต่อไม่ได้')) return;
         remove.disabled = true;
         const { data, error } = await db.rpc('admin_remove_exam_set', { p_exam_id: exam.id });
         if (owner !== user) return;
@@ -636,7 +637,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     const title = author.elements.title;
     byId('seven-title-hint').hidden = collection !== 'seven' || !isCopy;
     const rawTitle = collection === 'seven' ? exam.title.slice(sevenPrefix.length) : exam.title;
-    title.value = isCopy ? ('สำเนา ' + rawTitle).slice(0, title.maxLength) : exam.title;
+    title.value = isCopy ? ('สำเนา ' + rawTitle).slice(0, title.maxLength) : displayTitle(exam.title);
     title.readOnly = !isCopy;
     author.elements.exam_minutes.value = exam.duration_minutes ?? '';
     mode.textContent = isCopy ? 'สร้างสำเนาชุดข้อสอบ' : 'ดูชุดข้อสอบ';
@@ -724,11 +725,11 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       }
       return;
     }
-    let title = author.elements.title.value.trim();
+    let title = author.elements.title.value.trim().replace(/^7Days11Tests Pro Max · /, '7Days11Tests · ');
     if (collection === 'seven') {
       if (title && !title.startsWith(sevenPrefix)) title = sevenPrefix + title;
     } else if (title.startsWith(sevenPrefix)) {
-      message.textContent = 'กรุณาสร้างชุดนี้ในแท็บชุดข้อสอบ ' + sevenPrefix.split(' ')[0];
+      message.textContent = 'กรุณาสร้างชุดนี้ในแท็บชุดข้อสอบ ' + displayTitle(sevenPrefix.slice(0,-3));
       author.elements.title.focus();
       return;
     }
@@ -900,7 +901,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       submitted: t('ส่งคำตอบแล้ว'),
       denied: t('บัญชีนี้ไม่มีสิทธิ์เปิดข้อสอบของรอบนี้'),
     };
-    if (data.title && data.status !== 'open') add(body, 'h3', data.title);
+    if (data.title && data.status !== 'open') add(body, 'h3', displayTitle(data.title));
     if (data.opens_at && data.status !== 'open') add(body, 'p', t('เปิด ') + thaiTime().format(new Date(data.opens_at)) +
       t(' · ปิด ') + thaiTime().format(new Date(data.closes_at)) + t(' เวลาไทย'));
     showClassResources(slot, data);
@@ -1064,7 +1065,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     }
     const overview = add(sheet, 'div');
     overview.className = 'cp-overview';
-    add(overview, 'strong', data.practice_title || data.title || 'Math');
+    add(overview, 'strong', displayTitle(data.practice_title || data.title) || 'Math');
     const progressLabel = add(overview, 'small');
     const meter = add(sheet, 'div');
     meter.className = 'cp-meter';

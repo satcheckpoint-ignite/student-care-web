@@ -1,15 +1,16 @@
+import { displayTitle } from './seven-name.js?v=1';
 import { createRWBookings } from './rw-booking.js?v=1';
 import { createPracticeBank } from './verbal-practice.js?v=10';
-import { mountStaff, resetStaff } from './staff.js?v=3';
+import { mountStaff, resetStaff } from './staff.js?v=4';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=5';
-import { createStudentHome } from './student-home.js?v=15';
+import { createStudentHome } from './student-home.js?v=16';
 import { privacy } from './privacy.js?v=2';
 import { createAvatarPicker } from './profile-avatar.js?v=6';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=11';
 import { projectUrl, publishableKey } from './config.js';
 import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=52';
 import { createOperations } from './operations.js?v=10';
-import { createExams } from './exams.js?v=80';
+import { createExams } from './exams.js?v=81';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
@@ -416,7 +417,7 @@ function courseAccessHint(section) {
   if (section === 'booking') {
     return en ? 'Requires active Math tutoring access.' : 'สำหรับผู้มีสิทธิ์จองติว Checkpoint Math ที่ยังไม่หมดอายุ';
   }
-  return en ? 'Only for students who purchased SAT Math 7 Days 11 Tests.' : 'สำหรับนักเรียนที่ซื้อคอร์ส SAT Math 7 Days 11 Tests เท่านั้น';
+  return en ? 'Only for students who purchased SAT Math 7Days11Tests Pro Max.' : 'สำหรับนักเรียนที่ซื้อคอร์ส SAT Math 7Days11Tests Pro Max เท่านั้น';
 }
 
 function openCourseTab(section) {
@@ -455,7 +456,7 @@ function updateSevenAccess(access) {
 
 function renderFlags(preview, data, en = false) {
   const groups = [
-    ['SAT Math', [['math_papers','Past Paper'], ['math_checkpoint',en ? 'Tutoring' : 'จองติว'], ['seven','7Days11Tests']]],
+    ['SAT Math', [['math_papers','Past Paper'], ['math_checkpoint',en ? 'Tutoring' : 'จองติว'], ['seven','7Days11Tests Pro Max']]],
     ['SAT R&W', [['verbal_papers','Past Paper'], ['verbal_checkpoint',en ? 'Class bookings and topic practice' : 'จองรอบติวและฝึกรายบท'], ['marathon','Marathon']]],
   ];
   for (const [subject, items] of groups) {
@@ -480,7 +481,7 @@ function showStudentAccess(access) {
   renderFlags(flags, access.course_flags || [], preference === 'en');
   const list = document.createElement('ul');
   for (const item of access.course_items || []) {
-    const line = addText(list,'li',item.name);
+    const line = addText(list,'li',displayTitle(item.name));
     const active = item.end && item.end >= access.today;
     const date = item.end ? item.end.split('-').reverse().join('/') : '';
     const status = !date ? (preference === 'en' ? 'No end date' : 'ไม่พบวันหมดอายุ')
@@ -663,7 +664,7 @@ async function showSession(authUser, retries = 6) {
         location.reload();
       };
     }
-    const series = subject === 'verbal' ? 'Marathon' : '7Days11Tests';
+    const series = subject === 'verbal' ? 'Marathon' : '7Days11Tests Pro Max';
     byId('seven-tabs-title').textContent = series;
     for (const btn of [byId('show-seven'),byId('show-monitor')]) {
       btn.querySelector('.tab-brand').textContent = ' ' + series;

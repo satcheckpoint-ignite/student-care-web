@@ -136,8 +136,8 @@ function report(page){
 const items=data.items,ok=items.map(v=>v.ok),score=total(ok),m1=total(ok.slice(0,22)),m2=score-m1,blank=items.filter(v=>v.blank).length
 const groups=arr=>arr.map((name,k)=>{const ids=range(44).filter(j=>(arr===skills?bank[j]:domain(bank[j]))===k),bad=ids.filter(j=>!ok[j]);return {name,k,bad,n:ids.length,right:ids.length-bad.length}})
 const ds=groups(domains),sk=groups(skills),strong=ds.filter(g=>g.n).sort((a,b)=>b.right/b.n-a.right/a.n)[0],weak=ds.slice().sort((a,b)=>b.bad.length-a.bad.length)[0],lessons=sk.filter(g=>g.bad.length).sort((a,b)=>b.bad.length-a.bad.length)
-const title=(n,name,sub)=>`<div class="hero"><div class="cap">${data.verbal?'SAT R&W / Marathon':'SAT Math / 7Days11Tests'} <b>${['Student','Class','Time'][n-1]} Report &nbsp; / &nbsp; 0${n}</b></div><h1>${name}</h1><p>${escapeText(data.name)} &nbsp; / &nbsp; ${escapeText(data.title)} &nbsp; / &nbsp; ${sub}</p></div>`
-const bottom=n=>`<div class="bottom cap">Checkpoint · ${data.verbal?'Marathon':'7Days11Tests'} <b>0${n} / 03</b></div>`
+const title=(n,name,sub)=>`<div class="hero"><div class="cap">${data.verbal?'SAT R&W / Marathon':'SAT Math / 7Days11Tests Pro Max'} <b>${['Student','Class','Time'][n-1]} Report &nbsp; / &nbsp; 0${n}</b></div><h1>${name}</h1><p>${escapeText(data.name)} &nbsp; / &nbsp; ${escapeText(data.title)} &nbsp; / &nbsp; ${sub}</p></div>`
+const bottom=n=>`<div class="bottom cap">Checkpoint · ${data.verbal?'Marathon':'7Days11Tests Pro Max'} <b>0${n} / 03</b></div>`
 const line=(g,cls)=>`<div class="${cls}"><span>${g.name}</span><span>${g.n?g.right+'/'+g.n:'—'}</span></div>`
 const first=title(1,'Full-test score report','Module 1 + Module 2')+`<div class="inner">
 <div class="stats">${stats([['RAW SCORE',score+' / 44'],['Accuracy',(100*score/44).toFixed(1)+'%'],['Module 1',m1+' / 22',22-m1+' missed'],['Module 2',m2+' / 22',22-m2+' missed']])}</div>

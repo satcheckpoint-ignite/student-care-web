@@ -1,3 +1,4 @@
+import { displayTitle } from './seven-name.js?v=1';
 import { createMonitor } from './seven-monitor.js?v=3';
 import {domains, skills, domain} from './seven-skills.js?v=1';
 export const sevenTags = new Map(domains.map((name,d)=>[name,skills.filter((_,i)=>domain(i)===d)]));
@@ -41,7 +42,7 @@ export function createSeven(db, openExam){
     if(data?.error==='wrong_code')throw Error('รหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบรหัสของ Module นี้');
     if(data?.error==='retry_later')throw Error('กรอกรหัสผิดหลายครั้ง กรุณาลองใหม่ในอีก 5 นาที');
     if(error?.code==='PGRST202')throw Error(session.role==='admin'
-      ? 'รอติดตั้ง SQL สำหรับ 7Days11Tests ใน Supabase ก่อนเปิดสอบ'
+      ? 'รอติดตั้ง SQL สำหรับ 7Days11Tests Pro Max ใน Supabase ก่อนเปิดสอบ'
       : 'ระบบกำลังเตรียมชุดข้อสอบ กรุณากด Refresh อีกครั้งภายหลัง');
     if(error)throw Error(({
       not_open:'ยังไม่ถึงเวลาเปิดสอบ', already_started:'มีผู้เริ่มสอบแล้ว จึงเปลี่ยนวันไม่ได้',
@@ -52,7 +53,7 @@ export function createSeven(db, openExam){
     return data;
   }
   const reportDialog=node(document.body,'dialog','','seven-report');
-  reportDialog.setAttribute('aria-label','7Days11Tests Report');
+  reportDialog.setAttribute('aria-label','7Days11Tests Pro Max Report');
   function clearReport(){
     frame=null;
     active=null;
@@ -78,11 +79,12 @@ export function createSeven(db, openExam){
     const args={id,student}, data=await rpc('report',args);
     if(!stillOpen())return;
     data.verbal=session.subject==='verbal';
-    reportDialog.setAttribute('aria-label',data.verbal?'Marathon Report':'7Days11Tests Report');
+    if (!data.verbal) data.title=displayTitle(data.title);
+    reportDialog.setAttribute('aria-label',data.verbal?'Marathon Report':'7Days11Tests Pro Max Report');
     active={args,data};
     frame=document.createElement('iframe');
     frame.title='Full-test score report';
-    frame.src='./seven-report.html?v=6';
+    frame.src='./seven-report.html?v=7';
     reportDialog.replaceChildren(frame);
     reportDialog.showModal();
   }
@@ -109,17 +111,17 @@ export function createSeven(db, openExam){
     heading.tabIndex=-1;
     heading.autofocus=true;
     node(dialog,'p',Number.isInteger(test.module1)
-      ? 'กลับไปดูคะแนน Module 1 ที่หน้า 7Days11Tests หรือเริ่ม Module 2 ได้เลย'
-      : 'กลับไปที่หน้า 7Days11Tests หรือเริ่ม Module 2 ได้เลย');
+      ? 'กลับไปดูคะแนน Module 1 ที่หน้า 7Days11Tests Pro Max หรือเริ่ม Module 2 ได้เลย'
+      : 'กลับไปที่หน้า 7Days11Tests Pro Max หรือเริ่ม Module 2 ได้เลย');
     const step=node(dialog,'div','','seven-next-step');
-    node(step,'strong','Module 2 · '+test.secondTitle.replace(/^7Days11Tests · /,''));
+    node(step,'strong','Module 2 · '+test.secondTitle.replace(/^7Days11Tests(?: Pro Max)? · /,''));
     node(step,'p',shortTime
       ? 'เหลือเวลาน้อยกว่า 35 นาที ระบบจะส่งคำตอบอัตโนมัติเมื่อถึง 22:00 น.'
       : 'รหัสถูกต้องจึงเริ่มจับเวลา สอบได้สูงสุด 35 นาที ปิดสอบ 22:00 น.','muted');
     const label=field.parentElement;
     step.append(label);
     const actions=node(dialog,'div','','seven-next-actions');
-    button(actions,'Back to 7Days11Tests',()=>{if(!start.disabled)dialog.close()});
+    button(actions,'Back to 7Days11Tests Pro Max',()=>{if(!start.disabled)dialog.close()});
     actions.append(start);
     dialog.oncancel=e=>{if(start.disabled)e.preventDefault()};
     dialog.onclose=()=>{
@@ -141,7 +143,7 @@ export function createSeven(db, openExam){
     target.replaceChildren();
     if(!session?.studentSeven)return;
     const head=node(target,'div','','actions');
-    node(head,'h2','7Days11Tests');
+    node(head,'h2','7Days11Tests Pro Max');
     button(head,'Refresh',show);
     const status=node(target,'p','กำลังโหลด…','muted');
     try {
@@ -154,9 +156,9 @@ export function createSeven(db, openExam){
       let nextRefresh=Infinity;
       for(const test of tests){
         const card=node(target,'article','','seven-card');
-        const title=test.title.replace(/^7Days11Tests · /,'');
+        const title=test.title.replace(/^7Days11Tests(?: Pro Max)? · /,'');
         node(card,'h3','Module 1 · '+title);
-        node(card,'p','Module 2 · '+test.secondTitle.replace(/^7Days11Tests · /,''));
+        node(card,'p','Module 2 · '+test.secondTitle.replace(/^7Days11Tests(?: Pro Max)? · /,''));
         node(card,'p','เวลาสอบ · '+sevenWindow(test));
         const done=test.status==='done', resume=test.status==='resume';
         const end=closeAt(test);
@@ -237,7 +239,7 @@ export function createSeven(db, openExam){
     const select=node(node(config,'label','Module 2'),'select','');
     select.required=true;
     node(select,'option','เลือกชุดที่สอง').value='';
-    for(const choice of choices)node(select,'option',choice.title).value=choice.id;
+    for(const choice of choices)node(select,'option',displayTitle(choice.title)).value=choice.id;
     if(current)select.value=current.id;
     const field=node(node(config,'label','วันสอบ · 17:00–22:00 น. เวลาไทย'),'input','');
     field.type='date';
