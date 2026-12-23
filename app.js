@@ -3,7 +3,7 @@ import { createRWBookings } from './rw-booking.js?v=1';
 import { createPracticeBank } from './verbal-practice.js?v=10';
 import { mountStaff, resetStaff } from './staff.js?v=4';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=5';
-import { createStudentHome } from './student-home.js?v=16';
+import { createStudentHome } from './student-home.js?v=17';
 import { privacy } from './privacy.js?v=2';
 import { createAvatarPicker } from './profile-avatar.js?v=6';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=11';
@@ -457,7 +457,12 @@ function updateSevenAccess(access) {
 function renderFlags(preview, data, en = false) {
   const groups = [
     ['SAT Math', [['math_papers','Past Paper'], ['math_checkpoint',en ? 'Tutoring' : 'จองติว'], ['seven','7Days11Tests Pro Max']]],
-    ['SAT R&W', [['verbal_papers','Past Paper'], ['verbal_checkpoint',en ? 'Class bookings and topic practice' : 'จองรอบติวและฝึกรายบท'], ['marathon','Marathon']]],
+    ['SAT R&W', [
+      ['verbal_papers','Past Paper'], ['verbal_papers','Extra Materials'],
+      ['verbal_checkpoint',en ? 'Topic practice' : 'ฝึกรายบท'],
+      ['verbal_checkpoint',en ? 'Tutoring' : 'จองติว Checkpoint SAT R&W'],
+      ['marathon','Marathon'],
+    ]],
   ];
   for (const [subject, items] of groups) {
     const row = addText(preview, 'div', '');

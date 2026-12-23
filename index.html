@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="style.css?v=105">
   <link rel="stylesheet" href="verbal-practice.css?v=7">
-  <link rel="stylesheet" href="student-home.css?v=20">
+  <link rel="stylesheet" href="student-home.css?v=21">
   <link rel="stylesheet" href="student-motion.css?v=3">
   <link rel="stylesheet" href="avatar-scenes.css?v=2">
   <link rel="stylesheet" href="admin.css?v=7">
@@ -23,6 +23,13 @@
       <button type="button" aria-pressed="true" data-subject="math">Math</button>
       <button type="button" aria-pressed="false" data-subject="verbal">R&amp;W</button>
     </div>
+    <nav id="rw-resources" aria-label="สื่อการเรียน R&amp;W / R&amp;W resources" hidden></nav>
+    <label id="home-language" hidden>
+      <select id="student-language" aria-label="ภาษา / Language">
+        <option value="th" lang="th" aria-label="ภาษาไทย">TH</option>
+        <option value="en" lang="en" aria-label="English">EN</option>
+      </select>
+    </label>
     <details id="home-account" hidden>
       <summary><span id="home-face" class="avatar-face" aria-hidden="true"></span><span id="home-name"></span></summary>
       <div id="home-menu"><button id="show-courses" type="button" aria-controls="course-panel" aria-haspopup="dialog" hidden></button><button type="button" id="show-learning-history" aria-haspopup="dialog" aria-controls="learning-history"></button></div>
@@ -125,7 +132,6 @@
     </section>
     <section id="dashboard" hidden>
       <div id="class-cancellations" role="status" aria-live="polite" hidden></div>
-      <label hidden style="float:inline-end;width:auto"><select id="student-language" aria-label="ภาษา / Language"><option value="th" lang="th">TH · ไทย</option><option value="en" lang="en">EN · English</option></select></label>
       <h1 id="title"></h1>
       <div class="profile-identity">
         <button id="profile-avatar" type="button" hidden><span id="avatar-face" class="avatar-face" aria-hidden="true"></span><span class="avatar-edit" aria-hidden="true">✎</span></button>
@@ -424,6 +430,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=151"></script>
+  <script type="module" src="app.js?v=152"></script>
 </body>
 </html>

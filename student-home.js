@@ -18,6 +18,9 @@ const historyDotCount = 2;
 const paths = {
   cal: 'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2zM7 3v4m10-4v4M3 10h18M7 14h1m3 0h1m4 0h1M7 17h1m3 0h1',
   book: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14',
+  folder: 'M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18',
+  external: 'M5 19 19 5M6 5h13v13',
+  globe: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M2 12h20M12 2Q4 12 12 22Q20 12 12 2Z',
   cap: 'M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6m4-2v7',
   bolt: 'M13 2 4 14h7l-1 8 10-13h-8z',
   down: 'm6 9 6 6 6-6', next: 'm9 6 6 6-6 6', go: 'M4 12h16m-6-6 6 6-6 6',
@@ -95,6 +98,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
   let version = 0, taskVersion = 0, statusVersion = 0;
 
   account.querySelector('summary').append(icon('down'));
+  byId('home-language').prepend(icon('globe'));
   hero.querySelector('.home-date').prepend(icon('cal'));
   viewAll.onclick = () => selectSection('appointments');
   task.querySelector('button').onclick = () => selectSection('practice', nextTask?.slot_id);
@@ -168,8 +172,19 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
   }
 
   const subjects = byId('subject-switch');
+  const resources = byId('rw-resources');
+  function addResource(name, key, url) {
+    if (typeof url !== 'string' || !url.startsWith('https://drive.google.com/drive/folders/')) return;
+    const link = add(resources, 'a', name);
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.prepend(icon(key));
+    link.append(icon('external'));
+  }
   function setSubject(verbal) {
     document.body.classList.toggle('student-verbal', verbal);
+    resources.hidden = !verbal || !resources.childElementCount;
     document.dispatchEvent(new Event('student-subject'));
     for (const button of subjects.children) {
       button.setAttribute('aria-pressed', String((button.dataset.subject === 'verbal') === verbal));
@@ -190,18 +205,25 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     subjects.hidden = false;
     const math = profile.papers || profile.booking || profile.seven_days;
     subjects.querySelector('[data-subject="math"]').disabled = !math;
-    subjects.querySelector('[data-subject="verbal"]').disabled = !profile.course_flags?.some(f => ['verbal_papers','verbal_checkpoint','marathon'].includes(f));
+    const rwPapers = profile.course_flags?.includes('verbal_papers');
+    subjects.querySelector('[data-subject="verbal"]').disabled = !rwPapers &&
+      !profile.course_flags?.includes('verbal_checkpoint') && !profile.course_flags?.includes('marathon');
+    resources.replaceChildren();
+    if (rwPapers) {
+      const item = profile.course_items?.find(i => i.end >= profile.today && i.rw_papers && i.rw_materials);
+      addResource('Past paper', 'book', item?.rw_papers);
+      addResource('Extra Materials', 'folder', item?.rw_materials);
+    }
     setSubject(!math);
     user = profile;
     const brand = document.querySelector('.wordmark-app');
     const originalBrand = brand.textContent;
-    brand.textContent = 'SAT ติวโจทย์โคตรสำคัญ';
+    brand.textContent = 'ติวสรุปโจทย์โคตรสำคัญ';
     restore.push(() => { brand.textContent = originalBrand; });
     document.body.classList.add('student-home');
-    move(nav, account.parentNode, account);
+    move(nav, account.parentNode, byId('home-language'));
     move(document.querySelector('.profile-identity'), menu, byId('show-courses'));
-    for (const node of [byId('student-language').parentNode,
-      byId('access-expiry'), byId('privacy-profile'), byId('logout')]) move(node, menu);
+    for (const node of [byId('access-expiry'), byId('privacy-profile'), byId('logout')]) move(node, menu);
     const heading = document.querySelector('.calendar-heading');
     move(byId('calendar-month'), heading, heading.firstChild);
     for (const [id, key] of [['bookings','cal'], ['papers','book'], ['student-seven','bolt']]) {
@@ -218,6 +240,8 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
 
   function reset() {
     subjects.hidden = true;
+    resources.hidden = true;
+    resources.replaceChildren();
     document.body.classList.remove('student-verbal');
     historyVersion++;
     if (historyDialog.open) historyDialog.close();
@@ -250,6 +274,9 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
       el.firstChild.nodeValue = text(['จันทร์','อังคาร','พุธ','พฤหัสฯ','ศุกร์'][i], ['Mon','Tue','Wed','Thu','Fri'][i]);
     });
     account.querySelector('summary').ariaLabel = text('โปรไฟล์ ', 'Profile ') + user.display_name;
+    for (const link of resources.children) {
+      link.title = text('เปิด Google Drive ในแท็บใหม่', 'Open Google Drive in a new tab');
+    }
     historyButton.replaceChildren(icon('book'), text('ประวัติการเรียน', 'Learning history'), icon('next'));
     byId('lesson-heading').textContent = text('ประวัติการเรียน', 'Learning history');
     historyDialog.querySelector('button').ariaLabel = text('ปิด', 'Close');
@@ -329,7 +356,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     action.removeAttribute('aria-controls');
     if (hero.hidden) return;
     if (verbal) {
-      line.textContent = user.course_flags?.includes('verbal_checkpoint') ? text('เลือกรอบติว R&W หรือฝึกโจทย์รายหัวข้อได้เลย', 'Book an R&W class or practice by topic.') : user.course_flags?.includes('verbal_papers') ? text('ดูข้อสอบเก่า SAT Reading & Writing ด้านล่าง', 'Browse SAT Reading & Writing past papers below.') : text('ดูสิทธิ์ของคุณในเมนูคอร์สที่ซื้อ', 'See your access in My courses.');
+      line.textContent = user.course_flags?.includes('verbal_checkpoint') ? text('เลือกรอบติว R&W หรือฝึกโจทย์รายหัวข้อได้เลย', 'Book an R&W class or practice by topic.') : user.course_flags?.includes('verbal_papers') ? text('เปิดข้อสอบเก่าและเอกสารเสริมได้จากเมนูด้านบน', 'Open past papers and extra materials from the menu above.') : text('ดูสิทธิ์ของคุณในเมนูคอร์สที่ซื้อ', 'See your access in My courses.');
       action.hidden = true;
       action.replaceChildren();
       return;

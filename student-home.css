@@ -123,7 +123,16 @@ body.student-home:has(#dashboard) > .bar {
 }
 #home-menu #identity { font-size: 20px; margin: 0; }
 #home-menu .access-expiry { margin: 0; line-height: 1.75; }
-#home-menu #student-language { margin: 0; }
+#home-language {
+  display:flex; align-items:center; justify-self:end; position:relative;
+  color:var(--navy); margin:0;
+}
+#home-language .home-icon { position:absolute; left:10px; width:17px; pointer-events:none; }
+#student-language {
+  min-height:38px; width:auto; padding:6px 5px 6px 31px; margin:0;
+  border:1px solid var(--line); font:650 14px/1.4 Student,sans-serif; cursor:pointer;
+}
+#student-language:hover { background:#faf6f2; }
 :is(#show-learning-history,#show-courses) {
   display: flex;
   align-items: center;
@@ -613,42 +622,66 @@ html:has(.seven-next[open]) { overflow: hidden; }
 #verbal-papers a { display:block; padding:10px 0; }
 .student-verbal #avatar-change { grid-column:1/-1; }
 .student-verbal #home-hero .home-actions { margin-top:12px; }
-.student-verbal #home-account { margin-left:auto; }
+#rw-resources {
+  display:flex; align-items:center; justify-content:center; gap:clamp(16px,5vw,62px);
+  grid-row:2; grid-column:1/-1; margin-top:8px; border-top:1px solid var(--line);
+}
+#rw-resources a {
+  display:inline-flex; align-items:center; gap:7px; padding:0 6px; min-height:48px;
+  color:#63565a; font-weight:620; text-decoration:none;
+}
+#rw-resources a:is(:hover,:focus-visible) { color:var(--navy); box-shadow:inset 0 -3px var(--gold); }
+#rw-resources .home-icon:last-child { width:.86em; height:.86em; color:var(--navy); }
+.student-home .brand-icon { flex:none; }
 @media(min-width:1211px) {
   body.student-home:has(#dashboard) > .bar {
     display:grid;
-    grid-template-columns:auto auto 1fr auto;
-    column-gap:clamp(16px,2vw,30px);
+    grid-template-columns:auto auto minmax(0,1fr) auto auto;
+    column-gap:14px;
   }
-  #home-account { grid-column:4; }
+  #home-language { grid-column:4; }
+  #home-account summary { padding-left:12px; }
+  body.student-verbal:has(#dashboard) > .bar {
+    padding-top:12px; row-gap:0; grid-template-columns:1fr auto 1fr auto auto;
+  }
+  html:has(.student-verbal) { scroll-padding-top:124px; }
 }
 @media(max-width:1210px) {
   body.student-home:has(#dashboard) > .bar {
-    display:grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
-    gap:0; padding-block:10px 0;
+    display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;
+    gap:0 10px; padding-block:10px 0;
   }
   .student-home .checkpoint-tabs { grid-column:1/-1; grid-row:2; justify-content:space-around; }
   .student-home .checkpoint-tabs button { min-height:52px; }
   #home-account { justify-self:end; }
-  body.student-verbal:has(#dashboard) > .bar { padding-bottom:10px; }
-  .student-verbal #subject-switch { margin-left:0; }
+  body.student-verbal:has(#rw-resources[hidden]) > .bar { padding-bottom:10px; }
   html:has(.student-home) { scroll-padding-top:125px; }
 }
+@media(max-width:920px) {
+  body.student-home:has(#dashboard) > .bar { grid-template-columns:1fr auto 1fr auto; }
+  #home-name { max-width:12vw; }
+}
 @media(max-width:640px) {
-  body.student-home:has(#dashboard) > .bar { grid-template-columns:auto 1fr auto; }
+  body.student-home:has(#dashboard) > .bar { grid-template-columns:minmax(0,1fr) auto auto auto; column-gap:8px; }
   #subject-switch { justify-self:center; }
   #subject-switch button { padding:5px 10px; font-size:13px; }
-  #home-name { max-width:15vw; }
+  #home-language .home-icon { display:none; }
+  #student-language { padding:6px 2px 6px 7px; font-size:13px; }
+  #home-name { max-width:12vw; }
   #home-account summary { padding:0; gap:4px; }
 }
 @media(max-width:500px) {
-  .student-home .wordmark .wordmark-app { font-size:14px; max-width:82px; }
+  .student-home .wordmark .wordmark-app { font-size:14px; max-width:96px; }
   .student-home .wordmark { gap:4px; }
   #home-name { display:none; }
-
+  #rw-resources a { padding:0; gap:5px; font-size:13px; }
+  #subject-switch button { padding-inline:7px; }
+  #home-account summary .home-icon { display:none; }
 }
-@media(max-width:370px) {
-  #home-name { display:none; }
+@media(max-width:375px) {
+  .student-home .wordmark .brand-icon { display:none; }
+  body.student-home:has(#dashboard) > .bar { column-gap:5px; }
+  #subject-switch button { padding-inline:5px; }
 }
 
 .student-home #booking-subnav button { gap: .25em; }
