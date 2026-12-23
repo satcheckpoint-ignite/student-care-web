@@ -85,11 +85,21 @@ export function mountAdmin(name) {
     byId(id).prepend(icon);
     restore.push(() => icon.remove());
   }
+  if (document.body.dataset.adminSubject === 'verbal') {
+    const headers = document.querySelector('.calendar-weekdays');
+    const weekend = [el('span',''),el('span','')];
+    headers.append(...weekend);
+    Array.from(headers.children).forEach((day,i) => {
+      day.dataset.short = ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.', 'อา.'][i];
+      restore.push(() => delete day.dataset.short);
+    });
+    restore.push(() => weekend.forEach(day => day.remove()));
+  }
   for (const [node, replacement] of [
     [byId('calendar-prev'), adminIcon('prev')], [byId('calendar-next'), adminIcon('next')],
     [byId('calendar-today'), 'วันนี้'],
     ...Array.from(document.querySelectorAll('.calendar-weekdays span'), (day,i) =>
-      [day, ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัสฯ', 'ศุกร์'][i]])
+      [day, ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัสฯ', 'ศุกร์', 'เสาร์', 'อาทิตย์'][i]])
   ]) {
     const old = Array.from(node.childNodes);
     node.replaceChildren(replacement);
@@ -140,7 +150,7 @@ export function adminPopup(title, nodes, onClose = () => {}) {
 }
 
 // All Checkpoint sessions on one Bangkok date share the subject's capacity.
-export const dailySeats = () => document.body.dataset.adminSubject === 'verbal' ? 20 : 10;
+export const dailySeats = () => 10;
 
 export function slotState(slot, cutoff, now = Date.now()) {
   if (slot.cancelled) return 'cancelled';

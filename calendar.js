@@ -1,6 +1,6 @@
 import { examFields, roundError } from './round-exams.js?v=1';
 import { t, dateFormatter } from './student-language.js?v=11';
-import { dailySeats, adminPopup, closeAdminPopup, adminSession, updateSessionState, slotState, stateText } from './admin-ui.js?v=4';
+import { dailySeats, adminPopup, closeAdminPopup, adminSession, updateSessionState, slotState, stateText } from './admin-ui.js?v=5';
 // Match the topic at the start of a round title, including numbered sets.
 export function lessonArtwork(title) {
   const name = String(title).trim().toLowerCase().replace(/[^a-z]+/g, ' ');
@@ -11,6 +11,19 @@ export function lessonArtwork(title) {
   if (/^data ?analysis\b/.test(name)) return 'data';
   if (/^(geometry|trigonometry|trig)\b/.test(name)) return 'geometry';
   return 'general';
+}
+
+// Match the six standard chapters, including titles from before numbered sets were grouped.
+export function mathTopic(title) {
+  const base = String(title).trim().replace(/[\s#()_.0-9–—-]+$/, '');
+  const key = base.toLowerCase().replace(/[\s&+_./-]+/g, '').replace(/sets?$/, '');
+  if (/^(coordinates?(and)?graphs|coordinates?|graphs?)$/.test(key)) return 'Coordinates & Graphs';
+  if (/^(geometry(and)?trigonometry|geometry|trig|trigonometry)$/.test(key)) return 'Geometry & Trigonometry';
+  if (/^(wordproblems?|problemsolving)$/.test(key)) return 'Problem Solving';
+  if (/^functions?$/.test(key)) return 'Function';
+  if (key === 'algebra') return 'Algebra';
+  if (key === 'dataanalysis') return 'Data Analysis';
+  return base || String(title).trim();
 }
 
 const HOUR = 60 * 60 * 1000;
@@ -62,7 +75,7 @@ export function showDeadline(start, bookedAt, now = Date.now()) {
 export const examDeadline = () => t('กรุณาทำและส่งข้อสอบให้เสร็จก่อน 16:00 น. วันนี้');
 const cutoffMessage = () => t('ปิดรับจองสำหรับวันนี้แล้ว เวลาเปิดรับจองถึง 15:30 น. เพื่อให้ทีมงานเตรียมข้อมูล');
 const limitMessage = () => document.documentElement.lang === 'en'
-  ? 'You’ve reached the booking limit for this topic.' : 'ใช้สิทธิ์เรียนบทนี้ครบแล้ว จึงจองเพิ่มไม่ได้';
+  ? 'You’ve attended this topic twice. No further bookings are available.' : 'เช็กชื่อบทนี้ครบ 2 ครั้งแล้ว จึงจองเพิ่มไม่ได้';
 
 function dateText(isoDate) {
   return isoDate.slice(0, 10).split('-').reverse().join('/');
@@ -364,7 +377,7 @@ export function createCalendar(db, openExam, onBookingChange) {
       closeDay();
       date = requestedMonth < currentMonth ? currentDay : lastMonth;
     }
-    selectedDay = visibleDay(date);
+    selectedDay = isRWAdmin() ? date : visibleDay(date);
     month = firstOfMonth(date);
     previous.disabled = student && month === currentMonth;
     next.disabled = student && month === lastMonth;
@@ -400,8 +413,9 @@ export function createCalendar(db, openExam, onBookingChange) {
     // Legacy appointments without a slot do not reserve a seat.
     const upcoming = student ? db.rpc('my_appointments_with_response').select('slot_id')
       .eq('cancelled', false).gte('starts_at', new Date(currentDay + DAY - BANGKOK_OFFSET).toISOString()) : null;
-    const [results, owners, cancellation, published, actionResult, reservations] = await Promise.all([
-      Promise.all(requests), ownersRequest, cancellationRequest, studentCancelled, actionsRequest, upcoming
+    const [results, owners, cancellation, published, actionResult, reservations, attendance] = await Promise.all([
+      Promise.all(requests), ownersRequest, cancellationRequest, studentCancelled, actionsRequest, upcoming,
+      student ? db.rpc('my_learning_history').select('topic') : null
     ]);
     const actions = new Map((actionResult?.data || []).map(row => [row.id, row.action]));
     const cancellationBySlot = new Map((cancellation?.data || []).map(s => [s.id, s.cancelled_at]));
@@ -417,6 +431,20 @@ export function createCalendar(db, openExam, onBookingChange) {
     const settings = new Map((owners?.data || []).map(row => [row.slot_id, row]));
     slotsByDay = new Map();
     const rounds = new Map(results.flatMap(result => result.data).map(slot => [slot.id, slot]));
+    // Older calendar RPCs used four check-ins. Never override a server denial or hide an existing seat.
+    if (student && Array.isArray(attendance?.data)) {
+      const counts = new Map();
+      for (const { topic } of attendance.data) {
+        const key = mathTopic(topic);
+        counts.set(key, (counts.get(key) || 0) + 1);
+      }
+      for (const slot of rounds.values()) {
+        if (!slot.booked_by_me && counts.get(mathTopic(slot.lesson_title)) >= 2) {
+          slot.can_book = false;
+          slot.lesson_limit_reached = true;
+        }
+      }
+    }
     for (const row of published?.data || []) {
       rounds.set(row.id, { ...row, is_open: false, can_book: false, booked_by_me: false, day_count: 0, day_bookings: [] });
       cancellationBySlot.set(row.id, true);
@@ -442,7 +470,7 @@ export function createCalendar(db, openExam, onBookingChange) {
     let nextChange = cutoff > now ? cutoff : midnight + DAY;
     for (let date = month; date < monthEnd; date += DAY) {
       const column = weekdayIndex(date);
-      if (column >= 5) continue;
+      if (!isRWAdmin() && column >= 5) continue;
       const iso = new Date(date).toISOString().slice(0, 10);
       const cell = add(days, 'button', '');
       const dayNumber = add(cell, 'span', String(new Date(date).getUTCDate()));
@@ -472,7 +500,7 @@ export function createCalendar(db, openExam, onBookingChange) {
             const start = Date.parse(slot.starts_at);
             if (start > now) nextChange = Math.min(nextChange, start);
             if (end > now) nextChange = Math.min(nextChange, end);
-            const state = slotState(slot, bookingWindow(slot.starts_at, now) === 'cutoff', now);
+            const state = slotState(slot, adminCutoff(slot, now), now);
             label.dataset.state = state;
             label.title = slot.lesson_title + ' · ' + stateText[state];
             label.setAttribute('aria-label', label.title);
@@ -531,7 +559,7 @@ export function createCalendar(db, openExam, onBookingChange) {
       const sessions = slotsByDay.get(selectedDay) || [];
       details.querySelectorAll('article').forEach((item, i) => {
         const slot = sessions[i];
-        if (slot) updateSessionState(item, slot, bookingWindow(slot.starts_at, now) === 'cutoff', now);
+        if (slot) updateSessionState(item, slot, adminCutoff(slot, now), now);
       });
     }
     labelTimer = setTimeout(() => {
@@ -542,6 +570,14 @@ export function createCalendar(db, openExam, onBookingChange) {
   }
 
   let bookingTimer;
+  function isRWAdmin() {
+    return user?.role === 'admin' && user.subject === 'verbal';
+  }
+
+  function adminCutoff(slot, now = Date.now()) {
+    return !isRWAdmin() && bookingWindow(slot.starts_at, now) === 'cutoff';
+  }
+
   function renderDay() {
     clearTimeout(bookingTimer);
     const updates = [];
@@ -571,7 +607,7 @@ export function createCalendar(db, openExam, onBookingChange) {
     function arrange(item, slot) {
       adminSession(item, slot, heading.textContent, summary, slots.length > 1, roster,
         update => slotEditor(slot, update));
-      updateSessionState(item, slot, bookingWindow(slot.starts_at) === 'cutoff');
+      updateSessionState(item, slot, adminCutoff(slot));
     }
     for (const slot of slots) {
       const item = add(details, 'article', '');
@@ -757,7 +793,7 @@ export function createCalendar(db, openExam, onBookingChange) {
       status.textContent = 'กรุณากรอกวันที่ DD/MM/YYYY เวลา HH:MM:SS และระบุหัวข้อ โดยเวลาสิ้นสุดต้องอยู่หลังเวลาเริ่ม';
       return;
     }
-    if (weekdayIndex(Date.parse(localInput(start).slice(0, 10))) >= 5) {
+    if (owner.subject !== 'verbal' && weekdayIndex(Date.parse(localInput(start).slice(0, 10))) >= 5) {
       status.textContent = 'กรุณาเลือกวันจันทร์ถึงวันศุกร์';
       return;
     }

@@ -1,4 +1,5 @@
 import { t, dateFormatter } from './student-language.js?v=11';
+import { mathTopic } from './calendar.js?v=52';
 
 const byId = id => document.getElementById(id);
 const text = (th, en) => document.documentElement.lang === 'en' ? en : th;
@@ -12,6 +13,7 @@ const day = value => new Date(+new Date(value) + 7 * 3600000).toISOString().slic
 const time = date => timeLabel().format(new Date(date));
 const times = row => time(row.starts_at) + (row.ends_at ? '–' + time(row.ends_at) : '') + text(' น.', '');
 const lessonTopics = ['Algebra', 'Coordinates & Graphs', 'Function', 'Problem Solving', 'Data Analysis', 'Geometry & Trigonometry'];
+const historyDotCount = 2;
 
 const paths = {
   cal: 'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2zM7 3v4m10-4v4M3 10h18M7 14h1m3 0h1m4 0h1M7 17h1m3 0h1',
@@ -125,8 +127,9 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     status.textContent = data.length ? '' : text('ยังไม่มีประวัติการเช็คชื่อ', 'No check-ins yet.');
     const groups = new Map(lessonTopics.map(topic => [topic, []]));
     for (const row of data) {
-      if (!groups.has(row.topic)) groups.set(row.topic, []);
-      groups.get(row.topic).push(row);
+      const topic = mathTopic(row.topic);
+      if (!groups.has(topic)) groups.set(topic, []);
+      groups.get(topic).push(row);
     }
     for (const [topic, rows] of groups) {
       const group = add(historyBody, 'details');
@@ -134,9 +137,9 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
       add(heading, 'span', topic);
       const dots = add(heading, 'span', '', 'lesson-dots');
       dots.setAttribute('role', 'img');
-      dots.setAttribute('aria-label', rows.length >= 4 ? text('ครบสิทธิ์แล้ว', 'Limit reached')
-        : text('เข้าเรียนแล้ว ' + rows.length + ' จาก 4 ครั้ง', rows.length + ' of 4 attended'));
-      for (let i = 0; i < 4; i++) add(dots, 'i', '', i < rows.length ? 'attended' : '');
+      dots.setAttribute('aria-label', text('เข้าเรียนแล้ว ' + rows.length + ' ครั้ง',
+        rows.length + (rows.length === 1 ? ' class attended' : ' classes attended')));
+      for (let i = 0; i < historyDotCount; i++) add(dots, 'i', '', i < rows.length ? 'attended' : '');
       if (!rows.length) add(group, 'p', text('ยังไม่มีประวัติการเช็คชื่อ', 'No check-ins yet.'));
       for (const row of rows) {
         const entry = add(group, 'div', '', 'lesson-entry');
@@ -326,7 +329,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     action.removeAttribute('aria-controls');
     if (hero.hidden) return;
     if (verbal) {
-      line.textContent = user.course_flags?.includes('verbal_checkpoint') ? text('เลือกหัวข้อด้านล่างเพื่อฝึก SAT Reading & Writing', 'Choose a practice unit below.') : user.course_flags?.includes('verbal_papers') ? text('ดูข้อสอบเก่า SAT Reading & Writing ด้านล่าง', 'Browse SAT Reading & Writing past papers below.') : text('ดูสิทธิ์ของคุณในเมนูคอร์สที่ซื้อ', 'See your access in My courses.');
+      line.textContent = user.course_flags?.includes('verbal_checkpoint') ? text('เลือกรอบติว R&W หรือฝึกโจทย์รายหัวข้อได้เลย', 'Book an R&W class or practice by topic.') : user.course_flags?.includes('verbal_papers') ? text('ดูข้อสอบเก่า SAT Reading & Writing ด้านล่าง', 'Browse SAT Reading & Writing past papers below.') : text('ดูสิทธิ์ของคุณในเมนูคอร์สที่ซื้อ', 'See your access in My courses.');
       action.hidden = true;
       action.replaceChildren();
       return;

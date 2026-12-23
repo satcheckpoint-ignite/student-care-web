@@ -1,12 +1,13 @@
+import { createRWBookings } from './rw-booking.js?v=1';
 import { createPracticeBank } from './verbal-practice.js?v=10';
 import { mountStaff, resetStaff } from './staff.js?v=3';
-import { mountAdmin, resetAdmin } from './admin-ui.js?v=4';
-import { createStudentHome } from './student-home.js?v=13';
+import { mountAdmin, resetAdmin } from './admin-ui.js?v=5';
+import { createStudentHome } from './student-home.js?v=15';
 import { privacy } from './privacy.js?v=2';
 import { createAvatarPicker } from './profile-avatar.js?v=6';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=11';
 import { projectUrl, publishableKey } from './config.js';
-import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=51';
+import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=52';
 import { createOperations } from './operations.js?v=10';
 import { createExams } from './exams.js?v=80';
 
@@ -224,7 +225,7 @@ async function loadAppointments() {
   }
 }
 
-let bank, practiceHistory;
+let bank, practiceHistory, rwBookings;
 async function verbalPapers(user) {
   const panel = byId('verbal-papers');
   panel.replaceChildren();
@@ -249,6 +250,7 @@ async function verbalPapers(user) {
   }
 }
 document.addEventListener('student-subject', () => {
+  rwBookings?.show(document.body.classList.contains('student-verbal'));
   if (currentUser?.role === 'student') void verbalPapers(currentUser);
   if (currentUser?.role === 'student') bank?.show(document.body.classList.contains('student-verbal') && currentUser.course_flags?.includes('verbal_checkpoint'));
 });
@@ -454,7 +456,7 @@ function updateSevenAccess(access) {
 function renderFlags(preview, data, en = false) {
   const groups = [
     ['SAT Math', [['math_papers','Past Paper'], ['math_checkpoint',en ? 'Tutoring' : 'จองติว'], ['seven','7Days11Tests']]],
-    ['SAT R&W', [['verbal_papers','Past Paper'], ['verbal_checkpoint',en ? 'Topic practice' : 'ฝึกรายบท'], ['marathon','Marathon']]],
+    ['SAT R&W', [['verbal_papers','Past Paper'], ['verbal_checkpoint',en ? 'Class bookings and topic practice' : 'จองรอบติวและฝึกรายบท'], ['marathon','Marathon']]],
   ];
   for (const [subject, items] of groups) {
     const row = addText(preview, 'div', '');
@@ -529,6 +531,7 @@ languagePicker.addEventListener('change', () => {
   try { localStorage.setItem('checkpoint-language', preference); } catch {}
   applyLanguage(true);
   home.localize();
+  rwBookings?.localize();
   avatar.refreshLanguage();
   byId('booking-label').textContent = t('นัดจอง');
   byId('show-bookings').title = currentUser.booking ? '' : courseAccessHint('booking');
@@ -544,6 +547,8 @@ async function showSession(authUser, retries = 6) {
   clearTimeout(syncRetry);
   if (!byId('registered').hidden) showAccessMode(false);
   const version = ++viewVersion;
+  rwBookings?.show(false);
+  rwBookings = null;
   practiceHistory?.destroy();
   practiceHistory = null;
   byId('verbal-papers').hidden = true;
@@ -693,6 +698,7 @@ async function showSession(authUser, retries = 6) {
   byId('show-courses').hidden = admin;
   byId('show-student-seven').hidden = data.role !== 'student';
   if (!admin) {
+    if (currentUser.role === 'student' && currentUser.course_flags?.includes('verbal_checkpoint')) rwBookings = createRWBookings(db);
     home.mount(currentUser);
     showStudentAccess(rights);
   }
