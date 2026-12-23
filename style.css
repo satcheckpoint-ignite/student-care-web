@@ -894,8 +894,8 @@ body:has(#exam-dialog[open] .cp-mode) { overflow:hidden; }
 
 .cp-head .cp-practice-title:first-of-type { font-size:1rem; font-weight:700; color:var(--navy); }
 .cp-source { display:block; margin:.4rem 0; color:var(--muted); }
-.cp-mode .cp-right { color:#11593e; background:#e7f7ec; border-color:#6ca68b; }
-.cp-mode .cp-wrong { color:#922636; background:#fff0f0; border-color:#db8b95; }
+:is(.cp-mode, .math-review-item) .cp-right { color:#11593e; background:#e7f7ec; border-color:#6ca68b; }
+:is(.cp-mode, .math-review-item) .cp-wrong { color:#922636; background:#fff0f0; border-color:#db8b95; }
 .cp-result-title,.cp-answer-summary strong { padding:.4rem .75rem; border-radius:8px; }
 .cp-result-option,.cp-answer-summary { display:flex; align-items:center; gap:.8rem; margin:.65rem 0; flex-wrap:wrap; }
 .cp-result-option { margin:.375rem 0; min-height:44px; padding:.375rem .75rem; border:1px solid #c9c3bc; border-radius:12px; }
@@ -973,3 +973,11 @@ body:has(.seven-report[open]){overflow:hidden}
   #watch-scroll :is(th,td):first-child { position:sticky;left:0;min-width:5rem;max-width:7rem;box-shadow:1px 0 #eddfd0; }
   #watch-scroll td:first-child { background:white; }
 }
+
+.exam-review summary { cursor:pointer; font-weight:700; color:var(--navy); padding:.6rem 0; }
+.math-review-item { padding:.35rem 1rem; margin:.8rem 0; border:1px solid #e5d8cc; border-radius:14px; background:white; }
+.math-review-item summary span { padding:.1rem .55rem; border-radius:1rem; }
+.math-review-item .exam-question-text { margin:.5rem 0 1rem; line-height:1.6; }
+.math-review-item :is(.exam-question-text,.exam-choice-content,.cp-answer-summary) { overflow-wrap:anywhere; overflow-x:auto; min-width:0; }
+.math-review-item .exam-choice-content { flex:1 1 55%; }
+.math-review-item .cp-answer-summary strong { padding:.35rem .65rem; border-radius:.5rem; }

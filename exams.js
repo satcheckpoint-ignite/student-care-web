@@ -805,7 +805,10 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     title.setAttribute('role', 'status');
     if (review_ms) addTimingSummary(panel, own_ms, review_ms, other_ms);
     if (!average_ms) add(panel, 'p', t('ค่าเฉลี่ยจะแสดงเมื่อรอบนี้ปิดรับคำตอบ'));
-    const scroller = add(panel, 'div');
+    const detailed = review.some(item => item.prompt != null);
+    const overview = detailed ? add(panel, 'details') : panel;
+    if (detailed) add(overview, 'summary', t('ผลตรวจรายข้อ') + ' · ' + t('สรุปเวลาทำข้อสอบ'));
+    const scroller = add(overview, 'div');
     scroller.className = 'review-scroll';
     const table = add(scroller, 'table');
     table.setAttribute('aria-label', t('ผลตรวจรายข้อ'));
@@ -826,6 +829,17 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       if (review_ms) add(row,'td',formatTime(review_ms[i]));
       add(row, 'td', average_ms ? formatTime(average_ms[i]) : '—');
     });
+    if (!detailed) return;
+    add(panel, 'h3', document.documentElement.lang === 'en' ? 'Questions and answers' : 'โจทย์และเฉลย');
+    review.forEach((item, i) => {
+      const card = add(panel, 'details');
+      card.className = 'math-review-item';
+      card.open = true;
+      const heading = add(card, 'summary', t('ข้อ') + ' ' + (i + 1) + ' · ');
+      add(heading, 'span', t(item.is_correct ? 'ตอบถูก' : 'ตอบผิด')).className =
+        item.is_correct ? 'review-right' : 'review-wrong';
+      renderSolution(card, item, true);
+    });
   }
 
   async function showTiming(slot, request, admin = false) {
@@ -833,13 +847,19 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     summary.className = 'exam-timing';
     add(summary, 'h3', t('สรุปเวลาทำข้อสอบ'));
     const note = add(summary, 'p', t('กำลังโหลด…'));
-    const { data, error } = await db.rpc('slot_exam_timing', { p_slot_id: slot.id });
+    const { data, error } = await db.rpc(admin ? 'slot_exam_timing' : 'math_checkpoint_results', { p_slot_id: slot.id });
     if (request !== dialogRequest) return;
     if (error || !data) {
       note.textContent = t('โหลดสถิติเวลาไม่สำเร็จ');
       return;
     }
-    if (!admin && data.review?.length) return showExamReview(summary, data);
+    if (!admin && data.review?.length) {
+      if (data.resources?.mode === 'online') {
+        body.querySelector('.class-resources')?.remove();
+        showClassResources(slot, { resources: data.resources, status: 'submitted' });
+      }
+      return showExamReview(summary, data);
+    }
     note.textContent = data.average_ms ? '' : t('ค่าเฉลี่ยจะแสดงเมื่อรอบนี้ปิดรับคำตอบ');
     if (!note.textContent) note.remove();
     const table = add(summary, 'table');
@@ -862,6 +882,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     if (!info || data.status === 'early' || data.status === 'denied') return;
     const panel = add(body, 'section');
     panel.className = 'class-resources';
+    if (data.status === 'submitted' && info.mode === 'online') body.prepend(panel);
     const mode = { online: 'Online', onsite: 'Onsite' }[info.mode];
     add(panel, 'strong', t('ข้อมูลเข้าเรียน') + (mode ? ' · ' + mode : ''));
     add(panel, 'div', slot.lesson_title + ' · ' + thaiTime().formatRange(
@@ -886,7 +907,10 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       add(actions, 'span', info.onsite_location
         ? t('สถานที่เรียน') + ' · ' + info.onsite_location : t('ยังไม่ได้ระบุสถานที่เรียน'));
     }
-    resourceLink(info.handout_url, data.status === 'open' ? 'Open Handout' : t('เปิดเอกสารแจก'));
+    const hasHandout = resourceLink(info.handout_url, data.status === 'open' ? 'Open Handout' : t('เปิดเอกสารแจก'));
+    if (!hasHandout && data.status === 'submitted' && info.mode === 'online') {
+      add(actions, 'span', document.documentElement.lang === 'en' ? 'Handout not posted yet' : 'ยังไม่ได้ระบุลิงก์เอกสารประกอบการสอน');
+    }
     if (data.status === 'ready') add(panel, 'small', t('เปิดลิงก์ได้โดยยังไม่เริ่มจับเวลา'));
   }
 
@@ -1693,7 +1717,8 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     dialog.scrollTop = 0;
   }
 
-  function renderSolution(page, question) {
+  function renderSolution(page, question, checkpoint = false) {
+    const thai = checkpoint && document.documentElement.lang === 'th';
     const prompt = add(page, 'div');
     prompt.className = 'exam-question-text';
     renderExamContent(prompt, question.prompt, db);
@@ -1707,24 +1732,26 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         renderExamContent(content, choice, db);
         if (i === Number(question.key)) {
           line.classList.add('cp-right');
-          add(line, 'strong', '✓ Correct');
+          add(line, 'strong', thai ? '✓ ตอบถูก' : '✓ Correct');
         } else if (question.answer != null && i === Number(question.answer)) {
           line.classList.add('cp-wrong');
-          add(line, 'strong', '✕ Incorrect');
+          add(line, 'strong', thai ? '✕ ตอบผิด' : '✕ Incorrect');
         }
       });
     }
     const summary = add(page, 'div');
     summary.className = 'cp-answer-summary';
-    add(summary, 'strong', 'Your Answer · ' + answerLabel(question.answer, question)).className =
+    add(summary, 'strong', (thai ? 'คำตอบของคุณ · ' : 'Your Answer · ') + answerLabel(question.answer, question)).className =
       question.is_correct ? 'cp-right' : 'cp-wrong';
-    add(summary, 'strong', 'Correct Answer · ' + answerLabel(question.key, question)).className = 'cp-right';
+    add(summary, 'strong', (thai ? 'คำตอบที่ถูก · ' : 'Correct Answer · ') + answerLabel(question.key, question)).className = 'cp-right';
     if (question.solution?.trim()) {
       const steps = add(page, 'details');
       steps.className = 'practice-steps';
-      const toggle = add(steps, 'summary', 'Show Solution');
+      const show = thai ? 'ดูวิธีทำ' : 'Show Solution';
+      const hide = thai ? 'ซ่อนวิธีทำ' : 'Hide Solution';
+      const toggle = add(steps, 'summary', show);
       steps.addEventListener('toggle', () => {
-        toggle.textContent = steps.open ? 'Hide Solution' : 'Show Solution';
+        toggle.textContent = steps.open ? hide : show;
       });
       renderExamContent(add(steps, 'div'), question.solution, db);
     }
