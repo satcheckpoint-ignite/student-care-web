@@ -4,7 +4,7 @@ import { verbalTags } from './verbal-skills.js';
 import { examFields, roundError } from './round-exams.js?v=1';
 import { adminIcon } from './admin-ui.js?v=4';
 import { createExamClock } from './exam-clock.js?v=1';
-import { createSeven, sevenTags, sevenWindow } from './seven.js?v=16';
+import { createSeven, sevenTags, sevenWindow } from './seven.js?v=17';
 import { t, dateFormatter } from './student-language.js?v=11';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=17';
 
@@ -549,7 +549,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       meta.prepend(adminIcon('time'));
       if (schedule) {
         const state = schedule.status==='closed'?'ปิดสอบแล้ว':schedule.status==='locked'?'กำหนดสอบ':'เปิดสอบ';
-        meta.append(' · '+state+' '+sevenWindow(schedule));
+        meta.append(' · '+state+' '+sevenWindow(schedule, verbal));
       }
       for (const [label, isCopy] of [['ดูโจทย์', false], ['ทำสำเนา', true]]) {
         if (linked && isCopy) continue;

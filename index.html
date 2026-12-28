@@ -313,7 +313,7 @@
         <h2>ติดตามการสอบ 7Days11Tests Pro Max</h2>
         <div class="admin-watch-controls">
           <label>คู่ข้อสอบ<select id="watch-pair" disabled></select></label>
-          <span class="muted">สอบ 17:00–22:00 น. เวลาไทย · ทุก 15 วินาที · <span id="watch-time">กำลังโหลด…</span></span>
+          <span class="muted">สอบ 17:00–<span data-series-close>20:00</span> น. เวลาไทย · ทุก 15 วินาที · <span id="watch-time">กำลังโหลด…</span></span>
           <button type="button" class="secondary" id="watch-reload">อัปเดต</button>
         </div>
         <p id="watch-error" role="alert" hidden></p>
@@ -380,7 +380,7 @@
           <h3 id="exam-author-mode">สร้างชุดข้อสอบ</h3>
           <label>ชื่อชุดข้อสอบ<small id="seven-title-hint" hidden>ระบบจะเติม “7Days11Tests Pro Max · ” หน้าชื่อชุดให้อัตโนมัติ</small><input name="title" maxlength="120" required></label>
           <div id="seven-settings" hidden>
-            <p>สร้างทีละ Module · 22 ข้อ สูงสุด 35 นาที · สอบได้ 17:00–22:00 น. เวลาไทย · ระบุ Domain และ Skill ทุกข้อ เมื่อครบสองชุด ให้ผูกชุดและตั้งรหัสผ่านก่อนเผยแพร่</p>
+            <p>สร้างทีละ Module · 22 ข้อ สูงสุด 35 นาที · สอบได้ 17:00–<span data-series-close>20:00</span> น. เวลาไทย · ระบุ Domain และ Skill ทุกข้อ เมื่อครบสองชุด ให้ผูกชุดและตั้งรหัสผ่านก่อนเผยแพร่</p>
           </div>
           <label>เวลาทำข้อสอบ (นาที)<input name="exam_minutes" type="number" min="1" max="1440"></label>
           <div class="actions exam-author-navigation" aria-label="เลือกข้อที่จะแก้ไข">
@@ -429,6 +429,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=168"></script>
+  <script type="module" src="app.js?v=169"></script>
 </body>
 </html>

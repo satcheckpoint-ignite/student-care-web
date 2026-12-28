@@ -10,7 +10,7 @@ import { t, dateFormatter, setLanguage } from './student-language.js?v=11';
 import { projectUrl, publishableKey } from './config.js';
 import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=54';
 import { createOperations } from './operations.js?v=10';
-import { createExams } from './exams.js?v=89';
+import { createExams } from './exams.js?v=90';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
@@ -646,6 +646,9 @@ async function showSession(authUser, retries = 6) {
     }
     const series = subject === 'verbal' ? 'Marathon' : '7Days11Tests Pro Max';
     byId('seven-tabs-title').textContent = series;
+    for (const el of document.querySelectorAll('[data-series-close]')) {
+      el.textContent = subject === 'verbal' ? '22:00' : '20:00';
+    }
     for (const btn of [byId('show-seven'),byId('show-monitor')]) {
       btn.querySelector('.tab-brand').textContent = ' ' + series;
       btn.setAttribute('aria-label',btn.textContent.trim());

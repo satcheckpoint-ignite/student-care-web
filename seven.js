@@ -4,8 +4,8 @@ import {domains, skills, domain} from './seven-skills.js?v=1';
 export const sevenTags = new Map(domains.map((name,d)=>[name,skills.filter((_,i)=>domain(i)===d)]));
 const date = new Intl.DateTimeFormat('th-TH-u-ca-gregory',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'});
 const closeTime = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'});
-const closeAt = test => test.closes ? Date.parse(test.closes) : Date.parse(test.opens) + 5*3600000;
-export const sevenWindow = test => date.format(new Date(test.opens))+'–'+closeTime.format(closeAt(test))+' น.';
+const closeAt = (test, verbal=false) => test.closes ? Date.parse(test.closes) : Date.parse(test.opens) + (verbal ? 5 : 3)*3600000;
+export const sevenWindow = (test, verbal=false) => date.format(new Date(test.opens))+'–'+closeTime.format(closeAt(test, verbal))+' น.';
 function startPrompt(part,remainingMs){
   const seconds=Math.floor(remainingMs/1000);
   if(document.documentElement.lang==='en'){
@@ -120,8 +120,8 @@ export function createSeven(db, openExam){
     const step=node(dialog,'div','','seven-next-step');
     node(step,'strong','Module 2 · '+test.secondTitle.replace(/^7Days11Tests(?: Pro Max)? · /,''));
     node(step,'p',shortTime
-      ? 'เหลือเวลาน้อยกว่า 35 นาที ระบบจะส่งคำตอบอัตโนมัติเมื่อถึง 22:00 น.'
-      : 'รหัสถูกต้องจึงเริ่มจับเวลา สอบได้สูงสุด 35 นาที ปิดสอบ 22:00 น.','muted');
+      ? 'เหลือเวลาน้อยกว่า 35 นาที ระบบจะส่งคำตอบอัตโนมัติเมื่อถึง '+closeTime.format(closeAt(test))+' น.'
+      : 'รหัสถูกต้องจึงเริ่มจับเวลา สอบได้สูงสุด 35 นาที ปิดสอบ '+closeTime.format(closeAt(test))+' น.','muted');
     const label=field.parentElement;
     const intro=card.querySelector('.math-intro');
     step.append(intro,label);
@@ -154,7 +154,7 @@ export function createSeven(db, openExam){
     try {
       const tests=await rpc('list');
       if(version!==token)return;
-      status.textContent=tests.length?'เวลาไทย · สอบได้ครั้งเดียว · 2 Modules ชุดละ 22 ข้อ สูงสุด 35 นาทีต่อชุด · ปิดสอบทั้งสองชุดเวลา 22:00 น.':'ยังไม่มีชุดข้อสอบ';
+      status.textContent=tests.length?'เวลาไทย · สอบได้ครั้งเดียว · 2 Modules ชุดละ 22 ข้อ สูงสุด 35 นาทีต่อชุด · ปิดสอบทั้งสองชุดเวลา 20:00 น.':'ยังไม่มีชุดข้อสอบ';
       const received=performance.now();
       const reference=tests[0]?.serverNow?Date.parse(tests[0].serverNow):Date.now();
       const now=()=>reference+performance.now()-received;
@@ -184,9 +184,9 @@ export function createSeven(db, openExam){
         else if(test.part===2)node(card,'p','✓ บันทึก Module 1 แล้ว · Report จะเปิดเมื่อส่ง Module 2');
         const shortTime=end-now()<(test.part===1?70:35)*60000;
         if(!done&&!locked&&!resume&&shortTime){
-          node(card,'p','เวลาเหลือไม่พอสำหรับเวลาสอบเต็ม '+(test.part===1?'ทั้งสองชุด':'ชุดนี้')+' ระบบจะส่งคำตอบที่บันทึกไว้เมื่อถึง 22:00 น.');
+          node(card,'p','เวลาเหลือไม่พอสำหรับเวลาสอบเต็ม '+(test.part===1?'ทั้งสองชุด':'ชุดนี้')+' ระบบจะส่งคำตอบที่บันทึกไว้เมื่อถึง '+closeTime.format(closeAt(test))+' น.');
         }
-        const field=(!done&&!locked&&!resume)?password(card,test.part):null;
+        const field=(!done&&!locked&&!resume)?password(card,test.part,closeTime.format(end)):null;
         const btn=button(card,done?'View Report':locked?'Not yet available':(resume?'Resume':'Start')+' Module '+test.part,async()=>{
           if(done)return report(test.id);
           if(field&&!field.reportValidity())return;
@@ -219,18 +219,19 @@ export function createSeven(db, openExam){
       }
     }catch(e){if(version===token)status.textContent=e.message}
   }
-  function password(parent,part){
+  function password(parent,part,cutoff){
     const en=document.documentElement.lang==='en';
     const intro=node(parent,'section','','math-intro');
     node(intro,'h3','Module '+part+(en?' · Before you begin':' · คำแนะนำก่อนเริ่มสอบ'));
     const stats=node(intro,'div','');
     node(stats,'b',en?'22 questions':'22 ข้อ');
     node(stats,'b',en?'Up to 35 minutes':'สูงสุด 35 นาที');
+    const closing=cutoff ?? (session.subject==='verbal'?'22:00':'20:00');
     const list=node(intro,'ul','');
     node(list,'li',en?'Prepare blank scratch paper and a pencil.':'เตรียมกระดาษเปล่าและดินสอสำหรับทดเลข');
     node(list,'li',en?'Use Reference for formulas and Desmos for calculations. Grid-in questions include answer examples.':'กด Reference เพื่อดูสูตร และ Desmos เพื่อคำนวณ ข้อ Grid-in มีตัวอย่างวิธีกรอกคำตอบให้ดู');
     node(list,'li',en?'The timer starts when your password is accepted and keeps running if you leave.':'เริ่มจับเวลาเมื่อรหัสถูกต้อง เวลาเดินต่อแม้ออกจากหน้าสอบ');
-    node(list,'li',en?'Check your answers before submitting. Answers are submitted automatically when time runs out or at 22:00 Bangkok time, whichever comes first.':'ตรวจคำตอบก่อนกดส่ง ระบบจะส่งอัตโนมัติเมื่อหมดเวลาหรือถึง 22:00 น. ตามเวลาไทย แล้วแต่ว่าเวลาใดถึงก่อน');
+    node(list,'li',en?'Check your answers before submitting. Answers are submitted automatically when time runs out or at '+closing+' Bangkok time, whichever comes first.':'ตรวจคำตอบก่อนกดส่ง ระบบจะส่งอัตโนมัติเมื่อหมดเวลาหรือถึง '+closing+' น. ตามเวลาไทย แล้วแต่ว่าเวลาใดถึงก่อน');
     const label=node(parent,'label',en?'Module '+part+' password':'รหัสผ่าน Module '+part);
     const field=node(label,'input','');
     field.type='password';
@@ -257,7 +258,7 @@ export function createSeven(db, openExam){
     node(select,'option','เลือกชุดที่สอง').value='';
     for(const choice of choices)node(select,'option',displayTitle(choice.title)).value=choice.id;
     if(current)select.value=current.id;
-    const field=node(node(config,'label','วันสอบ · 17:00–22:00 น. เวลาไทย'),'input','');
+    const field=node(node(config,'label','วันสอบ · 17:00–'+(session.subject==='verbal'?'22:00':'20:00')+' น. เวลาไทย'),'input','');
     field.type='date';
     field.required=true;
     if(schedule)field.value=new Date(Date.parse(schedule.opens)+7*3600000).toISOString().slice(0,10);
