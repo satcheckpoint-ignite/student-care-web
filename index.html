@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="student-home.css?v=26">
   <link rel="stylesheet" href="student-motion.css?v=3">
   <link rel="stylesheet" href="avatar-scenes.css?v=2">
-  <link rel="stylesheet" href="admin.css?v=10">
+  <link rel="stylesheet" href="admin.css?v=11">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
 </head>
@@ -366,18 +366,28 @@
       <section id="exam-sets" class="card" hidden>
         <div class="admin-heading">
           <h2 id="exam-sets-title">ชุดข้อสอบ Checkpoint</h2>
-          <button type="button" id="admin-new-set">สร้างชุดข้อสอบ</button>
+          <button type="button" id="exam-search-toggle" class="secondary" aria-controls="exam-search-panel" aria-expanded="false">
+            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>ค้นหา
+          </button>
+          <button type="button" id="admin-new-set" aria-haspopup="dialog">สร้างชุดข้อสอบ</button>
         </div>
         <p id="exam-list-status" class="muted" role="status"></p>
         <div class="admin-library">
-          <div class="admin-search">
+          <div class="admin-search" id="exam-search-panel" hidden>
             <label>ค้นหาชุดข้อสอบ<input id="exam-search" type="search" placeholder="ชื่อชุดข้อสอบ"></label>
             <span id="exam-matches" role="status"></span>
+            <button type="button" id="exam-search-close" class="secondary" aria-label="ปิดและล้างการค้นหา">✕</button>
           </div>
           <ul id="exam-list"></ul>
         </div>
+        <dialog id="exam-workspace" aria-labelledby="exam-author-mode">
         <form id="exam-author" novalidate>
-          <h3 id="exam-author-mode">สร้างชุดข้อสอบ</h3>
+          <div class="author-bar">
+            <h3 id="exam-author-mode">สร้างชุดข้อสอบ</h3>
+            <button type="submit">บันทึกชุดข้อสอบ</button>
+            <button id="exam-author-close" type="button" class="secondary">✕ ปิด</button>
+          </div>
+          <div class="author-content">
           <label>ชื่อชุดข้อสอบ<small id="seven-title-hint" hidden>ระบบจะเติม “7Days11Tests Pro Max · ” หน้าชื่อชุดให้อัตโนมัติ</small><input name="title" maxlength="120" required></label>
           <div id="seven-settings" hidden>
             <p>สร้างทีละ Module · 22 ข้อ สูงสุด 35 นาที · สอบได้ 17:00–<span data-series-close>20:00</span> น. เวลาไทย · ระบุ Domain และ Skill ทุกข้อ เมื่อครบสองชุด ให้ผูกชุดและตั้งรหัสผ่านก่อนเผยแพร่</p>
@@ -389,11 +399,9 @@
             <button id="exam-next-question" type="button">ถัดไป (Next) →</button>
           </div>
           <div id="exam-questions"></div>
-          <div class="actions">
-            <button type="submit">บันทึกชุดข้อสอบ</button>
-            <button id="exam-new" type="button" class="secondary" hidden>กลับไปสร้างชุดใหม่</button>
           </div>
         </form>
+        </dialog>
       </section>
     </section>
   </main>
@@ -429,6 +437,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=184"></script>
+  <script type="module" src="app.js?v=185"></script>
 </body>
 </html>

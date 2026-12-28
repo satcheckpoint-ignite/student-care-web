@@ -97,7 +97,8 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
   const previousQuestion = byId('exam-previous-question');
   const questionCount = byId('exam-question-count');
   const saveButton = author.querySelector('button[type="submit"]');
-  const resetButton = byId('exam-new');
+  const workspace = byId('exam-workspace');
+  const content = author.querySelector('.author-content');
   const mode = byId('exam-author-mode');
   const message = byId('exam-list-status');
   let sevenPrefix = '7Days11Tests · ', verbal = false;
@@ -120,13 +121,30 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     matches.textContent = !groups.length ? '' : count ? 'แสดง ' + count + ' รายการ' : 'ไม่พบชุดข้อสอบที่ค้นหา';
   }
   search.addEventListener('input', filterSets);
+  const searchToggle = byId('exam-search-toggle');
+  const searchPanel = byId('exam-search-panel');
+  function toggleSearch(open, focus = true) {
+    searchPanel.hidden = !open;
+    searchToggle.setAttribute('aria-expanded', String(open));
+    if (!open) search.value = '';
+    filterSets();
+    if (focus) (open ? search : searchToggle).focus();
+  }
+  searchToggle.onclick = () => toggleSearch(searchPanel.hidden);
+  byId('exam-search-close').onclick = () => toggleSearch(false);
+  search.onkeydown = event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      toggleSearch(false);
+    }
+  };
 
   function selectCollection(next) {
     if (user?.role !== 'admin') return false;
     if (next !== collection) {
       if (saveButton.disabled || (hasUnsavedChanges() && !window.confirm('เปลี่ยนแท็บแล้วละทิ้งการแก้ไขที่ยังไม่ได้บันทึกหรือไม่?'))) return false;
       collection = next;
-      search.value = '';
+      toggleSearch(false, false);
       matches.textContent = '';
       resetDraft();
       byId('exam-list').replaceChildren();
@@ -347,7 +365,6 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     loadedQuestions = [];
     mode.textContent = 'สร้างชุดข้อสอบ';
     saveButton.textContent = 'บันทึกชุดข้อสอบ';
-    resetButton.hidden = true;
     authorIndex = 0;
     byId('seven-title-hint').hidden = collection !== 'seven';
     author.elements.title.maxLength = titleLimit - (collection === 'seven' ? sevenPrefix.length : 0);
@@ -661,7 +678,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
   function hasUnsavedChanges() {
     const minutes = author.elements.exam_minutes.value;
     if (selectedExam) return annotationsChanged() || minutes !== String(selectedExam.duration_minutes ?? '');
-    return Boolean(minutes || author.elements.title.value.trim() || draft.some(q =>
+    return Boolean(draft.length > 1 || minutes || author.elements.title.value.trim() || draft.some(q =>
       q.prompt.value.trim() || q.tags.read().length || q.solution.value.trim() || q.grid.value.trim() || q.kind.value === 'grid' || q.choices.some(c => c.value.trim()) || q.correct.value !== ''));
   }
 
@@ -711,28 +728,43 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     author.elements.exam_minutes.value = exam.duration_minutes ?? '';
     mode.textContent = isCopy ? 'สร้างสำเนาชุดข้อสอบ' : 'ดูชุดข้อสอบ';
     showAuthorQuestion(0);
-    resetButton.hidden = false;
     saveButton.textContent = isCopy ? 'บันทึกชุดข้อสอบ' : 'บันทึกเวลา แท็ก และวิธีทำ';
-    message.textContent = '';
-    title.focus();
+    openAuthor();
     if (isCopy) title.select();
   }
 
-  byId('admin-new-set').addEventListener('click', () => {
-    if (saveButton.disabled) return;
-    if (selectedExam || hasUnsavedChanges()) {
-      if (hasUnsavedChanges() && !window.confirm('ละทิ้งการแก้ไขที่ยังไม่ได้บันทึกเพื่อสร้างชุดใหม่หรือไม่?')) return;
-      resetDraft();
-    }
-    loadVersion++;
-    author.scrollIntoView({ block: 'start' });
-    author.elements.title.focus({ preventScroll: true });
-  });
-
-  resetButton.addEventListener('click', () => {
-    if (saveButton.disabled || (hasUnsavedChanges() && !window.confirm('ละทิ้งการแก้ไขที่ยังไม่ได้บันทึกหรือไม่?'))) return;
+  function openAuthor() {
+    message.textContent = '';
+    content.before(message);
+    workspace.showModal();
+    content.scrollTop = 0;
+    author.elements.title.focus({preventScroll:true});
+  }
+  function finishAuthor() {
+    workspace.close();
+    byId('exam-sets-title').parentElement.after(message);
+    message.textContent = '';
     resetDraft();
-    author.elements.title.focus();
+  }
+  function requestClose() {
+    if (saveButton.disabled) return;
+    if (hasUnsavedChanges() && !window.confirm('ยังไม่ได้บันทึกการเปลี่ยนแปลง ต้องการปิดและทิ้งการแก้ไขหรือไม่?')) return;
+    finishAuthor();
+  }
+  byId('admin-new-set').onclick = () => {
+    if (saveButton.disabled || workspace.open) return;
+    resetDraft();
+    openAuthor();
+  };
+  byId('exam-author-close').onclick = requestClose;
+  workspace.oncancel = event => {
+    event.preventDefault();
+    requestClose();
+  };
+  window.addEventListener('beforeunload', event => {
+    if (!workspace.open || !hasUnsavedChanges()) return;
+    event.preventDefault();
+    event.returnValue = true;
   });
 
   previousQuestion.addEventListener('click', () => showAuthorQuestion(authorIndex - 1));
@@ -747,6 +779,8 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
   author.addEventListener('submit', async event => {
     event.preventDefault();
     if (user?.role !== 'admin') return;
+    if (saveButton.disabled || !workspace.open) return;
+    message.textContent = '';
     const owner = user;
     const button = saveButton;
     const minutes = author.elements.exam_minutes;
@@ -771,7 +805,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     }
     if (selectedExam) {
       const exam = selectedExam;
-      button.disabled = true;
+      button.disabled = content.inert = true;
       try {
         const changes = annotationsChanged() ? annotations() : null;
         const params = { p_exam_id: exam.id, p_minutes: value };
@@ -790,10 +824,11 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         }
         if (changes) loadedQuestions = loadedQuestions.map((q, i) => ({ ...q, ...changes[i] }));
         exam.duration_minutes = value;
+        finishAuthor();
         await showSets();
         if (owner === user && !message.textContent) message.textContent = 'บันทึกข้อมูลชุดข้อสอบแล้ว';
       } finally {
-        button.disabled = false;
+        button.disabled = content.inert = false;
       }
       return;
     }
@@ -823,13 +858,14 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         : 'กรุณากรอกโจทย์ ตัวเลือก และเฉลยให้ครบ';
       return;
     }
-    button.disabled = true;
+    button.disabled = content.inert = true;
     try {
       if (collection === 'seven') {
         try {
           await seven.rpc('create', {title, questions: values});
           if (owner !== user) return;
-          resetDraft();
+          if (owner !== user) return;
+          finishAuthor();
           await showSets();
           message.textContent = 'บันทึกแล้ว · ผูกชุด Module 2 และตั้งรหัสผ่านทั้งสองชุดเพื่อเผยแพร่';
         } catch (e) { message.textContent = e.message; }
@@ -845,11 +881,11 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         message.textContent = 'บันทึกชุดข้อสอบไม่สำเร็จ';
         return;
       }
-      resetDraft();
+      finishAuthor();
       await showSets();
       if (owner === user && !message.textContent) message.textContent = 'บันทึกชุดข้อสอบแล้ว';
     } finally {
-      button.disabled = false;
+      button.disabled = content.inert = false;
     }
   });
   resetDraft();
@@ -1897,6 +1933,8 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       seven.setUser(profile);
       listVersion++;
       if (!profile) {
+        if (workspace.open) finishAuthor();
+        toggleSearch(false, false);
         collection = 'exams';
         byId('exam-list').replaceChildren();
         message.textContent = '';
