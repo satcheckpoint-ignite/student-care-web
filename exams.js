@@ -339,11 +339,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     });
   }
 
-  const practiceOnly = author.elements.practice_only;
   const mathSet = () => collection === 'exams' && !verbal;
-  function documentFields() {
-    byId('math-set-options').hidden = practiceOnly.disabled = !mathSet() || !!selectedExam;
-  }
 
   function resetDraft() {
     loadVersion++;
@@ -357,7 +353,6 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     author.elements.title.maxLength = titleLimit - (collection === 'seven' ? sevenPrefix.length : 0);
     author.elements.title.readOnly = false;
     author.reset();
-    documentFields();
     sevenFields();
     questions.replaceChildren();
     draft = [];
@@ -626,7 +621,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         button.addEventListener('click', () => loadSet(exam, isCopy, button));
       }
       if (schedule) return;
-      if (mathSet() && !exam.isPractice) {
+      if (mathSet() && !exam.isPractice && targets.has(exam.id)) {
         const manage = add(row, 'button', 'จัดการเอกสาร');
         manage.type = 'button';
         manage.prepend(adminIcon('paper'));
@@ -666,7 +661,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
   function hasUnsavedChanges() {
     const minutes = author.elements.exam_minutes.value;
     if (selectedExam) return annotationsChanged() || minutes !== String(selectedExam.duration_minutes ?? '');
-    return Boolean((!practiceOnly.disabled && practiceOnly.checked) || minutes || author.elements.title.value.trim() || draft.some(q =>
+    return Boolean(minutes || author.elements.title.value.trim() || draft.some(q =>
       q.prompt.value.trim() || q.tags.read().length || q.solution.value.trim() || q.grid.value.trim() || q.kind.value === 'grid' || q.choices.some(c => c.value.trim()) || q.correct.value !== ''));
   }
 
@@ -708,8 +703,6 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     loadedQuestions = data;
     sevenFields(!isCopy);
     selectedExam = isCopy ? null : exam;
-    practiceOnly.checked = !!(isCopy && exam.isPractice);
-    documentFields();
     const title = author.elements.title;
     byId('seven-title-hint').hidden = collection !== 'seven' || !isCopy;
     const rawTitle = collection === 'seven' ? exam.title.slice(sevenPrefix.length) : exam.title;
@@ -844,7 +837,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         return;
       }
       const { error } = await db.rpc(mathSet() ? 'admin_math_set_save' : 'admin_create_rich_exam', {
-        ...(mathSet() ? {p_exam_id:null, p_notes:null, p_doc:null, p_practice:practiceOnly.checked} : {}),
+        ...(mathSet() ? {p_exam_id:null, p_notes:null, p_doc:null, p_practice:false} : {}),
         p_title: title, p_questions: values, p_minutes: value,
       });
       if (owner !== user) return;
@@ -1902,7 +1895,6 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       verbal = profile?.subject === 'verbal';
       sevenPrefix = verbal ? 'Marathon · ' : '7Days11Tests · ';
       seven.setUser(profile);
-      documentFields();
       listVersion++;
       if (!profile) {
         collection = 'exams';
