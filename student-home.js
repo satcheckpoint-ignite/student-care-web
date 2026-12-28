@@ -5,7 +5,7 @@ const byId = id => document.getElementById(id);
 function setTabCount(id, value) {
   const badge = byId(id);
   badge.classList.toggle('practice-badge', value > 0);
-  badge.textContent = value > 0 ? String(value) : value == null ? '(–)' : '(0)';
+  badge.textContent = value == null ? '(–)' : '(' + value + ')';
 }
 
 const text = (th, en) => document.documentElement.lang === 'en' ? en : th;
