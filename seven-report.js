@@ -107,7 +107,9 @@ function timePage(items,ok,title,bottom){
  const horizontalChart=(m,bar)=>{
    const set=ids.slice(m*22,m*22+22)
    // The same time domain and plot width apply to both modules.
-   const x=seconds=>36+254*seconds/(4*boxStep)
+   const limit=bar?300:4*boxStep
+   const ticks=bar?5:4
+   const x=seconds=>36+254*Math.min(seconds,limit)/limit
    const y=k=>33+18*k
    return `<section class="module-box">
    <div class="cap"><b>Module ${m+1}</b><span>${clock7(m?b:a)} / 35:00</span></div>
@@ -115,7 +117,7 @@ function timePage(items,ok,title,bottom){
    <rect width="404" height="23" fill="#f4efed"/>
    ${range(11).map(k=>`<rect y="${y(2*k+1)-9}" width="404" height="18" fill="#f4f7fa"/>`).join('')}
    <g font-size="11" font-weight="700"><text x="14" y="16">Q</text><text x="329" y="16">You</text><text x="378" y="16" fill="#37578b">${bar?'Mean':'Median'}</text></g>
-   ${range(5).map(k=>`<path d="M${x(k*boxStep)} 23V420" stroke="#dbe2e9"/><text x="${x(k*boxStep)}" y="16" font-size="10.5">${clock7(k*boxStep)}</text>`).join('')}
+   ${range(ticks+1).map(k=>k*limit/ticks).map(t=>`<path d="M${x(t)} 23V420" stroke="#dbe2e9"/><text x="${x(t)}" y="16" font-size="10.5">${clock7(t)}</text>`).join('')}
    ${bar?'':budgetLine(x(budget))}
    ${set.map((j,k)=>{
      const stats=boxStats[j],n=N-items[j].miss
@@ -127,6 +129,8 @@ function timePage(items,ok,title,bottom){
      if(bar)return `<g class="time-bar" transform="translate(0,${y(k)})">
        <title>${info} · Mean ${meanLabel(j)}</title>
        <rect x="${x(0)}" y="-5" width="${x(secs[j])-x(0)}" height="10" rx="2" fill="${color(j)}"/>
+       ${secs[j]>limit?`<path class="bar-overflow" d="M294 -6l9 6-9 6Z" fill="${color(j)}"/>`:''}
+       ${comparison>limit?'<path class="mean-overflow" d="M352 -5l7 5-7 5Z" fill="#253f76"/>':''}
        ${Number.isFinite(comparison)?`<path d="M${x(comparison)} -7v14" stroke="white" stroke-width="4"/>
        <path class="mean-mark" d="M${x(comparison)} -7v14" stroke="#253f76" stroke-width="2.5" stroke-dasharray="3 2"/>`:''}
        ${label}</g>`
@@ -159,7 +163,7 @@ function timePage(items,ok,title,bottom){
  <div class="stats">${stats([['Total Time',clock7(a+b)],['Solving Time',clock7(sum)],['Review Time',clock7(review)],['Other Time',clock7(other)]])}</div>
  <div class="navChart"><h2>Solving time per question</h2><div class="toggleChart screenOnly" role="group" aria-label="${labelFor('Chart type','รูปแบบกราฟ')}"><button aria-pressed="${chartMode==='bar'}" onclick="changeChart('bar')">Bar Chart</button><button aria-pressed="${chartMode==='box'}" onclick="changeChart('box')">Boxplot</button></div></div>
  <div class="flex legend">${[labelFor('Correct','ตอบถูก'),labelFor('Incorrect','ตอบผิด'),labelFor('Blank','เว้นว่าง')].map((v,k)=>'<span><i class="swatch" style="background:'+colors[k]+'"></i>'+v+'</span>').join('')}<span class="barOnly"><i class="dash"></i>${labelFor('Mean for correct answers','เฉลี่ยผู้ตอบถูกทุกคน รวมคุณเมื่อตอบถูก')}</span><span class="${data.verbal?'boxOnly':''}"><i class="dash" style="border-color:#ab6910"></i>${labelFor('01:35 time budget (not the pace cutoff)','เวลาแบ่งเท่ากัน 01:35 ต่อข้อ')}</span><span>${labelFor('mm:ss','นาที:วินาที')}</span></div>
- <div class="barOnly">${data.verbal?chart(0)+chart(1):`<div class="boxHelp"><b>Bar Chart</b> · Each bar shows your solving time. The blue mark shows the mean for correct answers on that question.</div>`+pair(true)}</div>
+ <div class="barOnly">${data.verbal?chart(0)+chart(1):`<div class="boxHelp"><b>Bar Chart</b> · Bars show your solving time. Blue marks show the mean for correct answers. ▶ indicates a time over 05:00.</div>`+pair(true)}</div>
  <div class="boxOnly">
  <div class="boxHelp"><b>Boxplot</b> · ${labelFor('Dots show your time. For correct answers, boxes span Q1–Q3, center lines show medians and whiskers show the full range.','จุดสีคือเวลาของคุณ คำนวณจากทุกคนที่ตอบถูก รวมคุณเมื่อคุณตอบถูก กล่องฟ้าแสดงช่วง Q1–Q3 เส้นกลางคือมัธยฐาน ปลายเส้นคือ Min–Max')}</div>
  ${data.verbal ? boxChart(0)+boxChart(1) : pair(false)}
