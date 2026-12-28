@@ -4,7 +4,7 @@ import { verbalTags } from './verbal-skills.js';
 import { examFields, roundError } from './round-exams.js?v=1';
 import { adminIcon } from './admin-ui.js?v=4';
 import { createExamClock } from './exam-clock.js?v=1';
-import { createSeven, sevenTags, sevenWindow } from './seven.js?v=18';
+import { createSeven, sevenTags, sevenWindow } from './seven.js?v=19';
 import { t, dateFormatter } from './student-language.js?v=11';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=17';
 
