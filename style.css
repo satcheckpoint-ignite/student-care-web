@@ -1036,3 +1036,43 @@ body:has(.seven-report[open]){overflow:hidden}
  .cp-math .cp-head .cp-sizes button { min-width:30px; }
  .math-directions table { font-size:.9rem; }
 }
+
+/* 7Days11Tests Math */
+.cp-math[data-seven][data-size="Small"] { --question-size:.8125rem; --figure-scale:.52; }
+.cp-math[data-seven][data-size="Standard"] { --question-size:.9375rem; --figure-scale:.65; }
+.cp-math[data-seven][data-size="Large"] { --question-size:1.0625rem; --figure-scale:.78; }
+.cp-math[data-seven] .math-directions { padding-top:0; }
+.cp-math[data-seven] .math-directions summary {
+  position:sticky; top:0; z-index:1; padding:.6rem 0;
+  background:white; color:var(--navy); border-bottom:1px solid #eadfd6;
+}
+@media(max-width:650px) {
+  .cp-math[data-seven] .cp-desk { align-content:flex-start; gap:.65rem; }
+  .cp-math[data-seven] .math-directions { max-height:max(9rem,28dvh); overscroll-behavior:contain; }
+  .cp-math[data-seven] .math-directions:not([open]) { padding-bottom:0; }
+  .cp-math[data-seven] .math-directions:not([open]) summary { border:0; }
+}
+@media(max-width:650px), (max-height:500px) and (max-width:940px) {
+  .cp-math[data-seven] .math-reference {
+    position:fixed; inset:0 0 auto; z-index:6; display:flex; flex-direction:column;
+    max-height:100dvh; border:0; border-radius:0;
+  }
+  .cp-math[data-seven] .math-reference>div { padding-top:max(.25rem,env(safe-area-inset-top)); }
+  .cp-math[data-seven] .math-reference button.secondary { min-width:44px; min-height:44px; }
+  .cp-math[data-seven] .math-reference button[aria-label="Close reference sheet"] { font-size:1.5rem; }
+  .cp-math[data-seven] .math-reference>section {
+    display:flex; flex:1; min-height:0; max-height:none; overscroll-behavior:contain;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  .cp-math[data-seven] .formula-image { flex:none; }
+  .cp-math[data-seven] .formula-image img { margin-top:-19%; }
+  .cp-math[data-seven] .math-reference:has(>section[hidden]) {
+    position:static; flex-basis:100%; border-radius:8px;
+  }
+  .cp-math[data-seven] .cp-desk:has(.math-reference:not([hidden])>section[hidden]) {
+    flex-wrap:wrap; align-content:flex-start; gap:.65rem;
+  }
+  .cp-math[data-seven] .math-reference:has(>section:not([hidden])) { height:100dvh; }
+  #exam-dialog:has(.cp-math[data-seven] .math-reference:not([hidden])>section:not([hidden])) { overflow:hidden; }
+  .cp-math[data-seven]:has(.math-reference:not([hidden])>section:not([hidden])) :is(.cp-head,.cp-foot,.cp-sheet) { visibility:hidden; }
+}

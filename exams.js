@@ -313,12 +313,13 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     if (preview && !question.prompt) add(prompt, 'p', 'ยังไม่ได้พิมพ์โจทย์').className = 'muted';
     else renderExamContent(prompt, question.prompt, db, preview?.images);
     if (question.kind === 'grid') {
-      const input = control(fieldset, t('คำตอบ Grid-in'), 'input', 6);
+      const sevenMath = parent.closest('.cp-math[data-seven]');
+      const input = control(fieldset, sevenMath ? 'Answer' : t('คำตอบ Grid-in'), 'input', 6);
       input.required = false;
       input.value = answer ?? '';
       input.disabled = Boolean(preview);
       if (preview?.key) add(fieldset, 'p', 'เฉลย ' + preview.key).className = 'exam-preview-key';
-      add(fieldset, 'small', t('กรอกได้ 5 อักขระ หรือ 6 ถ้ามีเครื่องหมายลบ สำหรับทศนิยมซ้ำให้กรอกเต็มช่อง โดยปัดหรือตัดที่หลักสุดท้าย'));
+      if (!sevenMath) add(fieldset, 'small', t('กรอกได้ 5 อักขระ หรือ 6 ถ้ามีเครื่องหมายลบ สำหรับทศนิยมซ้ำให้กรอกเต็มช่อง โดยปัดหรือตัดที่หลักสุดท้าย'));
       input.addEventListener('input', () => onAnswer(input.value.trim() || null));
       return;
     }
@@ -1074,7 +1075,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     sizes.className = 'cp-sizes';
     sizes.setAttribute('role', 'group');
     sizes.setAttribute('aria-label', 'Question size');
-    const sizeKey = 'checkpoint:exam-size:' + user.id;
+    const sizeKey = (full && !verbal ? 'seven:exam-size:' : 'checkpoint:exam-size:') + user.id;
     function applySize(size) {
       form.dataset.size = size;
       for (const button of sizes.children) {
