@@ -26,7 +26,7 @@ for (const mode of ['mixed', 'perfect', 'blank', 'guess', 'limited']) {
     items[22].timing = {mean:360,box:[120,240,360,480,600]}
   }
   receive({ origin:location.origin, source:parent, data:{
-    name:'Sample Student', title:'Full Test', scores:[0,5,10,22,30,40,44], items, moduleMs:[2100000,2100000]
+    name:'Sample Student', title:'Full Test', scores:[0,5,10,22,30,40,44], items, moduleMs:[1710000,2100000]
   } })
   assert.equal(document.documentElement.lang, 'en')
   assert.doesNotMatch(view.innerHTML, /[\u0e00-\u0e7f]/)
@@ -34,6 +34,8 @@ for (const mode of ['mixed', 'perfect', 'blank', 'guess', 'limited']) {
   assert.match(view.innerHTML, /03 \/ 03/)
   const panels = [...view.innerHTML.matchAll(/<section class="module-box">([\s\S]*?)<\/section>/g)].map(m => m[1])
   assert.equal(panels.length, 2)
+  assert.ok(panels[0].includes('Time Used: 28:30 / 35:00'))
+  assert.ok(panels[1].includes('Time Used: 35:00 / 35:00'))
   assert.doesNotMatch(view.innerHTML, /Bar Chart|mean-mark|01:35 time budget|NaN/)
   for (const panel of panels) {
     assert.equal(panel.match(/class="scaleValue"/g).length, 22)

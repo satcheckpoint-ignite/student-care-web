@@ -137,7 +137,7 @@ function timePage(items,ok,title,bottom){
      </g>`
    })
    return `<section class="module-box">
-   <div class="cap"><b>Module ${m+1}</b><span>${clock7(m?b:a)} / 35:00</span></div>
+   <div class="cap"><b>Module ${m+1}</b><span>Time Used: ${clock7(m?b:a)} / 35:00</span></div>
    <svg viewBox="0 0 404 554" role="img" aria-label="Module ${m+1} solving times and correct response times by question" font-size="12" text-anchor="middle" fill="#503c40">
    <rect width="404" height="25" fill="#f4efed"/>
    <g font-weight="700" font-size="11.5"><text x="14" y="17">Q</text><text x="33" y="17" text-anchor="start">00:00</text><text x="138" y="17" fill="#54667a">Time</text><text x="267" y="17">Scale</text><text x="321" y="17">You</text><text x="376" y="17" fill="#37578b">Median</text></g>

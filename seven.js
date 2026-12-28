@@ -88,7 +88,7 @@ export function createSeven(db, openExam){
     active={args,data};
     frame=document.createElement('iframe');
     frame.title='Full-test score report';
-    frame.src='./seven-report.html?v=15';
+    frame.src='./seven-report.html?v=16';
     reportDialog.replaceChildren(frame);
     reportDialog.showModal();
   }
