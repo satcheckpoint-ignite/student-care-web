@@ -4,6 +4,7 @@ import { verbalTags } from './verbal-skills.js';
 import { examFields, roundError } from './round-exams.js?v=1';
 import { adminIcon } from './admin-ui.js?v=4';
 import { createExamClock } from './exam-clock.js?v=1';
+import { mathRoom } from './math-room.js?v=1';
 import { createSeven, sevenTags, sevenWindow } from './seven.js?v=25';
 import { t, dateFormatter } from './student-language.js?v=11';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=17';
@@ -914,17 +915,15 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       link.rel = 'noopener noreferrer';
       return true;
     }
-    if (info.mode === 'online' && !resourceLink(info.online_url, data.status === 'open' ? 'Join Online' : t('เข้าห้องเรียน Online'))) {
-      add(actions, 'span', t('ยังไม่ได้ระบุลิงก์เข้าเรียน'));
+    if (info.mode === 'online') {
+      mathRoom(db, actions, slot.id, info);
+      return;
     }
     if (info.mode === 'onsite') {
       add(actions, 'span', info.onsite_location
         ? t('สถานที่เรียน') + ' · ' + info.onsite_location : t('ยังไม่ได้ระบุสถานที่เรียน'));
     }
-    const hasHandout = resourceLink(info.handout_url, data.status === 'open' ? 'Open Handout' : t('เปิดเอกสารแจก'));
-    if (!hasHandout && data.status === 'submitted' && info.mode === 'online') {
-      add(actions, 'span', document.documentElement.lang === 'en' ? 'Handout not posted yet' : 'ยังไม่ได้ระบุลิงก์เอกสารประกอบการสอน');
-    }
+    resourceLink(info.handout_url, data.status === 'open' ? 'Open Handout' : t('เปิดเอกสารแจก'));
     if (data.status === 'ready') add(panel, 'small', t('เปิดลิงก์ได้โดยยังไม่เริ่มจับเวลา'));
   }
 

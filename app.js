@@ -1,16 +1,17 @@
+import { mathRoom } from './math-room.js?v=1';
 import { displayTitle } from './seven-name.js?v=1';
 import { createRWBookings } from './rw-booking.js?v=4';
 import { createPracticeBank } from './verbal-practice.js?v=11';
 import { mountStaff, resetStaff } from './staff.js?v=4';
-import { mountAdmin, resetAdmin } from './admin-ui.js?v=7';
-import { createStudentHome } from './student-home.js?v=24';
+import { mountAdmin, resetAdmin } from './admin-ui.js?v=8';
+import { createStudentHome } from './student-home.js?v=25';
 import { privacy } from './privacy.js?v=2';
 import { createAvatarPicker } from './profile-avatar.js?v=6';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=11';
 import { projectUrl, publishableKey } from './config.js';
-import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=55';
-import { createOperations } from './operations.js?v=11';
-import { createExams } from './exams.js?v=99';
+import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=56';
+import { createOperations } from './operations.js?v=12';
+import { createExams } from './exams.js?v=100';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
@@ -210,6 +211,11 @@ async function loadAppointments() {
         open.type = 'button';
         open.className = 'secondary';
         open.onclick = () => exams.open({ ...row, id: row.slot_id, lesson_title: row.title });
+        if (row.attendance_mode === 'online' && !row.cancelled) {
+          const room = addText(item, 'div', '');
+          room.className = 'actions appointment-actions';
+          mathRoom(db, room, row.slot_id);
+        }
         if (linkedExam === row.slot_id) {
           examUrl.searchParams.delete('exam');
           window.history.replaceState(window.history.state, '', examUrl);
@@ -950,7 +956,10 @@ async function start() {
     };
     avatar = createAvatarPicker(db);
     exams = createExams(db, {
-      onStudentFinish: avatar.celebrate,
+      onStudentFinish: (...args) => {
+        avatar.celebrate(...args);
+        if (activeSection === 'appointments') void loadAppointments();
+      },
       onPracticeCount: count => home?.practiceCount(count),
       onExamStatus: (id, data) => home.examStatus(id, data),
     });

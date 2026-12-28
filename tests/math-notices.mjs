@@ -18,3 +18,7 @@ for(const kind of ['opening','auto','confirm']){
  }
 }
 console.log('18 mail cases passed')
+const zoom=ctx.zoomMessage({lesson_title:'Class',online_url:'https://zoom.us/j/123?pwd=x&z=y',handout_url:'https://example.org/doc'})
+assert.equal(zoom.subject,'ส่ง Link นัดหมาย Checkpoint SAT Math')
+assert(zoom.htmlBody.includes('pwd=x&amp;z=y') && zoom.body.includes('https://example.org/doc'))
+assert(!zoom.body.includes('ยืนยันนัดวันนี้'))

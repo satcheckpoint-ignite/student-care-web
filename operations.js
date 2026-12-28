@@ -99,11 +99,80 @@ export function createOperations(db) {
     }
   }
 
+  function zoomPanel(section, round) {
+    const slot = round.parent_id || round.id;
+    const online = round.students.filter(s => s.mode === 'online');
+    const eligible = online.filter(s => s.required && s.done === s.required).length;
+    const panel = add(section, 'form');
+    panel.className = 'math-zoom';
+    const label = add(panel, 'label', 'ลิงก์ Zoom สำหรับนักเรียน Online');
+    const input = add(label, 'input');
+    input.type = 'url';
+    input.required = true;
+    input.maxLength = 2048;
+    input.placeholder = 'https://…zoom.us/j/…';
+    const save = add(panel, 'button', 'บันทึกลิงก์');
+    save.type = 'submit';
+    const resend = add(panel, 'button', 'ส่งลิงก์ใหม่อีกครั้ง');
+    resend.type = 'button';
+    resend.className = 'secondary';
+    const note = add(panel, 'strong');
+    note.setAttribute('role','status');
+    const counts = add(panel, 'div');
+    let current, busy = false, timer;
+    function buttons() {
+      const closed = Date.now() >= Date.parse(round.ends_at);
+      input.disabled = closed || busy || !current;
+      save.disabled = input.disabled || (current?.url && current.url === input.value.trim());
+      resend.hidden = !current?.sent || closed;
+      resend.disabled = input.disabled || current?.url !== input.value.trim();
+    }
+    async function sync(action) {
+      if (busy || !panel.isConnected) return;
+      clearTimeout(timer);
+      busy = true;
+      buttons();
+      const { data, error } = await db.rpc('admin_math_zoom', {
+        p_slot:slot, p_url:action ? input.value.trim() : null, p_resend:action === 'resend',
+      });
+      if (!panel.isConnected) return;
+      busy = false;
+      if (error || !data) {
+        note.textContent = 'โหลดหรือบันทึกไม่สำเร็จ กรุณาตรวจลิงก์ Zoom และโหลดข้อมูลใหม่';
+        note.className = 'math-missing';
+      } else {
+        if (!current || action || input.value === current.url) input.value = data.url;
+        current = data;
+        const due = Date.parse(data.due);
+        const closed = Date.now() >= Date.parse(round.ends_at);
+        note.className = data.url || closed ? '' : 'math-missing';
+        note.textContent = closed ? 'สิ้นสุดรอบเรียนแล้ว' : !data.url ? 'ยังไม่ได้ระบุลิงก์เข้าเรียน Online'
+          : action === 'save' && data.sent ? 'บันทึกแล้ว · กดส่งลิงก์ใหม่อีกครั้งเพื่อแจ้งผู้รับเดิม'
+          : 'บันทึกลิงก์แล้ว · ' + (Date.now() < due ? 'ส่งอัตโนมัติ ' + time.format(new Date(due)) + ' น.'
+            : data.sent < eligible ? 'รอส่งอัตโนมัติรอบถัดไป' : 'ไม่มีรายการรอส่ง');
+        save.textContent = data.url ? 'บันทึกการแก้ไข' : 'บันทึกลิงก์';
+        counts.textContent = 'Online ' + online.length + ' คน · ส่งครบ ' + eligible + ' · ไม่ครบ ' +
+          (online.length-eligible) + ' · ส่งอีเมลแล้ว ' + data.sent + '/' + eligible;
+        if (!closed && data.url && data.sent < eligible) {
+          timer = setTimeout(() => sync(), Math.max(30000,due-Date.now()+10000));
+        }
+      }
+      buttons();
+    }
+    input.oninput = buttons;
+    panel.onsubmit = event => { event.preventDefault(); if (!save.disabled) sync('save'); };
+    resend.onclick = () => {
+      if (window.confirm('ส่งอีเมลลิงก์ Zoom อีกครั้งให้ผู้มีสิทธิ์ทุกคนในรอบนี้?')) sync('resend');
+    };
+    sync();
+  }
+
   function renderRound(round, host = content) {
     const section = add(host, 'section');
     section.className = 'operation-round';
     add(section, 'h3', round.title + ' · ' + time.formatRange(new Date(round.starts_at), new Date(round.ends_at)));
     if (round.owners.length) add(section, 'p', 'ผู้รับผิดชอบ · ' + round.owners.join(', '));
+    if (document.body.dataset.adminSubject !== 'verbal') zoomPanel(section, round);
     add(section, 'p', round.exam_title ? 'ชุดข้อสอบ · ' + round.exam_title : 'รอบนี้ยังไม่ได้ผูกชุดข้อสอบ');
     const cohort = round.students.filter(student => student.before_cutoff && student.correct?.length);
     const present = round.students.filter(student => student.checked_in);

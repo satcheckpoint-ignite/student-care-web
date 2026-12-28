@@ -440,6 +440,12 @@ body.admin-view:has(#dashboard:not([hidden])) > .bar {
 .admin-view .operation-round > details { border-top: 1px solid var(--line); margin-top: 12px; }
 .admin-view .operation-round summary { padding: 15px var(--pad); cursor: pointer; font-weight: 620; background: #fffaf2; color: var(--navy); }
 .admin-view .operation-table caption { padding-inline: var(--pad); font-size: .9375rem; }
+.admin-view .math-zoom { display:flex; flex-wrap:wrap; align-items:end; gap:10px; margin:14px 0; padding:16px; background:#fff8ed; border:1px solid #eadccc; border-radius:14px; }
+.admin-view .math-zoom label { flex:1 1 300px; min-width:0; }
+.admin-view .math-zoom input { width:100%; margin:4px 0 0; }
+.admin-view .math-zoom button { margin:0; }
+.admin-view .math-zoom :is(strong,div) { width:100%; font-size:.9rem; }
+.admin-view .math-missing { color:#a11928; }
 .admin-view .operation-roster { overflow-wrap: anywhere; }
 .admin-view .operation-roster :is(td, th):not(:last-child) { vertical-align: top; white-space: nowrap; }
 .admin-view .operation-roster td:last-child { max-width: 19rem; vertical-align: top; }
