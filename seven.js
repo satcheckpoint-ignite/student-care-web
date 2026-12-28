@@ -1,6 +1,6 @@
 import { displayTitle } from './seven-name.js?v=1';
 import { createMonitor } from './seven-monitor.js?v=3';
-import {domains, skills, domain} from './seven-skills.js?v=1';
+import {domains, skills, domain} from './seven-skills.js?v=2';
 export const sevenTags = new Map(domains.map((name,d)=>[name,skills.filter((_,i)=>domain(i)===d)]));
 const date = new Intl.DateTimeFormat('th-TH-u-ca-gregory',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'});
 const closeTime = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'});
@@ -88,7 +88,7 @@ export function createSeven(db, openExam){
     active={args,data};
     frame=document.createElement('iframe');
     frame.title='Full-test score report';
-    frame.src='./seven-report.html?v=8';
+    frame.src='./seven-report.html?v=9';
     reportDialog.replaceChildren(frame);
     reportDialog.showModal();
   }

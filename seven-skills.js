@@ -1,4 +1,24 @@
 export const domains=['Algebra','Advanced Math','Problem-Solving and Data Analysis','Geometry and Trigonometry']
 export const skills=['Linear equations in one variable','Linear equations in two variables','Linear functions','Systems of two linear equations','Linear inequalities','Equivalent expressions','Nonlinear equations','Nonlinear functions','Ratios, rates and units','Percentages','One-variable data','Two-variable data','Probability','Inference and margin of error','Evaluating statistical claims','Area and volume','Lines, angles and triangles','Right triangles and trigonometry','Circles']
-export const tips=['ย้อนลำดับการคำนวณเพื่อหาค่าตัวแปร','แทนพิกัดในสมการเส้นตรง','แยกความชันและค่าเริ่มต้น','บวกหรือลบสมการเพื่อกำจัดตัวแปร','ระวังการกลับเครื่องหมายเมื่อหารด้วยจำนวนลบ','กระจายวงเล็บแล้วรวมพจน์ที่คล้ายกัน','แยกตัวประกอบและตรวจคำตอบทุกค่า','เขียนฟังก์ชันในรูปจุดยอด','หาอัตราต่อหนึ่งหน่วยก่อน','เทียบจำนวนกับฐาน 100%','เรียงข้อมูลก่อนหามัธยฐาน','แทนค่าลงในสมการแนวโน้ม','นับผลลัพธ์ที่สนใจเทียบกับทั้งหมด','หาขอบล่างและขอบบนของช่วงประมาณ','ตรวจวิธีสุ่มตัวอย่างและการแบ่งกลุ่ม','ตรวจหน่วยและสูตรพื้นที่','ทบทวนผลรวมมุมในสามเหลี่ยม','ระบุด้านตรงข้าม ด้านประชิด และด้านตรงข้ามมุมฉาก','แยกรัศมีออกจากเส้นผ่านศูนย์กลาง']
+export const tips=[
+  "Undo operations in reverse order.",
+  "Substitute the coordinates into the equation.",
+  "Identify the slope and initial value.",
+  "Add or subtract to eliminate one variable.",
+  "Reverse the inequality when dividing by a negative number.",
+  "Expand and combine like terms.",
+  "Factor and check every solution.",
+  "Use vertex form for quadratics.",
+  "Find the unit rate first.",
+  "Identify the base that represents 100%.",
+  "Sort the values before finding the median.",
+  "Substitute into the line of best fit.",
+  "Count favorable and total equally likely outcomes.",
+  "Calculate both endpoints of the interval.",
+  "Check sampling and group assignment.",
+  "Check the formula and units.",
+  "Use the triangle angle sum.",
+  "Label the opposite side, adjacent side and hypotenuse.",
+  "Distinguish the radius from the diameter."
+]
 export const domain=k=>k<5?0:k<8?1:k<15?2:3

@@ -1,4 +1,4 @@
-<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Checkpoint · 7Days11Tests Pro Max</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Checkpoint · 7Days11Tests Pro Max</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#211b1c;font:16px/1.5 "Leelawadee UI",system-ui,sans-serif;--wine:#801c2a;--line:#e5dcd5}
 button{cursor:pointer;font:inherit;font-weight:600;color:inherit;background:white;border:1px solid var(--line);border-radius:11px}
@@ -122,4 +122,15 @@ header .word{display:none}.timer{left:32%}header .tools{gap:3px}#calc{padding:6p
  .box-pair{min-width:0;gap:9px;break-inside:avoid}
  .tm .module-box .cap{padding:2px 7px}
 }
-</style><body class="preview"><div id="view"></div><script type="module" src="seven-report.js?v=8"></script></body></html>
+@media print {
+  html[lang="en"] .sheet .hero { padding-block:9px; }
+  html[lang="en"] .hero .cap { margin-bottom:5px; }
+  html[lang="en"] #view .hero p { margin:0; line-height:1.2; }
+  html[lang="en"] .sheet .stats { margin-bottom:8px; padding-block:7px; }
+  html[lang="en"] #view .sheet:not(:has(.tm)) :is(th,td) { padding-block:4px; }
+  html[lang="en"] .sheet .note { margin-block:4px; }
+  html[lang="en"] .sheet:has(.box-pair) .module-box svg { aspect-ratio:404/350; }
+  html[lang="en"] .tm .guess-summary { padding-block:3px; }
+  html[lang="en"] .sheet .bottom { padding-top:4px; }
+}
+</style><body class="preview"><div id="view"></div><script type="module" src="seven-report.js?v=9"></script></body></html>
