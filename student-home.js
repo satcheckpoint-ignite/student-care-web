@@ -1,5 +1,5 @@
 import { t, dateFormatter } from './student-language.js?v=11';
-import { mathTopic } from './calendar.js?v=54';
+import { mathTopic } from './calendar.js?v=55';
 
 const byId = id => document.getElementById(id);
 function setTabCount(id, value) {

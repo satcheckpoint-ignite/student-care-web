@@ -11,27 +11,72 @@ function installExamOpeningMail() {
 }
 
 function sendExamOpeningMail() {
-  const hour = () => Number(Utilities.formatDate(new Date(), REMINDER_TIMEZONE, 'HH'));
-  if (hour() !== 7 || PropertiesService.getScriptProperties().getProperty('BOOKING_REMINDERS_ENABLED') !== 'true') return;
+  if (Number(Utilities.formatDate(new Date(),REMINDER_TIMEZONE,'HH')) >= 7) deliverMathNotices();
+}
+
+// Both existing triggers use the same booking-specific claim.
+function deliverMathNotices() {
+  if (PropertiesService.getScriptProperties().getProperty('BOOKING_REMINDERS_ENABLED') !== 'true') return;
   assertReminderSender();
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(1000)) return;
+  if (!lock.tryLock(500)) return;
   try {
-    const end = Date.now() + 90000;
-    const available = Math.min(20, MailApp.getRemainingDailyQuota());
-    for (let i = 0; i < available && Date.now() < end && hour() === 7; i++) {
-      const row = bookingReminderRpc('claim_open_exam_mail');
+    const until = Date.now() + 45000;
+    const limit = Math.min(40,MailApp.getRemainingDailyQuota());
+    for (let i=0; i<limit && Date.now()<until; i++) {
+      const row = bookingReminderRpc('claim_math_notice');
       if (!row) break;
-      MailApp.sendEmail(examOpeningMessage(row));
-      const params = {p_student:row.student_id, p_slot:row.slot_id, p_day:row.booking_day};
-      let saved = false;
-      for (let n = 0; n < 3 && !saved; n++) {
-        try { saved = bookingReminderRpc('confirm_open_exam_mail', params) === true; }
-        catch (err) { if (n === 2) throw err; }
+      const params = {p_id:row.notice_id,p_sent:false};
+      try {
+        MailApp.sendEmail(mathNoticeMessage(row));
+      } catch (error) {
+        bookingReminderRpc('finish_math_notice',params);
+        throw error;
       }
-      if (!saved) throw new Error('Cannot record exam notification.');
+      // Never release a claim after Gmail accepted the message.
+      params.p_sent=true;
+      bookingReminderRpc('finish_math_notice',params);
     }
   } finally { lock.releaseLock(); }
+}
+
+function mathNoticeMessage(row) {
+  const fmt = (v,pattern)=>Utilities.formatDate(new Date(v),REMINDER_TIMEZONE,pattern);
+  const opening = row.kind==='opening';
+  const auto = row.kind==='auto';
+  const online = row.attendance_mode==='online';
+  const units = row.units || [];
+  const pending = units.filter(u=>!u.done);
+  const heading = opening ? 'เปิดทำข้อสอบก่อนเรียนแล้ว' : auto ? 'ยืนยันการจองสำเร็จ' : 'วันนี้น้องมีนัดเรียน Checkpoint';
+  const lines = [row.lesson_title,fmt(row.starts_at,'dd/MM/yyyy HH:mm')+'–'+fmt(row.ends_at,'HH:mm')+' น. (เวลาไทย)',
+    online?'Online':'Onsite'+(row.onsite_location?' · '+row.onsite_location:'')];
+  const base = REMINDER_LINK.split('#')[0];
+  const slot = encodeURIComponent(row.slot_id);
+  const exam = base+'?exam='+slot+'#appointments';
+  const response = action=>base+'?slot='+slot+'&response='+action+'#appointments';
+  const actions=[];
+  if (units.length) {
+    lines.push('', 'สถานะข้อสอบ ณ เวลาส่งอีเมล');
+    units.forEach(u=>lines.push('Set '+u.num+' · '+(u.done?'ส่งแล้ว':u.started?'เริ่มแล้ว ยังไม่ส่ง':'ยังไม่ได้เริ่ม')));
+    if (pending.length) {
+      lines.push('กรุณาส่งข้อสอบให้ครบ '+units.length+' ชุด ก่อน 16:00 น. วันที่ '+fmt(row.starts_at,'dd/MM/yyyy'));
+      if (online) lines.push('การยืนยันนัดอย่างเดียวยังไม่ปลดล็อกลิงก์เข้าเรียนและเอกสาร ต้องส่งครบทุกชุดก่อนเวลาที่กำหนด');
+      actions.push([units.some(u=>u.started||u.done)?'ทำข้อสอบต่อ':'เริ่มทำข้อสอบ',exam,'#ffca36','#241e20']);
+    } else {
+      lines.push('ส่งข้อสอบครบแล้ว');
+      actions.push(['ดูรายละเอียดการเข้าเรียน',exam,'#ffca36','#241e20']);
+    }
+  } else lines.push('รอบนี้ยังไม่ได้กำหนดชุดข้อสอบ กรุณาตรวจสอบในเว็บไซต์');
+  if (!opening) {
+    if (!auto && !row.confirmed_at) actions.push(['ยืนยันนัดวันนี้',response('confirm'),'#17633f','#fff']);
+    actions.push(['ยกเลิกนัด',response('cancel'),'#801927','#fff']);
+  }
+  const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return {to:row.email,name:'SAT Checkpoint',
+    subject:heading+(auto&&pending.length?' · กรุณาทำข้อสอบก่อนเรียน':'')+' · '+row.lesson_title,
+    body:[heading,...lines,'',...actions.map(a=>a[0]+' '+a[1])].join('\n'),
+    htmlBody:'<div style="font:16px/1.6 sans-serif"><h2>'+heading+'</h2><p>'+lines.map(esc).join('<br>')+'</p>'+
+      actions.map(a=>'<a style="display:inline-block;margin:4px;padding:12px 16px;border-radius:8px;background:'+a[2]+';color:'+a[3]+'" href="'+esc(a[1])+'">'+a[0]+'</a>').join('')+'</div>'};
 }
 
 function examOpeningMessage(row) {

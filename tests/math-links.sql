@@ -1,5 +1,5 @@
 -- Exercise the installed gate against temporary data without modifying bookings.
-create temp table exam_seats(slot_id uuid,parent_id uuid,student_id uuid,attendance_mode text) on commit drop;
+create temp table exam_seats(slot_id uuid,parent_id uuid,student_id uuid,attendance_mode text, booking_day date default current_date+1) on commit drop;
 create temp table round_exam_units(id uuid,parent_id uuid) on commit drop;
 create temp table slot_exams(slot_id uuid) on commit drop;
 create temp table exam_submissions(slot_id uuid,student_id uuid,submitted_at timestamptz) on commit drop;
@@ -12,7 +12,7 @@ declare
  result jsonb; unit_id uuid;
 begin
  execute replace(replace(src,'student_care_private.','pg_temp.'),'auth.uid()',quote_literal(learner)||'::uuid');
- insert into pg_temp.exam_seats values(a,a,learner,'online'),(b,a,learner,'online');
+ insert into pg_temp.exam_seats(slot_id,parent_id,student_id,attendance_mode) values(a,a,learner,'online'),(b,a,learner,'online');
  insert into pg_temp.round_exam_units values(a,a),(b,a);
  if pg_temp.gate_math_links(a,onsite) is distinct from onsite then raise exception 'onsite'; end if;
  if pg_temp.gate_math_links(a,online)#>>'{resources,unlocked}' is distinct from 'false' then raise exception 'no exam'; end if;
@@ -31,5 +31,7 @@ begin
  insert into pg_temp.exam_submissions select b,student_id,now() from pg_temp.exam_seats where slot_id=a;
  if pg_temp.gate_math_links(b,online)->'resources' is distinct from (online->'resources'||'{"unlocked":true}'::jsonb)
  or pg_temp.gate_math_links(a,online)#>>'{resources,unlocked}' is distinct from 'true' then raise exception 'both'; end if;
+ update pg_temp.exam_submissions set submitted_at=((current_date+1+time '16:00') at time zone 'Asia/Bangkok') where slot_id=b;
+ if pg_temp.gate_math_links(a,online)#>>'{resources,unlocked}' is distinct from 'false' then raise exception 'deadline'; end if;
 end $test$;
 select 'PASS: onsite, no exam, other student, single, partial (both IDs), complete' as checks;

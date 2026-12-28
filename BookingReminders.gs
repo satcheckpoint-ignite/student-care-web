@@ -67,21 +67,7 @@ function bookingReminderRpc(name, parameters) {
 }
 
 function sendBookingReminders() {
-  assertReminderSender();
-  if (PropertiesService.getScriptProperties().getProperty('BOOKING_REMINDERS_ENABLED') !== 'true') return;
-  const noon = () => Utilities.formatDate(new Date(), REMINDER_TIMEZONE, 'HH') === '12';
-  if (!noon()) return;
-  const queue = bookingReminderRpc('booking_reminder_queue');
-  const remaining = MailApp.getRemainingDailyQuota();
-  for (const entry of queue.slice(0, remaining)) {
-    if (!noon()) break;
-    const params = { p_student: entry.student_id, p_day: entry.booking_day };
-    const booking = bookingReminderRpc('claim_booking_reminder', params);
-    if (!booking || !noon() || new Date(booking.starts_at) <= new Date()) continue;
-    MailApp.sendEmail(bookingReminderMessage(booking, false));
-    bookingReminderRpc('confirm_booking_reminder', params);
-  }
-  if (queue.length > remaining) throw new Error('Gmail quota was too low to remind everyone.');
+  deliverMathNotices();
 }
 
 function installBookingReminderTrigger() {

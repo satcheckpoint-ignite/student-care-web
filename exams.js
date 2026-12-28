@@ -896,8 +896,8 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         : '';
       const message = info.required === 0
         ? (en ? 'No exam has been assigned. Please contact the instructor.' : 'รอบนี้ยังไม่ได้ผูกข้อสอบ กรุณาติดต่อผู้สอน')
-        : (en ? 'Submit all exam sets to access the online class link and handout.'
-          : 'ส่งข้อสอบให้ครบทุกชุดเพื่อดูลิงก์เข้าเรียน Online และเอกสารประกอบการสอน');
+        : (en ? 'Confirming your booking does not unlock the class link or handout. Submit all sets before 4:00 PM (Thailand time) on the class date.'
+          : 'การยืนยันนัดอย่างเดียวยังไม่ปลดล็อกลิงก์เข้าเรียนและเอกสาร ต้องส่งข้อสอบครบทุกชุดก่อน 16:00 น. ของวันเรียน');
       add(panel, 'div', progress + message);
       return;
     }

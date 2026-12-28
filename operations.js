@@ -112,7 +112,7 @@ export function createOperations(db) {
     const cancelled = round.cancelled_students || [];
     if (!round.students.length && !cancelled.length) return;
 
-    const roster = table(section, 'รายชื่อนักเรียนที่จอง', ['นักเรียน', 'รูปแบบ', 'ส่งข้อสอบ', 'คะแนน', 'ยืนยันนัด', 'เช็คชื่อ', 'รับทราบ']);
+    const roster = table(section, 'รายชื่อนักเรียนที่จอง', ['นักเรียน', 'รูปแบบ', 'ส่งชุดนี้', 'คะแนน', 'ยืนยันนัด', 'ส่งทันเวลา', 'สิทธิ์เข้าเรียน', 'เช็คชื่อ', 'No-show', 'รับทราบ']);
     roster.className = 'operation-roster';
     for (const student of round.students) {
       const row = add(roster, 'tr');
@@ -131,6 +131,14 @@ export function createOperations(db) {
         response.textContent = 'ยืนยันแล้ว · ' + time.format(new Date(student.confirmed_at));
         response.className = 'attendance-confirmed';
       }
+      const { done, required, absent } = student;
+      add(row, 'td', required ? done + '/' + required + ' ชุด' : 'ไม่มีชุด');
+      const ready = required > 0 && done === required;
+      const access = add(row, 'td');
+      if (student.mode === 'online') {
+        add(access, 'span', ready ? 'พร้อมเข้าเรียน' : 'ยังไม่ผ่านเงื่อนไข').className =
+          ready ? 'attendance-confirmed' : 'attendance-pending';
+      } else access.textContent = '—';
       const check = add(add(row, 'td'), 'button', student.checked_in ? 'เช็คชื่อแล้ว' : 'เช็คชื่อ');
       check.type = 'button';
       check.className = 'secondary';
@@ -148,6 +156,25 @@ export function createOperations(db) {
         check.disabled = false;
         status.textContent = 'บันทึกการเช็คชื่อไม่สำเร็จ กรุณาโหลดข้อมูลใหม่';
       });
+      const absence = add(row, 'td');
+      if (absent == null || student.checked_in || Date.now() < Date.parse(round.ends_at)) {
+        absence.textContent = '—';
+      } else {
+        const mark = add(absence, 'button', absent ? 'ยกเลิก No-show' : 'บันทึก No-show');
+        mark.type = 'button';
+        mark.className = 'secondary';
+        mark.setAttribute('aria-pressed', String(absent));
+        mark.onclick = async () => {
+          mark.disabled = true;
+          const result = await db.rpc('admin_math_absence', {
+            p_slot: round.parent_id || round.id, p_student: student.id, p_absent: !absent,
+          });
+          if (!mark.isConnected) return;
+          if (!result.error && result.data === true) return load();
+          mark.disabled = false;
+          status.textContent = 'บันทึก No-show ไม่สำเร็จ กรุณาโหลดข้อมูลใหม่';
+        };
+      }
       const action = add(row, 'td');
       if (!student.submitted_at) {
         action.textContent = '—';
@@ -216,13 +243,17 @@ export function createOperations(db) {
     const request = ++version;
     content.replaceChildren();
     status.textContent = 'กำลังโหลดข้อมูลวันนี้…';
-    const { data, error } = await db.rpc('admin_operations_today');
+    const [{ data, error }, { data: absences }] = await Promise.all([
+      db.rpc('admin_operations_today'), db.rpc('admin_math_absences'),
+    ]);
     if (request !== version) return;
     if (error || !data) {
       status.textContent = 'โหลด Operation ไม่สำเร็จ กรุณาลองใหม่';
       return;
     }
     status.textContent = 'วันที่ ' + data.day.split('-').reverse().join('/') + ' · เวลาไทย';
+    status.textContent += absences ? ' · No-show วันนี้ ' + absences.today.length +
+      ' ครั้ง · สะสม ' + absences.total + ' ครั้ง' : ' · โหลดสถิติ No-show ไม่สำเร็จ';
     if (!data.rounds.length) add(content, 'p', 'วันนี้ไม่มีรอบที่จัดเรียน');
     const groups = new Map();
     for (const round of data.rounds) {
@@ -231,6 +262,16 @@ export function createOperations(db) {
       groups.get(key).push(round);
     }
     for (const rounds of groups.values()) {
+      const units = rounds.filter(unit => unit.exam_title || unit.questions);
+      for (const round of rounds) {
+        for (const student of round.students) {
+          student.required = units.length;
+          student.done = units.filter(unit => unit.students.some(s =>
+            s.id === student.id && s.submitted_at && s.before_cutoff)).length;
+          student.absent = absences?.today.some(a =>
+            a.slot === (round.parent_id || round.id) && a.student === student.id);
+        }
+      }
       if (rounds.length === 1) { renderRound(rounds[0]); continue; }
       rounds.sort((a,b) => a.ordinal - b.ordinal);
       const choices = add(content, 'div');

@@ -63,7 +63,7 @@ export function bookingWindow(start, instant = Date.now()) {
   const local = localInput(instant);
   if (local.slice(0, 10) !== localInput(start).slice(0, 10)) return 'regular';
   const minute = local.slice(11, 16);
-  return minute >= '15:31' ? 'cutoff' : minute >= '13:00' ? 'late' : 'regular';
+  return minute >= '15:31' ? 'cutoff' : minute >= '12:00' ? 'late' : 'regular';
 }
 
 export function showDeadline(start, bookedAt, now = Date.now()) {
