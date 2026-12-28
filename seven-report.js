@@ -101,6 +101,38 @@ function timePage(items,ok,title,bottom){
    <text x="22" y="139">ข้อ</text><text x="22" y="157">คุณ</text><text x="22" y="174" fill="#37578b">Median</text>
    </svg></div>`
  }
+ const boxStep=Math.ceil(Math.max(budget,...secs,...boxStats.map(v=>v?.[4]||0))/60)*15
+ const horizontalBox=m=>{
+   const set=ids.slice(m*22,m*22+22)
+   // The same time domain and plot width apply to both modules.
+   const x=seconds=>36+254*seconds/(4*boxStep)
+   const y=k=>33+18*k
+   return `<section class="module-box">
+   <div class="cap"><b>Module ${m+1}</b><span>${clock7(m?b:a)} / 35:00</span></div>
+   <svg viewBox="0 0 404 422" preserveAspectRatio="none" role="img" aria-label="Module ${m+1} เวลาทำข้อ 1 ถึง 22 เทียบกับผู้ตอบถูก เรียงเวลาจากซ้ายไปขวา" font-size="12" text-anchor="middle" fill="#503c40">
+   <rect width="404" height="23" fill="#f4efed"/>
+   ${range(11).map(k=>`<rect y="${y(2*k+1)-9}" width="404" height="18" fill="#f4f7fa"/>`).join('')}
+   <g font-size="11" font-weight="700"><text x="14" y="16">ข้อ</text><text x="329" y="16">คุณ</text><text x="378" y="16" fill="#37578b">Median</text></g>
+   ${range(5).map(k=>`<path d="M${x(k*boxStep)} 23V420" stroke="#dbe2e9"/><text x="${x(k*boxStep)}" y="16" font-size="10.5">${clock7(k*boxStep)}</text>`).join('')}
+   <path d="M${x(budget)} 23V420" stroke="#ab6910" stroke-width="1.3" stroke-dasharray="4 3"/>
+   ${set.map((j,k)=>{
+     const stats=boxStats[j],n=N-items[j].miss
+     const label=`<text x="14" y="4" font-weight="700">${k+1}${stats?'':'*'}</text>
+       <text x="329" y="4" font-weight="700" fill="${color(j)}">${clock7(secs[j])}</text>
+       <text x="378" y="4" fill="#37578b">${stats?clock7(stats[2]):'—'}</text>`
+     const info=`${ref(j)} · คุณ ${clock7(secs[j])} · ${empty(j)?'ว่าง':ok[j]?'ถูก':'ผิด'} · ทบทวน ${clock7(items[j].reviewMs/1000)} · ผู้ตอบถูก ${n} คน`
+     if(!stats)return `<g class="insufficient" transform="translate(0,${y(k)})"><title>${info} จึงเว้นกราฟ</title>${label}</g>`
+     const [lo,q1,mid,q3,hi]=stats.map(x)
+     return `<g class="distribution" transform="translate(0,${y(k)})">
+       <title>${info} · ${ok[j]?'รวมเวลาของคุณ':'ไม่รวมเวลาของคุณ'} · ต่ำสุด / Q1 / มัธยฐาน / Q3 / สูงสุด · ${stats.map(clock7).join(' / ')}</title>
+       <path d="M${lo} 0H${hi} M${lo} -4v8 M${hi} -4v8" stroke="#416488" stroke-width="1.3"/>
+       <rect x="${q1}" y="-5" width="${Math.max(1,q3-q1)}" height="10" stroke="#4b7eaa" fill="#c5e4fa"/>
+       <path d="M${mid} -5v10" stroke="#153959" stroke-width="2"/>
+       <circle cx="${x(secs[j])}" cy="0" r="4.5" stroke="white" stroke-width="1.3" fill="${color(j)}"/>
+       ${label}</g>`
+   }).join('')}
+   </svg></section>`
+ }
  const longest=ids.filter(j=>compare(j)&&secs[j]>avg[j]).sort((j,k)=>(secs[k]-avg[k])-(secs[j]-avg[j]))
  const picks=longest.concat(ids.filter(j=>compare(j)&&!ok[j]&&!longest.includes(j)).sort((j,k)=>secs[k]-secs[j])).slice(0,3)
  const slowMiss=longest.filter(j=>!ok[j])
@@ -118,7 +150,7 @@ function timePage(items,ok,title,bottom){
  <div class="barOnly">${chart(0)}${chart(1)}</div>
  <div class="boxOnly">
  <div class="boxHelp"><b>Boxplot</b> · จุดสีคือเวลาของคุณ คำนวณจากทุกคนที่ตอบถูก รวมคุณเมื่อคุณตอบถูก กล่องฟ้าแสดงช่วง Q1–Q3 เส้นกลางคือมัธยฐาน ปลายเส้นคือ Min–Max</div>
- ${boxChart(0)}${boxChart(1)}
+ ${data.verbal ? boxChart(0)+boxChart(1) : `<div class="box-scroll" tabindex="0" role="region" aria-label="เปรียบเทียบเวลา 2 Module"><div class="box-pair">${horizontalBox(0)}${horizontalBox(1)}</div></div>`}
  </div>
  ${missing.length?`<div class="boxHelp low"><b>* ${missing.length>6?'มี '+missing.length+' ข้อที่ติดเครื่องหมาย *':missing.map(j=>ref(j)+' ('+(N-items[j].miss)+' คน)').join(', ')}</b> ผู้ตอบถูกน้อยกว่า 5 คน จึง<span class="barOnly">แสดงเฉพาะแท่งเวลาของคุณ</span><span class="boxOnly">เว้นกราฟไว้</span> และไม่นำข้อนี้มาเปรียบเทียบความเร็ว</div>`:''}
  <div class="rule"><h2>Pace &amp; Accuracy</h2>
