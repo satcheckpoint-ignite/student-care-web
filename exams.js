@@ -1,3 +1,4 @@
+import { instructions, mathTools } from './math-tools.js?v=1';
 import { displayTitle } from './seven-name.js?v=1';
 import { verbalTags } from './verbal-skills.js';
 import { examFields, roundError } from './round-exams.js?v=1';
@@ -941,13 +942,16 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     if (data.opens_at && data.status !== 'open') add(body, 'p', t('เปิด ') + thaiTime().format(new Date(data.opens_at)) +
       t(' · ปิด ') + thaiTime().format(new Date(data.closes_at)) + t(' เวลาไทย'));
     showClassResources(slot, data);
-    if (data.status === 'ready') {
-      status.textContent = t('เวลาสูงสุด ') + data.duration_minutes + t(' นาที');
+    const untimed = data.status === 'open' && !data.duration_minutes && !data.deadline;
+    if (data.status === 'ready' || untimed) {
+      status.textContent = '';
+      const updateInstructions = instructions(body, data, slot.setNumber, add);
       const limit = Date.parse(data.closes_at);
       const offset = Date.parse(data.server_now) - Date.now();
       const notice = add(body, 'strong');
       function updateLimit() {
         const left = limit - (Date.now() + offset);
+        updateInstructions(left);
         if (left <= 0) {
           stopAttempt();
           start.disabled = true;
@@ -958,8 +962,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         notice.textContent = left < data.duration_minutes * 60000
           ? t('เหลือเวลาน้อยกว่าเวลาประจำชุด กรุณาส่งก่อน ') + thaiTime().format(new Date(limit)) + t(' เวลาไทย') : '';
       }
-      add(body, 'p', t('เมื่อเริ่มแล้ว เวลาจะเดินต่อแม้ปิดหน้าข้อสอบหรือรีเฟรช'));
-      const start = add(body, 'button', 'Start Exam');
+      const start = add(body, 'button', document.documentElement.lang === 'en' ? 'Start Exam' : 'เริ่มทำข้อสอบ');
       start.type = 'button';
       const readyTimer = window.setInterval(updateLimit, 1000);
       stopAttempt = () => {
@@ -969,7 +972,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       updateLimit();
       start.addEventListener('click', async () => {
         start.disabled = true;
-        const result = await db.rpc('start_slot_exam', { p_slot_id: slot.id });
+        const result = await db.rpc(untimed ? 'slot_exam' : 'start_slot_exam', { p_slot_id: slot.id });
         if (request !== dialogRequest) return;
         if (result.error || !result.data || result.data.status === 'ready') {
           status.textContent = t('เริ่มทำข้อสอบไม่สำเร็จ กรุณาลองใหม่');
@@ -979,7 +982,10 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         stopAttempt();
         body.replaceChildren();
         status.textContent = '';
-        showStudent(slot, result.data, request);
+        dialog.scrollTop = 0;
+        if (untimed && result.data.status === 'open') {
+          showExamMode(slot, result.data, request, messages.removed);
+        } else showStudent(slot, result.data, request);
       });
       return;
     }
@@ -1091,6 +1097,9 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     action(tools, 'Close', () => dialog.close());
     const desk = add(form, 'div');
     desk.className = 'cp-desk';
+    const checkpointMath = !practice && !full && !verbal;
+    if (checkpointMath) form.classList.add('cp-math');
+    const showTools = checkpointMath ? mathTools({desk, tools, calc, add, action, calculator}) : null;
     const sheet = add(desk, 'div');
     sheet.className = 'cp-sheet';
     const resources = body.querySelector('.class-resources');
@@ -1120,6 +1129,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     frame.title = 'Desmos Graphing Calculator';
     frame.referrerPolicy = 'no-referrer';
     function calculator(on) {
+      if (on) showTools?.closeReference();
       panel.hidden = !on;
       calc.setAttribute('aria-pressed', String(on));
       if (on && !frame.src) frame.src = external.href;
@@ -1231,6 +1241,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     }
 
     function render() {
+      showTools?.setQuestion(data.questions[index]);
       page.replaceChildren();
       const bar = add(page, 'div');
       bar.className = 'cp-bar';
@@ -1488,7 +1499,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       form.remove();
       dialog.scrollTop = 0;
       status.textContent = t('ส่งคำตอบแล้ว');
-      if (slot.chooseAgain) add(body, 'button', 'กลับไปเลือกชุดข้อสอบ').onclick = slot.chooseAgain;
+      if (slot.chooseAgain) add(body, 'button', document.documentElement.lang === 'en' ? 'Back to exam sets' : 'กลับไปเลือกชุดข้อสอบ').onclick = slot.chooseAgain;
       else onExamStatus?.(slot.id, { status: 'submitted' });
       void showTiming(slot, request);
     });
@@ -1878,8 +1889,8 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       if (admin && data.status === 'admin') showAdmin(slot, data, sets.data, request, active, reopen);
       else {
         if (second) {
-          active = {...active,chooseAgain:() => openRound(slot)};
-          if (data.status !== 'open') add(body, 'button', 'กลับไปเลือกชุดข้อสอบ').onclick = active.chooseAgain;
+          active = {...active,setNumber:index + 1,chooseAgain:() => openRound(slot)};
+          if (data.status !== 'open') add(body, 'button', document.documentElement.lang === 'en' ? 'Back to exam sets' : 'กลับไปเลือกชุดข้อสอบ').onclick = active.chooseAgain;
         }
         showStudent(active, data, request);
       }

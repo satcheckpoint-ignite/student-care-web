@@ -981,3 +981,58 @@ body:has(.seven-report[open]){overflow:hidden}
 .math-review-item :is(.exam-question-text,.exam-choice-content,.cp-answer-summary) { overflow-wrap:anywhere; overflow-x:auto; min-width:0; }
 .math-review-item .exam-choice-content { flex:1 1 55%; }
 .math-review-item .cp-answer-summary strong { padding:.35rem .65rem; border-radius:.5rem; }
+
+/* Checkpoint Math exam instructions and in-test tools */
+.math-intro { margin:1rem 0; padding:1rem 1.25rem; background:#fffaf0; border:1px solid #eadbc4; border-radius:14px; color:#352a28; }
+.math-intro h3 { margin:0 0 .7rem; color:var(--navy); }
+.math-intro div { display:flex; flex-wrap:wrap; gap:.5rem; }
+.math-intro b { padding:.3em .8em; border-radius:1em; background:#ffedbb; color:#603704; }
+.math-intro ul,.math-directions ul { margin:.8rem 0 0; padding-left:1.25rem; }
+.math-intro li,.math-directions li { margin:.3rem 0; }
+.cp-math .cp-head>div:first-of-type { position:static; transform:none; margin-inline:auto; }
+.cp-math .cp-head>div:last-child { flex-wrap:wrap; }
+.cp-math .cp-head button[aria-expanded=true] { border-color:#8b2332; color:#801c2a; background:#fff2da; }
+.math-directions,.math-reference { flex:0 0 45%; min-width:0; position:sticky; top:5rem; max-height:calc(100dvh - 10rem); background:white; }
+.math-directions { overflow:auto; border-right:1px solid #c6c6c6; padding:.5rem 1.5rem 1rem 0; font:1rem/1.4 Cambria,Georgia,serif; color:#141414; }
+.math-directions summary { cursor:pointer; font-size:1.1em; font-weight:bold; }
+.math-directions table { width:100%; max-width:30rem; margin:1rem auto 0; border-collapse:collapse; table-layout:fixed; }
+.math-directions :is(td,th) { padding:.3rem; border:1px solid #444; text-align:center; background:white; color:#141414; font:inherit; line-height:1.15; }
+.math-directions th:first-child { width:22%; }
+.math-directions code { display:table; margin:.14rem auto; font-size:.88em; background:#eee; padding:0 .16rem; }
+.math-reference { border:1px solid #ccc; border-radius:8px; overflow:hidden; box-shadow:0 8px 25px #211b1c19; }
+.math-reference>div { display:flex; gap:.5rem; align-items:center; background:#171717; color:white; padding:.25rem .7rem; }
+.math-reference strong { margin-right:auto; }
+.cp-mode .math-reference button.secondary { padding:.3rem; background:transparent; color:white; border:none; }
+.math-reference>section { overflow:auto; max-height:calc(100dvh - 13.5rem); }
+.cp-mode .formula-image { display:block; overflow:hidden; padding:0; border:0; border-radius:0; background:white; width:100%; max-width:596px; margin:auto; cursor:zoom-in; }
+.cp-mode .formula-image.zoom { width:150%; min-width:596px; max-width:none; cursor:zoom-out; }
+.cp-mode .formula-image img { pointer-events:none; }
+/* The supplied screenshot has 110 px of toolbar above the formulas. */
+.math-reference img { display:block; width:100%; height:auto; margin-top:-18.46%; }
+.cp-desk:has(.math-reference:not([hidden])) .math-directions { display:none; }
+.cp-math .cp-desk:has(aside:not([hidden])) .math-directions { display:none; }
+@media(max-width:940px) {
+ .cp-math .cp-head { display:grid; grid-template-columns:1fr auto; row-gap:.2rem; }
+ .cp-math .cp-head>div:first-of-type { margin:0; justify-self:end; }
+ .cp-math .cp-head>div:last-child { grid-column:1/-1; }
+ .cp-math .cp-sizes { margin-right:auto; }
+ .cp-math .cp-desk aside { position:fixed; z-index:5; inset:auto 0 0; width:100%; height:60dvh; }
+ .cp-math .cp-desk:has(aside:not([hidden])) { padding-bottom:62dvh; }
+ .math-directions,.math-reference { top:7.5rem; max-height:calc(100dvh - 12rem); }
+ .math-reference>section { max-height:calc(100dvh - 16rem); }
+ .math-directions { font-size:.92rem; padding-right:.6rem; }
+ .math-directions table { font-size:.88rem; }
+}
+@media(max-width:650px) {
+ .cp-math .cp-desk { flex-wrap:wrap; gap:.8rem; }
+ .cp-math .cp-sheet { flex-basis:100%; }
+ .math-directions { position:static; flex-basis:100%; border:1px solid #dcd5cc; border-radius:10px; padding:.7rem; max-height:28dvh; }
+ .math-directions summary { font-size:1rem; }
+ .math-reference { position:fixed; inset:18dvh 3vw auto; z-index:6; max-height:73dvh; }
+ .math-reference>section { max-height:calc(73dvh - 3.5rem); }
+}
+@media(max-width:440px) {
+ .cp-math .cp-head button.secondary { font-size:.8rem; min-width:0; padding:.4rem .35rem; }
+ .cp-math .cp-head .cp-sizes button { min-width:30px; }
+ .math-directions table { font-size:.9rem; }
+}
