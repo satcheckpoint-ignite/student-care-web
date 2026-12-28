@@ -3,14 +3,14 @@ import { createRWBookings } from './rw-booking.js?v=4';
 import { createPracticeBank } from './verbal-practice.js?v=11';
 import { mountStaff, resetStaff } from './staff.js?v=4';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=7';
-import { createStudentHome } from './student-home.js?v=21';
+import { createStudentHome } from './student-home.js?v=22';
 import { privacy } from './privacy.js?v=2';
 import { createAvatarPicker } from './profile-avatar.js?v=6';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=11';
 import { projectUrl, publishableKey } from './config.js';
 import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=54';
 import { createOperations } from './operations.js?v=10';
-import { createExams } from './exams.js?v=83';
+import { createExams } from './exams.js?v=84';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');

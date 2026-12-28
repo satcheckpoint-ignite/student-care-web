@@ -1665,7 +1665,6 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
 
   function setPracticeCount(count) {
     onPracticeCount?.(Number(count) || 0);
-    byId('practice-badge').textContent = '(' + (Number(count) || 0) + ')';
     const badge = byId('booking-badge');
     badge.hidden = !(count > 0);
     badge.textContent = count > 0 ? String(count) : '';

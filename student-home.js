@@ -2,6 +2,12 @@ import { t, dateFormatter } from './student-language.js?v=11';
 import { mathTopic } from './calendar.js?v=54';
 
 const byId = id => document.getElementById(id);
+function setTabCount(id, value) {
+  const badge = byId(id);
+  badge.classList.toggle('practice-badge', value > 0);
+  badge.textContent = value > 0 ? String(value) : value == null ? '(–)' : '(0)';
+}
+
 const text = (th, en) => document.documentElement.lang === 'en' ? en : th;
 const format = options => dateFormatter({ timeZone: 'Asia/Bangkok', ...options });
 const dateLabel = format({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -290,7 +296,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     while (indicators.length) indicators.pop().remove();
     while (restore.length) restore.pop()();
     document.body.classList.remove('student-home');
-    byId('appointments-count').textContent = '(0)';
+    setTabCount('appointments-count', 0);
     byId('home-name').textContent = '';
     list.replaceChildren();
     hero.querySelector('h1 span').textContent = '';
@@ -483,7 +489,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     failed = !!error;
     appointments = error ? null : data.filter(r => !r.cancelled && Date.parse(r.ends_at || r.starts_at) > Date.now())
       .sort((a,b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
-    byId('appointments-count').textContent = failed ? '(–)' : '(' + appointments.length + ')';
+    setTabCount('appointments-count', appointments?.length);
     const row = appointments?.[0];
     exam = null;
     render();
@@ -506,6 +512,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
   }
 
   async function practiceCount(value) {
+    setTabCount('practice-badge', value);
     if (!user?.practice || value === count) return;
     count = value;
     user.pending_practice = value;
