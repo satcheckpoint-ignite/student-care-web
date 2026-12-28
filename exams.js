@@ -887,6 +887,18 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     add(panel, 'strong', t('ข้อมูลเข้าเรียน') + (mode ? ' · ' + mode : ''));
     add(panel, 'div', slot.lesson_title + ' · ' + thaiTime().formatRange(
       new Date(slot.starts_at), new Date(slot.ends_at)) + t(' เวลาไทย'));
+    if (info.mode === 'online' && info.unlocked !== true) {
+      const en = document.documentElement.lang === 'en';
+      const progress = info.required > 1
+        ? (en ? 'Submitted ' : 'ส่งแล้ว ') + info.submitted + '/' + info.required + (en ? ' sets · ' : ' ชุด · ')
+        : '';
+      const message = info.required === 0
+        ? (en ? 'No exam has been assigned. Please contact the instructor.' : 'รอบนี้ยังไม่ได้ผูกข้อสอบ กรุณาติดต่อผู้สอน')
+        : (en ? 'Submit all exam sets to access the online class link and handout.'
+          : 'ส่งข้อสอบให้ครบทุกชุดเพื่อดูลิงก์เข้าเรียน Online และเอกสารประกอบการสอน');
+      add(panel, 'div', progress + message);
+      return;
+    }
     const actions = add(panel, 'div');
     actions.className = 'actions';
     function resourceLink(value, title) {
