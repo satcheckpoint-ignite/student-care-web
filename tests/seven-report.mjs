@@ -33,20 +33,19 @@ for (const mode of ['mixed', 'perfect', 'blank', 'guess', 'limited']) {
   assert.match(view.innerHTML, /Time Management Report/)
   assert.match(view.innerHTML, /03 \/ 03/)
   const panels = [...view.innerHTML.matchAll(/<section class="module-box">([\s\S]*?)<\/section>/g)].map(m => m[1])
-  assert.equal(panels.length, 4)
-  const ticks = panel => [...panel.matchAll(/<text [^>]*y="16" font-size="10.5">([^<]+)</g)].map(m => m[1])
-  assert.deepEqual(ticks(panels[2]), ticks(panels[3]))
+  assert.equal(panels.length, 2)
+  assert.doesNotMatch(view.innerHTML, /Bar Chart|mean-mark|01:35 time budget|NaN/)
+  for (const panel of panels) {
+    assert.equal(panel.match(/class="scaleValue"/g).length, 22)
+    assert.equal(panel.match(/M33 -4v8 M234 -4v8/g).length, 22)
+    assert.doesNotMatch(panel, /stroke-dasharray|>Mean</)
+    assert.match(panel, />Median<\/text>/)
+  }
+  assert.equal((view.innerHTML.match(/class="endtime"/g) || []).length, 2 * items.filter(q => q.timing).length)
   if (mode === 'mixed') {
-    assert.equal(ticks(panels[2]).at(-1), '10:00')
-    assert.equal((view.innerHTML.match(/class="bar-overflow"/g) || []).length, 2)
-    assert.equal((view.innerHTML.match(/class="mean-overflow"/g) || []).length, 1)
-    assert.match(panels[1], />10:00<\/text>/)
-    assert.equal((panels[0].match(/width="254" height="10"/g) || []).length, 2)
+    const scales = panels.map(panel => [...panel.matchAll(/class="scaleValue"[^>]*>([^<]+)/g)].map(m => m[1]))
+    assert.deepEqual(scales[0].slice(0,4), ['05:00','05:00','08:00','01:00'])
+    assert.equal(scales[1][0], '12:00')
+    assert.match(panels[1], /Min 02:00 \u00b7 Median 06:00 \u00b7 Max 10:00/)
   }
-  for (const panel of panels.slice(0, 2)) {
-    assert.deepEqual(ticks(panel), ['00:00','01:00','02:00','03:00','04:00','05:00'])
-    assert.equal((panel.match(/class="time-bar"/g) || []).length, 22)
-    assert.match(panel, />Mean<\/text>/)
-  }
-  assert.equal((view.innerHTML.match(/class="mean-mark"/g) || []).length, items.filter(q => q.timing).length)
 }

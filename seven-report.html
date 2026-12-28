@@ -109,6 +109,7 @@ header .word{display:none}.timer{left:32%}header .tools{gap:3px}#calc{padding:6p
  .tm .rule{break-inside:avoid}
 }
 
+.module-box .endtime{font-size:10.5px;fill:#405b73;font-weight:500}
 .box-scroll{overflow-x:auto}
 .box-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;min-width:790px}
 .module-box{border:1px solid #e4dada;border-radius:9px;overflow:hidden}
@@ -117,7 +118,7 @@ header .word{display:none}.timer{left:32%}header .tools{gap:3px}#calc{padding:6p
 @media print{
  .box-scroll{overflow:visible}
  .sheet:has(.box-pair) .tm{font-size:11px;line-height:1.25}
- .sheet:has(.box-pair) .module-box svg{aspect-ratio:404/366}
+
  .sheet:has(.box-pair) .guess-summary{line-height:1.22}
  .box-pair{min-width:0;gap:9px;break-inside:avoid}
  .tm .module-box .cap{padding:2px 7px}
@@ -129,7 +130,17 @@ header .word{display:none}.timer{left:32%}header .tools{gap:3px}#calc{padding:6p
   html[lang="en"] .sheet .stats { margin-bottom:8px; padding-block:7px; }
   html[lang="en"] #view .sheet:not(:has(.tm)) :is(th,td) { padding-block:4px; }
   html[lang="en"] .sheet .note { margin-block:4px; }
-  html[lang="en"] .sheet:has(.box-pair) .module-box svg { aspect-ratio:404/350; }
+  /* Reserve room for the limited-data note and wrapping student names. */
+  .sheet:has(.box-pair) .tm { zoom:0.98 }
+  .sheet:has(.box-pair) .tm:has(.low) { zoom:0.95 }
+  #view .sheet:has(.box-pair) .hero { padding-block:5px }
+  #view .tm:has(.box-pair) .stats { margin-block:4px; padding-block:3px }
+  #view .tm:has(.box-pair) h2 { margin-block:3px }
+  #view .tm:has(.box-pair) :is(td,th) { padding-block:2px }
+  #view .tm:has(.box-pair) .coach { padding-block:3px; margin-block:3px }
+  #view .tm:has(.box-pair) .rule { margin-block:4px }
+  #view .tm:has(.box-pair) .note { margin-block:2px }
+  .tm:has(.box-pair) .boxHelp { line-height:1.22 }
   html[lang="en"] .tm .guess-summary { padding-block:3px; }
   html[lang="en"] .sheet .bottom { padding-top:4px; }
 }
@@ -148,4 +159,4 @@ html[lang="en"] .guess-module strong { font-size:12px; position:sticky; left:0; 
   html[lang="en"] .guess-module>div { gap:0; }
   html[lang="en"] .guess-module strong { position:static; background:none; }
 }
-</style><body class="preview"><div id="view"></div><script type="module" src="seven-report.js?v=12"></script></body></html>
+</style><body class="preview"><div id="view"></div><script type="module" src="seven-report.js?v=13"></script></body></html>

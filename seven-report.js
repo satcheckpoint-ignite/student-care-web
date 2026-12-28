@@ -58,7 +58,8 @@ function timePage(items,ok,title,bottom){
  const enough=items.map(v=>!!v.timing)
  const avg=items.map(v=>v.timing?.mean)
  const boxStats=items.map(v=>v.timing?.box)
- const compare=j=>!empty(j)&&enough[j]
+ const baseline=data.verbal?avg:boxStats.map(box=>box?.[2])
+ const compare=j=>!empty(j)&&Number.isFinite(baseline[j])
  const meanLabel=j=>enough[j]?clock7(avg[j]):'—'
  const empty=j=>items[j].blank
  const pace=summarizePace(items)
@@ -103,57 +104,51 @@ function timePage(items,ok,title,bottom){
    <text x="22" y="139">${labelFor('Q','ข้อ')}</text><text x="22" y="157">${labelFor('You','คุณ')}</text><text x="22" y="174" fill="#37578b">Median</text>
    </svg></div>`
  }
- const boxStep=Math.ceil(Math.max(budget,...secs,...boxStats.map(v=>v?.[4]||0),...avg.filter(Number.isFinite))/60)*15
- const horizontalChart=(m,bar)=>{
-   const set=ids.slice(m*22,m*22+22)
-   // The same time domain and plot width apply to both modules.
-   const limit=bar?300:4*boxStep
-   const ticks=bar?5:4
-   const x=seconds=>36+254*Math.min(seconds,limit)/limit
-   const y=k=>33+18*k
+ const horizontalChart=m=>{
+   const rows=ids.slice(m*22,m*22+22).map((j,k)=>{
+     const box=boxStats[j], time=secs[j]
+     const peak=Math.max(time,box?.[4]??0)
+     const limit=[15,30,60,90,120,150,180,300,480,720,900,1200,1800,2100].find(s=>s>=peak)??Math.ceil(peak/60)*60
+     const scaleColor=limit<=60?'#1859b5':limit<=120?'#00736f':limit<=300?'#ab4900':'#7834aa'
+     const x=v=>33+201*v/limit
+     const dot=empty(j)?'#77818e':ok[j]?'#08725c':'#b43144'
+     let plot=''
+     if(box){
+       const [lo,q1,mid,q3,hi]=box.map(x)
+       // Leave space for both labels even when the whiskers coincide.
+       const left=Math.max(43,Math.min(lo,198)),right=Math.min(232,Math.max(hi,left+34))
+       plot=`<text class="endtime" x="${left}" y="-6.5">${clock7(box[0])}</text>
+       <text class="endtime" x="${right}" y="-6.5">${clock7(box[4])}</text>
+       <path d="M${lo} 0H${hi} M${lo} -4v8 M${hi} -4v8" stroke="#40749b" stroke-width="1.4"/>
+       <rect x="${q1}" y="-4" width="${q3-q1}" height="8" fill="#c5e4fa" stroke="#4b7eaa"/>
+       <path d="M${mid} -4.5v9" stroke="#153959" stroke-width="2"/>`
+     }
+     return `<g transform="translate(0,${43+k*24})">
+       <title>${ref(j)} · You ${clock7(time)} · Review ${clock7(items[j].reviewMs/1000)} · ${box?'Min '+clock7(box[0])+' · Median '+clock7(box[2])+' · Max '+clock7(box[4]):'Limited data'}</title>
+       ${k%2?'<rect y="-17" width="404" height="24" fill="#f4f7fa"/>':''}
+       <path d="M33 0H234" stroke="#dbe3ec"/>
+       <path d="M33 -4v8 M234 -4v8" stroke="#bacad9"/>
+       ${plot}
+       <circle cx="${x(time)}" cy="0" r="4.3" fill="${dot}" stroke="white" stroke-width="1.2"/>
+       <text x="14" font-weight="700">${k+1}${box?'':'*'}</text>
+       <text x="267" class="scaleValue" font-weight="600" fill="${scaleColor}">${clock7(limit)}</text>
+       <text x="321" font-weight="700" fill="${dot}">${clock7(time)}</text>
+       <text x="376" fill="#37578b">${box?clock7(box[2]):'—'}</text>
+     </g>`
+   })
    return `<section class="module-box">
    <div class="cap"><b>Module ${m+1}</b><span>${clock7(m?b:a)} / 35:00</span></div>
-   <svg viewBox="0 0 404 422" preserveAspectRatio="none" role="img" aria-label="Module ${m+1} ${labelFor('Questions 1–22, solving time versus correct answers, time increases to the right','เวลาทำข้อ 1 ถึง 22 เทียบกับผู้ตอบถูก เรียงเวลาจากซ้ายไปขวา')}" font-size="12" text-anchor="middle" fill="#503c40">
-   <rect width="404" height="23" fill="#f4efed"/>
-   ${range(11).map(k=>`<rect y="${y(2*k+1)-9}" width="404" height="18" fill="#f4f7fa"/>`).join('')}
-   <g font-size="11" font-weight="700"><text x="14" y="16">Q</text><text x="329" y="16">You</text><text x="378" y="16" fill="#37578b">${bar?'Mean':'Median'}</text></g>
-   ${range(ticks+1).map(k=>k*limit/ticks).map(t=>`<path d="M${x(t)} 23V420" stroke="#dbe2e9"/><text x="${x(t)}" y="16" font-size="10.5">${clock7(t)}</text>`).join('')}
-   ${bar?'':budgetLine(x(budget))}
-   ${set.map((j,k)=>{
-     const stats=boxStats[j],n=N-items[j].miss
-     const comparison=bar?avg[j]:stats?.[2]
-     const label=`<text x="14" y="4" font-weight="700">${k+1}${Number.isFinite(comparison)?'':'*'}</text>
-       <text x="329" y="4" font-weight="700" fill="${color(j)}">${clock7(secs[j])}</text>
-       <text x="378" y="4" fill="#37578b">${Number.isFinite(comparison)?clock7(comparison):'—'}</text>`
-     const info=`${ref(j)}${labelFor(' · You ',' · คุณ ')}${clock7(secs[j])} · ${empty(j)?labelFor('Blank','ว่าง'):ok[j]?labelFor('Correct','ถูก'):labelFor('Incorrect','ผิด')}${labelFor(' · Review ',' · ทบทวน ')}${clock7(items[j].reviewMs/1000)} · ${labelFor(`Correct answers ${n}`,`ผู้ตอบถูก ${n} คน`)}`
-     if(bar)return `<g class="time-bar" transform="translate(0,${y(k)})">
-       <title>${info} · Mean ${meanLabel(j)}</title>
-       <rect x="${x(0)}" y="-5" width="${x(secs[j])-x(0)}" height="10" rx="2" fill="${color(j)}"/>
-       ${secs[j]>limit?`<path class="bar-overflow" d="M294 -6l9 6-9 6Z" fill="${color(j)}"/>`:''}
-       ${comparison>limit?'<path class="mean-overflow" d="M352 -5l7 5-7 5Z" fill="#253f76"/>':''}
-       ${Number.isFinite(comparison)?`<path d="M${x(comparison)} -7v14" stroke="white" stroke-width="4"/>
-       <path class="mean-mark" d="M${x(comparison)} -7v14" stroke="#253f76" stroke-width="2.5" stroke-dasharray="3 2"/>`:''}
-       ${label}</g>`
-     if(!stats)return `<g class="insufficient" transform="translate(0,${y(k)})"><title>${info} ${labelFor('· Insufficient data','จึงเว้นกราฟ')}</title>${label}</g>`
-     const [lo,q1,mid,q3,hi]=stats.map(x)
-     return `<g class="distribution" transform="translate(0,${y(k)})">
-       <title>${info} · ${ok[j]?labelFor('Your time included','รวมเวลาของคุณ'):labelFor('Your time excluded','ไม่รวมเวลาของคุณ')} · ${labelFor('Min / Q1 / Median / Q3 / Max','ต่ำสุด / Q1 / มัธยฐาน / Q3 / สูงสุด')} · ${stats.map(clock7).join(' / ')}</title>
-       <path d="M${lo} 0H${hi} M${lo} -4v8 M${hi} -4v8" stroke="#416488" stroke-width="1.3"/>
-       <rect x="${q1}" y="-5" width="${Math.max(1,q3-q1)}" height="10" stroke="#4b7eaa" fill="#c5e4fa"/>
-       <path d="M${mid} -5v10" stroke="#153959" stroke-width="2"/>
-       <circle cx="${x(secs[j])}" cy="0" r="4.5" stroke="white" stroke-width="1.3" fill="${color(j)}"/>
-       ${label}</g>`
-   }).join('')}
-   ${bar?budgetLine(x(budget)):''}
+   <svg viewBox="0 0 404 554" role="img" aria-label="Module ${m+1} solving times and correct response times by question" font-size="12" text-anchor="middle" fill="#503c40">
+   <rect width="404" height="25" fill="#f4efed"/>
+   <g font-weight="700" font-size="11.5"><text x="14" y="17">Q</text><text x="33" y="17" text-anchor="start">00:00</text><text x="138" y="17" fill="#54667a">Time · Min / Max</text><text x="267" y="17">Scale</text><text x="321" y="17">You</text><text x="376" y="17" fill="#37578b">Median</text></g>
+   ${rows.join('')}
    </svg></section>`
  }
- const budgetLine=x=>`<path d="M${x} 23V420" stroke="#ab6910" stroke-width="1.5" stroke-dasharray="4 3"/>`
- const pair=bar=>`<div class="box-scroll" tabindex="0" role="region" aria-label="Compare module times"><div class="box-pair">${horizontalChart(0,bar)}${horizontalChart(1,bar)}</div></div>`
- const longest=ids.filter(j=>compare(j)&&secs[j]>avg[j]).sort((j,k)=>(secs[k]-avg[k])-(secs[j]-avg[j]))
+ const longest=ids.filter(j=>compare(j)&&secs[j]>baseline[j]).sort((j,k)=>(secs[k]-baseline[k])-(secs[j]-baseline[j]))
  const picks=longest.concat(ids.filter(j=>compare(j)&&!ok[j]&&!longest.includes(j)).sort((j,k)=>secs[k]-secs[j])).slice(0,3)
  const slowMiss=longest.filter(j=>!ok[j])
  const quickMiss=pace.guesses.find(j=>!ok[j])
- const feedback=slowMiss.length?labelFor('Flag ','ลองปักธง ')+slowMiss.slice(0,2).map(ref).join(labelFor(' and ',' และ '))+labelFor(' and return after easier questions. You spent longer than average and missed the answer.',' แล้วกลับมาทำหลังเก็บข้อที่ถนัด เพราะใช้เวลาเกินค่าเฉลี่ยและยังตอบผิด')
+ const feedback=slowMiss.length?labelFor('Flag ','ลองปักธง ')+slowMiss.slice(0,2).map(ref).join(labelFor(' and ',' และ '))+labelFor(' and return after easier questions. You spent longer than the median and missed the answer.',' แล้วกลับมาทำหลังเก็บข้อที่ถนัด เพราะใช้เวลาเกินค่าเฉลี่ยและยังตอบผิด')
    :quickMiss!==undefined?labelFor('Retry ','ลองทำ ')+ref(quickMiss)+labelFor('. Read the entire question and check your answer.',' อีกครั้งโดยอ่านโจทย์ให้ครบ แล้วตรวจคำตอบก่อนส่ง')
    :pace.fastWrong?labelFor('Check units and conditions on questions you missed despite finishing quickly.','ลองตรวจเงื่อนไขและหน่วยซ้ำก่อนส่ง โดยเริ่มจากข้อที่ตอบผิดแต่ใช้เวลาไม่เกินค่าเฉลี่ย')
    :pace.blank?labelFor('Save time at the end to revisit unanswered questions.','เผื่อเวลาช่วงท้ายไว้ตรวจข้อที่ยังว่างก่อนส่ง')
@@ -161,20 +156,21 @@ function timePage(items,ok,title,bottom){
    :pace.insufficient?labelFor('Use the skill breakdown on page 1 when timing data is limited.','ข้อที่มีข้อมูลไม่พอให้ทบทวนจากผลรายทักษะในหน้า 1'):labelFor('Keep this pace on your next test.','ทำได้ครบและถูกต้องทุกข้อ ลองรักษาจังหวะนี้ในชุดถัดไป')
  return title(3,'Time Management Report',labelFor('Other Time covers the summary screen and time unassigned to questions.','Other Time รวมหน้าสรุป เวลานอกข้อ และช่วงที่ไม่มีข้อมูลรายข้อ'))+`<div class="inner tm" data-mode="${chartMode}">
  <div class="stats">${stats([['Total Time',clock7(a+b)],['Solving Time',clock7(sum)],['Review Time',clock7(review)],['Other Time',clock7(other)]])}</div>
- <div class="navChart"><h2>Solving time per question</h2><div class="toggleChart screenOnly" role="group" aria-label="${labelFor('Chart type','รูปแบบกราฟ')}"><button aria-pressed="${chartMode==='bar'}" onclick="changeChart('bar')">Bar Chart</button><button aria-pressed="${chartMode==='box'}" onclick="changeChart('box')">Boxplot</button></div></div>
- <div class="flex legend">${[labelFor('Correct','ตอบถูก'),labelFor('Incorrect','ตอบผิด'),labelFor('Blank','เว้นว่าง')].map((v,k)=>'<span><i class="swatch" style="background:'+colors[k]+'"></i>'+v+'</span>').join('')}<span class="barOnly"><i class="dash"></i>${labelFor('Mean for correct answers','เฉลี่ยผู้ตอบถูกทุกคน รวมคุณเมื่อตอบถูก')}</span><span class="${data.verbal?'boxOnly':''}"><i class="dash" style="border-color:#ab6910"></i>${labelFor('01:35 time budget (not the pace cutoff)','เวลาแบ่งเท่ากัน 01:35 ต่อข้อ')}</span><span>${labelFor('mm:ss','นาที:วินาที')}</span></div>
- <div class="barOnly">${data.verbal?chart(0)+chart(1):`<div class="boxHelp"><b>Bar Chart</b> · Bars show your solving time. Blue marks show the mean for correct answers. ▶ indicates a time over 05:00.</div>`+pair(true)}</div>
+ <div class="navChart"><h2>${data.verbal?"Solving time per question":"Solving time by question"}</h2>${data.verbal?`<div class="toggleChart screenOnly" role="group" aria-label="${labelFor('Chart type','รูปแบบกราฟ')}"><button aria-pressed="${chartMode==='bar'}" onclick="changeChart('bar')">Bar Chart</button><button aria-pressed="${chartMode==='box'}" onclick="changeChart('box')">Boxplot</button></div>`:""}</div>
+ <div class="flex legend">${[labelFor('Correct','ตอบถูก'),labelFor('Incorrect','ตอบผิด'),labelFor('Blank','เว้นว่าง')].map((v,k)=>'<span><i class="swatch" style="background:'+colors[k]+'"></i>'+v+'</span>').join('')}${data.verbal?'<span class="barOnly"><i class="dash"></i>เฉลี่ยผู้ตอบถูกทุกคน รวมคุณเมื่อตอบถูก</span><span class="boxOnly"><i class="dash" style="border-color:#ab6910"></i>เวลาแบ่งเท่ากัน 01:35 ต่อข้อ</span>':''}<span>${labelFor('mm:ss','นาที:วินาที')}</span></div>
+ ${data.verbal?`<div class="barOnly">${chart(0)+chart(1)}</div>
  <div class="boxOnly">
- <div class="boxHelp"><b>Boxplot</b> · ${labelFor('Dots show your time. For correct answers, boxes span Q1–Q3, center lines show medians and whiskers show the full range.','จุดสีคือเวลาของคุณ คำนวณจากทุกคนที่ตอบถูก รวมคุณเมื่อคุณตอบถูก กล่องฟ้าแสดงช่วง Q1–Q3 เส้นกลางคือมัธยฐาน ปลายเส้นคือ Min–Max')}</div>
- ${data.verbal ? boxChart(0)+boxChart(1) : pair(false)}
- </div>
- ${missing.length?`<div class="boxHelp low"><b>* ${missing.length>6?labelFor(missing.length+' flagged questions','มี '+missing.length+' ข้อที่ติดเครื่องหมาย *'):missing.map(j=>ref(j)+' ('+(N-items[j].miss)+labelFor(' correct)',' คน)')).join(', ')}</b> ${labelFor('Fewer than 5 correct answers. ','ผู้ตอบถูกน้อยกว่า 5 คน จึง')}<span class="barOnly">${labelFor('Only your time is shown.','แสดงเฉพาะแท่งเวลาของคุณ')}</span><span class="boxOnly">${labelFor('No boxplot.','เว้นกราฟไว้')}</span> ${labelFor('Excluded from pace comparisons.','และไม่นำข้อนี้มาเปรียบเทียบความเร็ว')}</div>`:''}
+ <div class="boxHelp"><b>Boxplot</b> · จุดสีคือเวลาของคุณ คำนวณจากทุกคนที่ตอบถูก รวมคุณเมื่อคุณตอบถูก กล่องฟ้าแสดงช่วง Q1–Q3 เส้นกลางคือมัธยฐาน ปลายเส้นคือ Min–Max</div>
+ ${boxChart(0)+boxChart(1)}</div>`:`
+ <div class="boxHelp"><b>Adaptive scale</b> · Each row runs from 00:00 to its own <b>Scale</b> value. Compare times using the numbers, not the widths.<br>Dots show your time. For correct answers, labels show min and max, boxes span Q1–Q3 and center lines mark medians.</div>
+ <div class="box-scroll" tabindex="0" role="region" aria-label="Compare module times"><div class="box-pair">${horizontalChart(0)+horizontalChart(1)}</div></div>`}
+ ${missing.length&&!data.verbal?`<div class="boxHelp low">* Fewer than 5 correct answers. No boxplot or pace comparison for starred questions.</div>`:missing.length?`<div class="boxHelp low"><b>* ${missing.length>6?labelFor(missing.length+' flagged questions','มี '+missing.length+' ข้อที่ติดเครื่องหมาย *'):missing.map(j=>ref(j)+' ('+(N-items[j].miss)+labelFor(' correct)',' คน)')).join(', ')}</b> ${labelFor('Fewer than 5 correct answers. ','ผู้ตอบถูกน้อยกว่า 5 คน จึง')}<span class="barOnly">${labelFor('Only your time is shown.','แสดงเฉพาะแท่งเวลาของคุณ')}</span><span class="boxOnly">${labelFor('No boxplot.','เว้นกราฟไว้')}</span> ${labelFor('Excluded from pace comparisons.','และไม่นำข้อนี้มาเปรียบเทียบความเร็ว')}</div>`:''}
  <div class="rule"><h2>Pace &amp; Accuracy</h2>
  <div class="pace">${[labelFor('Correct, fast','ถูกและเร็ว'),labelFor('Correct, slow','ถูกแต่ช้า'),labelFor('Incorrect, fast','ผิดและเร็ว'),labelFor('Incorrect, slow','ผิดและช้า'),labelFor('Blank','เว้นว่าง'),labelFor('Limited data','ข้อมูลไม่พอ')].map((txt,k)=>`<div style="border-color:${[colors[0],'#dc9a24','#db7237',colors[1],colors[2],'#957395'][k]}">${txt}<br><b>${count[k]}${labelFor('',' ข้อ')}</b></div>`).join('')}</div>
  ${guessSummary(items,pace.guesses)}
  <div class="note">${labelFor('Fast = at or below the mean time for correct answers on that question. Slow = above it. Blank = unanswered. Limited data = missing time or fewer than 5 correct answers. Possible guesses are counted separately.','แยกข้อเว้นว่างและ Possible Guess ก่อน · เร็ว = ใช้เวลาไม่เกินค่าเฉลี่ยผู้ตอบถูก รวมคุณเมื่อตอบถูก · ช้า = ใช้เวลามากกว่า')}</div></div>
- ${picks.length?`<h2>Questions worth reviewing</h2><table><tr><th>${labelFor(['Question','Result','You','Correct mean'],['ข้อ','ผล','คุณ','เฉลี่ยผู้ตอบถูก']).join('</th><th>')}</th><th>Skill</th></tr>
- ${picks.map(j=>`<tr><td><b>${ref(j)}</b></td><td style="color:${color(j)}">${empty(j)?labelFor('Blank','ว่าง'):ok[j]?labelFor('Correct','ถูก'):labelFor('Incorrect','ผิด')}</td><td>${clock7(secs[j])}</td><td>${meanLabel(j)}</td><td>${skills[bank[j]]}</td></tr>`).join('')}</table>`:''}
+ ${picks.length?`<h2>Questions worth reviewing</h2><table><tr><th>${labelFor(['Question','Result','You','Median'],['ข้อ','ผล','คุณ','เฉลี่ยผู้ตอบถูก']).join('</th><th>')}</th><th>Skill</th></tr>
+ ${picks.map(j=>`<tr><td><b>${ref(j)}</b></td><td style="color:${color(j)}">${empty(j)?labelFor('Blank','ว่าง'):ok[j]?labelFor('Correct','ถูก'):labelFor('Incorrect','ผิด')}</td><td>${clock7(secs[j])}</td><td>${data.verbal?meanLabel(j):clock7(baseline[j])}</td><td>${skills[bank[j]]}</td></tr>`).join('')}</table>`:''}
  <div class="coach">${feedback}</div>
  ${bottom(3)}</div>`
 }
