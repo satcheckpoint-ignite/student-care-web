@@ -133,14 +133,19 @@ header .word{display:none}.timer{left:32%}header .tools{gap:3px}#calc{padding:6p
   html[lang="en"] .tm .guess-summary { padding-block:3px; }
   html[lang="en"] .sheet .bottom { padding-top:4px; }
 }
-html[lang="en"] .guess-module>div { gap:6px 10px; }
-html[lang="en"] .guess-item { font-size:1.08em; font-variant-numeric:tabular-nums; }
+html[lang="en"] .guess-modules { display:grid; gap:5px; margin:5px 0; overflow-x:auto; }
+html[lang="en"] .guess-module { display:grid; grid-template-columns:66px 1fr; gap:8px; }
+html[lang="en"] .guess-module>div { display:grid; grid-template-columns:repeat(22,minmax(26px,1fr)); }
+html[lang="en"] .guess-item { font-size:12px; font-variant-numeric:tabular-nums; padding:0; background:none; gap:2px; justify-content:center; }
+html[lang="en"] .guess-item .q-prefix { display:none; }
+html[lang="en"] .guess-module strong { font-size:12px; position:sticky; left:0; background:#f5f1fc; }
+@media screen {
+  html[lang="en"] .guess-module>div { display:flex; flex-wrap:nowrap; gap:0; }
+  html[lang="en"] .guess-item { flex:0 0 32px; }
+}
 @media print {
-  html[lang="en"] .guess-modules { display:grid; gap:5px; margin:5px 0; }
-  html[lang="en"] .guess-module { display:grid; grid-template-columns:66px 1fr; gap:8px; }
-  html[lang="en"] .guess-module>div { display:grid; grid-template-columns:repeat(11,1fr); gap:4px 10px; }
-  html[lang="en"] .guess-item { font-size:13px; gap:3px; justify-content:center; background:white; }
-  html[lang="en"] .guess-item .q-prefix { display:none; }
-  html[lang="en"] .guess-module strong { font-size:12px; }
+  html[lang="en"] .guess-modules { overflow:visible; }
+  html[lang="en"] .guess-module>div { gap:0; }
+  html[lang="en"] .guess-module strong { position:static; background:none; }
 }
 </style><body class="preview"><div id="view"></div><script type="module" src="seven-report.js?v=10"></script></body></html>
