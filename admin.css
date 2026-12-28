@@ -699,3 +699,19 @@ body.admin-view:has(#dashboard:not([hidden])) > .bar {
   .admin-view[data-admin-subject="verbal"] .calendar-cell-title { width:auto; }
   .admin-view[data-admin-subject="verbal"] :is(.calendar-cell-title > *, .calendar-owner-tag) { display:none; }
 }
+
+dialog.math-publish { width: min(34rem, 94vw); box-sizing: border-box; padding: clamp(16px, 4vw, 28px); border: 0; border-radius: 18px; color: #33282a; }
+.math-publish::backdrop { background: rgb(31 19 24 / 50%); }
+.math-publish h2 { font-size: 1.3rem; color: #78191c; margin: 0; }
+.math-publish .publish-set { padding: .85rem; border: 1px solid #ebdfd4; border-radius: 12px; margin-bottom: .65rem; overflow-wrap: anywhere; }
+.math-publish .publish-set strong { color: #914500; }
+.math-publish .publish-set .ready { color: #096249; }
+.math-publish label { display: block; margin: .7rem 0 0; font-size: .94rem; }
+.math-publish input { box-sizing: border-box; width: 100%; min-height: 44px; padding: .5rem; font-size: 1rem; }
+.math-publish small { color: #605650; }
+.math-publish [hidden] { display: none !important; }
+.math-publish .actions button { flex: 1 1 auto; min-height: 44px; }
+@media (max-width: 560px) { .math-publish .actions button { width: 100%; } }
+.math-publish form { gap: .75rem; }
+.math-publish .publish-set, .math-publish [role=status] { margin: 0; }
+.math-publish [role=status]:empty { display: none; }

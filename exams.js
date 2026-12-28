@@ -1,7 +1,7 @@
 import { instructions, mathTools } from './math-tools.js?v=1';
 import { displayTitle } from './seven-name.js?v=1';
 import { verbalTags } from './verbal-skills.js';
-import { examFields, roundError } from './round-exams.js?v=3';
+import { examFields, roundError, confirmMathDocuments } from './round-exams.js?v=4';
 import { adminIcon, adminPopup, closeAdminPopup } from './admin-ui.js?v=9';
 import { createExamClock } from './exam-clock.js?v=1';
 import { mathRoom, showDocuments } from './math-room.js?v=3';
@@ -79,7 +79,7 @@ function questionTags(editor, subjects) {
   return { load, read };
 }
 
-export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish } = {}) {
+export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish, onRoundChange } = {}) {
   const dialog = byId('exam-dialog');
   const body = byId('exam-dialog-body');
   const status = byId('exam-dialog-status');
@@ -1719,13 +1719,25 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       event.preventDefault();
       if (button.disabled) return;
       button.disabled = true;
-      const {data:result,error} = await db.rpc('admin_save_round_exams', {
-        p_slot:slot.id, p_values:null, ...selection()
-      });
-      if (request !== dialogRequest) return;
-      button.disabled = false;
-      if (!error && result === 'saved') return reopen(0, true);
-      status.textContent = roundError(error) || 'บันทึกไม่สำเร็จ';
+      const current = () => request === dialogRequest && dialog.open;
+      try {
+        const selected = selection();
+        const action = verbal ? 'open' : await confirmMathDocuments(db, slot.id, selected, current);
+        if (!current() || action === 'cancel') return;
+        const {data:result,error} = await db.rpc('admin_save_round_exams', {
+          p_slot:slot.id, p_values:action === 'draft' ? {save_as_draft:true} : null, ...selected
+        });
+        if (!current()) return;
+        if (!error && result === 'saved') {
+          if (!verbal) onRoundChange?.();
+          return reopen(0, true);
+        }
+        status.textContent = roundError(error) || 'บันทึกไม่สำเร็จ';
+      } catch (err) {
+        if (current()) status.textContent = err.message || 'บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง';
+      } finally {
+        button.disabled = false;
+      }
     });
     if (sets.selected?.length === 2) {
       add(body, 'h3', 'ผลสอบแยกตามชุด');

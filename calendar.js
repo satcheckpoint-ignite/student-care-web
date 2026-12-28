@@ -1,4 +1,4 @@
-import { examFields, roundError } from './round-exams.js?v=3';
+import { examFields, roundError, confirmMathDocuments } from './round-exams.js?v=4';
 import { t, dateFormatter } from './student-language.js?v=11';
 import { rwCounts, dailySeats, adminPopup, closeAdminPopup, adminSession, updateSessionState, slotState, stateText } from './admin-ui.js?v=9';
 // Match the topic at the start of a round title, including numbered sets.
@@ -176,10 +176,11 @@ export function createCalendar(db, openExam, onBookingChange) {
     form.elements.end_time.value = localInput(slot.ends_at).slice(11);
     form.elements.lesson_title.value = slot.lesson_title;
     form.elements.lesson_details.value = slot.lesson_details;
-    form.elements.is_open.checked = slot.is_open;
+    form.elements.is_open.checked = slot.is_open || slot.paused;
     byId('calendar-editor-title').textContent = 'แก้ไขช่วงเวลา';
     reset.hidden = false;
     showEditor('แก้ไขรอบเรียน');
+    if (slot.paused) status.textContent = 'พักรับจองชั่วคราว · กดบันทึกช่วงเวลาเพื่อเพิ่มเอกสาร หรือบันทึกเป็นร่าง';
     form.elements.lesson_title.focus();
   }
 
@@ -402,7 +403,7 @@ export function createCalendar(db, openExam, onBookingChange) {
     }) : null;
     const cancellationRequest = user.subject === 'verbal' ? db.rpc('v_slot_status',{
       p_start:new Date(month - BANGKOK_OFFSET).toISOString(),p_end:new Date(monthEnd - BANGKOK_OFFSET).toISOString()
-    }) : user.role === 'admin' ? db.from('calendar_slots').select('id,cancelled_at')
+    }) : user.role === 'admin' ? db.from('calendar_slots').select('id,cancelled_at,is_open')
       .gte('starts_at', new Date(month - BANGKOK_OFFSET).toISOString())
       .lt('starts_at', new Date(monthEnd - BANGKOK_OFFSET).toISOString()) : null;
     const studentCancelled = user.role === 'student' ? db.from('calendar_cancelled_rounds')
@@ -422,6 +423,7 @@ export function createCalendar(db, openExam, onBookingChange) {
       student ? db.rpc('my_learning_history').select('topic') : null
     ]);
     const actions = new Map((actionResult?.data || []).map(row => [row.id, row.action]));
+    const enabled = new Set((cancellation?.data || []).filter(s=>s.is_open).map(s=>s.id));
     const cancellationBySlot = new Map((cancellation?.data || []).map(s => [s.id, s.cancelled_at]));
     if (version !== request) return;
     if (student && bangkokDay() !== currentDay) return load();
@@ -457,7 +459,7 @@ export function createCalendar(db, openExam, onBookingChange) {
       const key = Date.parse(localInput(slot.starts_at).slice(0, 10));
       if (!slotsByDay.has(key)) slotsByDay.set(key, []);
       if (isRWAdmin()) slot.rwCounts = rwCounts(slot.day_bookings || []);
-      slotsByDay.get(key).push({ ...slot, cleanup: actions.get(slot.id), cancellationAvailable: cancellationBySlot.has(slot.id), cancelled: !!cancellationBySlot.get(slot.id), owners: settings.get(slot.id)?.names || [], ownersLoaded: !owners?.error,
+      slotsByDay.get(key).push({ ...slot, paused: !slot.is_open && enabled.has(slot.id) && !isRWAdmin(), cleanup: actions.get(slot.id), cancellationAvailable: cancellationBySlot.has(slot.id), cancelled: !!cancellationBySlot.get(slot.id), owners: settings.get(slot.id)?.names || [], ownersLoaded: !owners?.error,
         legacy: !!owners?.legacy, online_url: settings.get(slot.id)?.online_url,
         handout_url: settings.get(slot.id)?.handout_url, onsite_location: settings.get(slot.id)?.onsite_location });
     }
@@ -614,6 +616,10 @@ export function createCalendar(db, openExam, onBookingChange) {
       adminSession(item, slot, heading.textContent, summary, slots.length > 1, roster,
         update => slotEditor(slot, update));
       updateSessionState(item, slot, adminCutoff(slot));
+      if (slot.math && !slot.cancelled && !slot.is_open && Date.parse(slot.starts_at) > Date.now()) {
+        add(item.querySelector('.admin-capacity'), 'strong', slot.paused
+          ? 'พักรับจองจนกว่าเอกสารจะครบ · กดแก้ไขเพื่อจัดการ' : 'ร่าง · ยังไม่เปิดรับจอง');
+      }
     }
     for (const slot of slots) {
       const item = add(details, 'article', '');
@@ -811,12 +817,20 @@ export function createCalendar(db, openExam, onBookingChange) {
       is_open: form.elements.is_open.checked,
     };
     save.disabled = true;
+    const ticket = generation;
+    const current = () => owner === user && ticket === generation;
+    const selected = editing ? null : selection?.();
     try {
+      if (values.is_open && owner.subject !== 'verbal') {
+        const action = await confirmMathDocuments(db, editing, selected, current);
+        if (!current() || action === 'cancel') return;
+        if (action === 'draft') values.is_open = form.elements.is_open.checked = false;
+      }
       const { error } = editing
         ? owner.subject === 'verbal' ? await db.rpc('v_edit_slot',{p_id:editing,p_values:values}) : await db.rpc('admin_math_schedule',{p_slot:editing,p_values:values})
         : owner.subject === 'verbal' ? await db.rpc('v_create_slot',{p_values:values})
-        : await db.rpc('admin_save_round_exams', {p_slot:null,p_values:values,...selection()});
-      if (user !== owner) return;
+        : await db.rpc('admin_save_round_exams', {p_slot:null,p_values:values,...selected});
+      if (!current()) return;
       if (error) {
         status.textContent = roundError(error) || (error.message === 'booked_day_cannot_change'
           ? 'รอบนี้มีผู้จองแล้ว จึงย้ายไปวันอื่นไม่ได้'
@@ -829,7 +843,10 @@ export function createCalendar(db, openExam, onBookingChange) {
       }
       closeAdminPopup();
       await load(bangkokDay(start));
-      if (user === owner && !status.textContent) status.textContent = 'บันทึกช่วงเวลาแล้ว';
+      if (user === owner && !status.textContent) status.textContent = !values.is_open && owner.subject !== 'verbal'
+        ? 'บันทึกเป็นร่างแล้ว · ยังไม่เปิดรับจอง' : 'บันทึกช่วงเวลาแล้ว';
+    } catch (err) {
+      if (current()) status.textContent = err.message || 'บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง';
     } finally {
       save.disabled = false;
     }
