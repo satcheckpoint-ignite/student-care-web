@@ -1,4 +1,4 @@
-import { mathRoom } from './math-room.js?v=2';
+import { mathRoom } from './math-room.js?v=3';
 import { displayTitle } from './seven-name.js?v=1';
 import { createRWBookings } from './rw-booking.js?v=4';
 import { createPracticeBank } from './verbal-practice.js?v=11';
@@ -11,7 +11,7 @@ import { t, dateFormatter, setLanguage } from './student-language.js?v=11';
 import { projectUrl, publishableKey } from './config.js';
 import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=57';
 import { createOperations } from './operations.js?v=12';
-import { createExams } from './exams.js?v=101';
+import { createExams } from './exams.js?v=102';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');

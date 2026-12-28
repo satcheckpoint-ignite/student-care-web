@@ -3,32 +3,47 @@ export function showDocuments(info, link, label) {
   for (const item of info.handouts || [{url:info.handout_url}]) {
     if (!/^https?:\/\/\S+$/i.test(item.url || '') || seen.has(item.url)) continue;
     seen.add(item.url);
-    link(item.url, item.title ? label + ' · ' + item.title : label);
+    link(item.url, item.title ? (label ? label + ' · ' : '') + item.title : label);
   }
   return seen.size;
 }
 
 // Only the server may release the Zoom URL. Timers here merely refresh the display.
 export function mathRoom(db, host, slot, initial) {
-  const en = document.documentElement.lang === 'en';
   function render(info) {
+    const en = document.documentElement.lang === 'en';
     host.replaceChildren();
     if (!info?.unlocked) return;
     const starts = Date.parse(info.opens_at);
     const ends = Date.parse(info.ends_at);
     const clock = new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'}).format(starts);
-    function link(href,label) {
+    const panel = document.createElement('section');
+    panel.className = 'math-materials';
+    host.append(panel);
+    const done = document.createElement('strong');
+    const n = info.required;
+    const count = n > 0 && n === info.submitted ? ' ('+n+'/'+n+(en ? (n===1?' set':' sets') : ' ชุด')+')' : '';
+    done.textContent = '✓ ' + (en ? 'All exams submitted' : 'ส่งข้อสอบครบแล้ว') + count;
+    const heading = document.createElement('b');
+    heading.textContent = en ? 'Class materials' : 'เอกสารประกอบการเรียน';
+    const downloads = document.createElement('div');
+    downloads.className = 'math-downloads';
+    panel.append(done,heading,downloads);
+    function link(href,label,parent=panel) {
       if (!/^https?:\/\/\S+$/i.test(href || '')) return;
       const a = document.createElement('a');
       a.href = href;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
-      a.textContent = label + ' ↗';
-      host.append(a);
+      a.textContent = label;
+      parent.append(a);
     }
-    if (info.online_url) link(info.online_url,en?'Join Online':'เข้าห้องเรียน Online');
-    if (!showDocuments(info, link, en?'Download handout':'ดาวน์โหลดเอกสารประกอบการสอน'))
-      host.append(en?'Handout not posted yet':'ยังไม่ได้ระบุลิงก์เอกสารประกอบการสอน');
+    const posted = showDocuments(info, (href,title) => {
+      const name = title.replace(/^Checkpoint\s*\d*\s*·\s*/i,'');
+      link(href,(en?'Download ':'ดาวน์โหลด ')+(name || (en?'handout':'เอกสาร')),downloads);
+    }, '');
+    if (!posted) downloads.append(en?'Handouts have not been posted yet.':'ยังไม่มีเอกสารประกอบการเรียน');
+    if (info.online_url) link(info.online_url,en?'Join Online ↗':'เข้าห้องเรียน Online ↗');
     if (Date.now() >= ends) return;
     if (!info.online_url) {
       const note = document.createElement('span');
@@ -36,7 +51,7 @@ export function mathRoom(db, host, slot, initial) {
         ? (en?'The class link opens at '+clock+' (Thailand time). We will also notify you by email.'
           :'ลิงก์เข้าเรียนจะเปิดเวลา '+clock+' น. และระบบจะแจ้งเตือนผ่านอีเมลอีกครั้ง')
         : (en?'Waiting for the instructor to post the link':'รอผู้สอนบันทึกลิงก์เข้าเรียน');
-      host.append(note);
+      panel.append(note);
     }
     const delay = starts>Date.now() ? Math.min(60000,starts-Date.now()+250) : 15000;
     setTimeout(refresh,delay);

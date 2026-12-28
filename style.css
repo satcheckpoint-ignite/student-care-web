@@ -1120,3 +1120,25 @@ body:has(.seven-report[open]){overflow:hidden}
     .cp-math .math-directions :is(th,td) { padding:.15rem; overflow-wrap:anywhere; }
   }
 }
+
+.math-materials {
+  flex: 1 1 100%; min-width: 0; display: grid; gap: .65rem;
+  padding: 1rem; border: 1px solid #e8dfd4; border-radius: 14px;
+  background: #fffcf7; color: #33282a; text-align: left; overflow-wrap: anywhere;
+}
+.math-materials > strong { color: #096249; font-size: 1rem; }
+.math-materials > span { color: #625651; font-size: .92rem; line-height: 1.55; }
+.math-downloads { display: flex; flex-wrap: wrap; gap: .6rem; }
+.math-materials .math-downloads a {
+  display: inline-flex; justify-content: center; align-items: center; gap: .45rem;
+  padding: .65rem 1rem; min-height: 44px; border-radius: 10px; box-sizing: border-box;
+  background: #ffc629; color: #351e15; font-weight: 700; text-decoration: none;
+  line-height: 1.4; max-width: 100%; white-space: normal;
+}
+.math-materials .math-downloads a::before {
+  content: ''; width: 18px; height: 18px; flex: none;
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23351e15' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4'/%3E%3C/svg%3E");
+}
+.math-materials .math-downloads a:hover { background: #ffb906; }
+.math-materials .math-downloads a:focus-visible { outline: 3px solid #78191c; outline-offset: 2px; }
+@media (max-width: 560px) { .math-materials .math-downloads a { width: 100%; } }

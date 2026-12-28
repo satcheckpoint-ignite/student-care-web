@@ -27,7 +27,7 @@ begin
  result:=pg_temp.math_submission_gate(a,online);
  if result->'resources' ?| array['online_url','handout_url'] or result#>>'{resources,submitted}' is distinct from '0' then raise exception 'unsubmitted'; end if;
  insert into pg_temp.exam_submissions values(a,learner,now());
- if pg_temp.math_submission_gate(a,online)->'resources' is distinct from (online->'resources'||'{"unlocked":true}'::jsonb) then raise exception 'single'; end if;
+ if pg_temp.math_submission_gate(a,online)->'resources' is distinct from (online->'resources'||'{"unlocked":true,"submitted":1,"required":1}'::jsonb) then raise exception 'single'; end if;
  insert into pg_temp.slot_exams values(b);
  foreach unit_id in array array[a,b] loop
    result:=pg_temp.math_submission_gate(unit_id,online);
@@ -35,7 +35,7 @@ begin
       or result->'review' is distinct from online->'review' then raise exception 'partial'; end if;
  end loop;
  insert into pg_temp.exam_submissions select b,student_id,now() from pg_temp.exam_seats where slot_id=a;
- if pg_temp.math_submission_gate(b,online)->'resources' is distinct from (online->'resources'||'{"unlocked":true}'::jsonb)
+ if pg_temp.math_submission_gate(b,online)->'resources' is distinct from (online->'resources'||'{"unlocked":true,"submitted":2,"required":2}'::jsonb)
  or pg_temp.math_submission_gate(a,online)#>>'{resources,unlocked}' is distinct from 'true' then raise exception 'both'; end if;
  update pg_temp.exam_submissions set submitted_at=((current_date+1+time '16:00') at time zone 'Asia/Bangkok') where slot_id=b;
  if pg_temp.math_submission_gate(a,online)#>>'{resources,unlocked}' is distinct from 'false' then raise exception 'deadline'; end if;
