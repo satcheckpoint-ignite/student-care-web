@@ -1,10 +1,10 @@
 import { instructions, mathTools } from './math-tools.js?v=1';
 import { displayTitle } from './seven-name.js?v=1';
 import { verbalTags } from './verbal-skills.js';
-import { examFields, roundError } from './round-exams.js?v=1';
+import { examFields, roundError } from './round-exams.js?v=3';
 import { adminIcon } from './admin-ui.js?v=4';
 import { createExamClock } from './exam-clock.js?v=1';
-import { mathRoom } from './math-room.js?v=1';
+import { mathRoom, showDocuments } from './math-room.js?v=2';
 import { createSeven, sevenTags, sevenWindow } from './seven.js?v=25';
 import { t, dateFormatter } from './student-language.js?v=11';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=17';
@@ -339,6 +339,18 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     });
   }
 
+  const doc = author.elements.math_handout;
+  const practiceOnly = author.elements.practice_only;
+  const mathSet = () => collection === 'exams' && !verbal;
+  function documentFields() {
+    byId('math-set-options').hidden = !mathSet();
+    practiceOnly.parentElement.hidden = practiceOnly.disabled = !mathSet() || !!selectedExam;
+    const practice = selectedExam ? selectedExam.isPractice : practiceOnly.checked;
+    doc.parentElement.hidden = doc.disabled = !mathSet() || !!practice;
+    doc.required = !doc.disabled;
+  }
+  practiceOnly.onchange = documentFields;
+
   function resetDraft() {
     loadVersion++;
     selectedExam = null;
@@ -351,6 +363,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     author.elements.title.maxLength = titleLimit - (collection === 'seven' ? sevenPrefix.length : 0);
     author.elements.title.readOnly = false;
     author.reset();
+    documentFields();
     sevenFields();
     questions.replaceChildren();
     draft = [];
@@ -472,7 +485,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     const version = ++listVersion;
     const list = byId('exam-list');
     matches.textContent = '';
-    const result = await db.rpc('admin_exam_sets_with_duration');
+    const result = await db.rpc(mathSet() ? 'admin_math_sets' : 'admin_exam_sets_with_duration');
     if (owner !== user || version !== listVersion) return;
     list.replaceChildren();
     if (result.error) {
@@ -533,8 +546,9 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       const row = add(parent, 'div');
       row.className = 'exam-set-row';
       const isSeven = collection === 'seven';
+      exam.isPractice = linked || exam.practice_only;
       const role = isSeven ? (schedule ? (linked ? 'Module 2' : 'Module 1') : 'ยังไม่ผูกชุด')
-        : linked ? 'แบบฝึกหัดเสริม' : 'ต้นฉบับ';
+        : exam.isPractice ? 'แบบฝึกหัดเสริม' : 'ต้นฉบับ';
       const symbol = add(row, 'span');
       symbol.className = 'admin-set-icon';
       symbol.setAttribute('aria-hidden', 'true');
@@ -548,11 +562,12 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       const minutes = exam.duration_minutes ? exam.duration_minutes + t(' นาที ') : 'ยังไม่ได้กำหนดเวลา';
       const meta = add(info, 'small', exam.question_count + ' ข้อ · ' + minutes);
       meta.prepend(adminIcon('time'));
+      if (mathSet() && !exam.isPractice) meta.append(exam.math_handout ? ' · ✓ มีเอกสาร' : ' · ⚠ ยังไม่มีเอกสาร');
       if (schedule) {
         const state = schedule.status==='closed'?'ปิดสอบแล้ว':schedule.status==='locked'?'กำหนดสอบ':'เปิดสอบ';
         meta.append(' · '+state+' '+sevenWindow(schedule, verbal));
       }
-      for (const [label, isCopy] of [['ดูโจทย์', false], ['ทำสำเนา', true]]) {
+      for (const [label, isCopy] of [[mathSet() && !exam.isPractice ? 'ดูโจทย์ / แก้เอกสาร' : 'ดูโจทย์', false], ['ทำสำเนา', true]]) {
         if (linked && isCopy) continue;
         const button = add(row, 'button', label);
         button.type = 'button';
@@ -562,7 +577,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         button.addEventListener('click', () => loadSet(exam, isCopy, button));
       }
       if (schedule) return;
-      if (collection !== 'seven' && !linked) {
+      if (collection !== 'seven' && !exam.isPractice) {
         const label = targets.has(exam.id) ? 'แก้ไขการผูกชุดฝึก' : 'ผูกชุดแบบฝึกหัดเสริม';
         const practice = add(row, 'button', label);
         practice.type = 'button';
@@ -593,6 +608,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
   }
 
   function hasUnsavedChanges() {
+    if (!doc.disabled && doc.value.trim() !== (selectedExam?.math_handout || '')) return true;
     const minutes = author.elements.exam_minutes.value;
     if (selectedExam) return annotationsChanged() || minutes !== String(selectedExam.duration_minutes ?? '');
     return Boolean(minutes || author.elements.title.value.trim() || draft.some(q =>
@@ -637,6 +653,9 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     loadedQuestions = data;
     sevenFields(!isCopy);
     selectedExam = isCopy ? null : exam;
+    practiceOnly.checked = !!(isCopy && exam.isPractice);
+    doc.value = selectedExam?.math_handout || '';
+    documentFields();
     const title = author.elements.title;
     byId('seven-title-hint').hidden = collection !== 'seven' || !isCopy;
     const rawTitle = collection === 'seven' ? exam.title.slice(sevenPrefix.length) : exam.title;
@@ -646,7 +665,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     mode.textContent = isCopy ? 'สร้างสำเนาชุดข้อสอบ' : 'ดูชุดข้อสอบ';
     showAuthorQuestion(0);
     resetButton.hidden = false;
-    saveButton.textContent = isCopy ? 'บันทึกชุดข้อสอบ' : 'บันทึกเวลา แท็ก และวิธีทำ';
+    saveButton.textContent = isCopy ? 'บันทึกชุดข้อสอบ' : !doc.disabled ? 'บันทึกข้อมูลและเอกสาร' : 'บันทึกเวลา แท็ก และวิธีทำ';
     message.textContent = '';
     title.focus();
     if (isCopy) title.select();
@@ -684,7 +703,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     const owner = user;
     const button = saveButton;
     const minutes = author.elements.exam_minutes;
-    if (!minutes.reportValidity()) return;
+    if (!doc.reportValidity() || !minutes.reportValidity()) return;
     const value = collection === 'seven' ? 35 : minutes.value === '' ? null : minutes.valueAsNumber;
     if (collection === 'seven') {
       const bad = draft.findIndex(entry => {
@@ -709,7 +728,10 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       try {
         const changes = annotationsChanged() ? annotations() : null;
         const params = { p_exam_id: exam.id, p_minutes: value };
-        const { data, error } = changes
+        const { data, error } = mathSet()
+          ? await db.rpc('admin_math_set_save', { ...params, p_title:null, p_questions:changes ? loadedQuestions : null,
+              p_notes:changes, p_doc:doc.value.trim(), p_practice:false })
+          : changes
           ? await db.rpc('admin_save_exam_notes', { ...params, p_original: loadedQuestions, p_notes: changes })
           : await db.rpc('admin_set_exam_set_duration', params);
         if (owner !== user) return;
@@ -720,6 +742,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
           return;
         }
         if (changes) loadedQuestions = loadedQuestions.map((q, i) => ({ ...q, ...changes[i] }));
+        if (mathSet()) exam.math_handout = doc.value.trim();
         exam.duration_minutes = value;
         await showSets();
         if (owner === user && !message.textContent) message.textContent = 'บันทึกข้อมูลชุดข้อสอบแล้ว';
@@ -767,7 +790,8 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         message.scrollIntoView({block:'center'});
         return;
       }
-      const { error } = await db.rpc('admin_create_rich_exam', {
+      const { error } = await db.rpc(mathSet() ? 'admin_math_set_save' : 'admin_create_rich_exam', {
+        ...(mathSet() ? {p_exam_id:null, p_notes:null, p_doc:doc.value.trim(), p_practice:practiceOnly.checked} : {}),
         p_title: title, p_questions: values, p_minutes: value,
       });
       if (owner !== user) return;
@@ -923,7 +947,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       add(actions, 'span', info.onsite_location
         ? t('สถานที่เรียน') + ' · ' + info.onsite_location : t('ยังไม่ได้ระบุสถานที่เรียน'));
     }
-    resourceLink(info.handout_url, data.status === 'open' ? 'Open Handout' : t('เปิดเอกสารแจก'));
+    showDocuments(info, resourceLink, data.status === 'open' ? 'Open Handout' : t('เปิดเอกสารแจก'));
     if (data.status === 'ready') add(panel, 'small', t('เปิดลิงก์ได้โดยยังไม่เริ่มจับเวลา'));
   }
 
@@ -1813,6 +1837,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       verbal = profile?.subject === 'verbal';
       sevenPrefix = verbal ? 'Marathon · ' : '7Days11Tests · ';
       seven.setUser(profile);
+      documentFields();
       listVersion++;
       if (!profile) {
         collection = 'exams';

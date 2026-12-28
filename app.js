@@ -1,17 +1,17 @@
-import { mathRoom } from './math-room.js?v=1';
+import { mathRoom } from './math-room.js?v=2';
 import { displayTitle } from './seven-name.js?v=1';
 import { createRWBookings } from './rw-booking.js?v=4';
 import { createPracticeBank } from './verbal-practice.js?v=11';
 import { mountStaff, resetStaff } from './staff.js?v=4';
-import { mountAdmin, resetAdmin } from './admin-ui.js?v=8';
-import { createStudentHome } from './student-home.js?v=25';
+import { mountAdmin, resetAdmin } from './admin-ui.js?v=9';
+import { createStudentHome } from './student-home.js?v=26';
 import { privacy } from './privacy.js?v=2';
 import { createAvatarPicker } from './profile-avatar.js?v=6';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=11';
 import { projectUrl, publishableKey } from './config.js';
-import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=56';
+import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=57';
 import { createOperations } from './operations.js?v=12';
-import { createExams } from './exams.js?v=100';
+import { createExams } from './exams.js?v=101';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');

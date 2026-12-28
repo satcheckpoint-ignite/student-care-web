@@ -6,8 +6,8 @@ create temp table users(id uuid,email text,email_confirmed_at timestamptz) on co
 create temp table math_notice_log(id uuid default gen_random_uuid(),student_id uuid,slot_id uuid,booked_at timestamptz,kind text, unique(student_id,slot_id,booked_at,kind)) on commit drop;
 -- Exercise the installed gate against temporary data without modifying bookings.
 create temp table exam_seats(slot_id uuid,parent_id uuid,student_id uuid,attendance_mode text, booking_day date default current_date+1) on commit drop;
-create temp table round_exam_units(id uuid,parent_id uuid) on commit drop;
-create temp table slot_exams(slot_id uuid) on commit drop;
+create temp table round_exam_units(id uuid,parent_id uuid,ordinal int) on commit drop;
+create temp table slot_exams(slot_id uuid,exam_id uuid) on commit drop;
 create temp table exam_submissions(slot_id uuid,student_id uuid,submitted_at timestamptz) on commit drop;
 do $test$
 declare
@@ -41,6 +41,7 @@ begin
  if pg_temp.math_submission_gate(a,online)#>>'{resources,unlocked}' is distinct from 'false' then raise exception 'deadline'; end if;
 end $test$;
 
+create temp table exam_sets(id uuid,title text,math_handout text) on commit drop;
 do $verify$
 declare src text:=pg_get_functiondef('public.claim_math_zoom()'::regprocedure);
  d timestamptz:='2026-12-29 16:30+07'; a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid();
@@ -48,13 +49,20 @@ declare src text:=pg_get_functiondef('public.claim_math_zoom()'::regprocedure);
 begin
  src:=replace(replace(replace(src,'public.','pg_temp.'),'student_care_private.','pg_temp.'),'auth.users','pg_temp.users');
  src:=replace(src,'pg_temp.preclass_window','student_care_private.preclass_window');
+ execute replace(pg_get_functiondef('student_care_private.math_documents(uuid)'::regprocedure),'student_care_private.','pg_temp.');
  execute replace(src,'now()',quote_literal(d-interval '5 minutes')||'::timestamptz');
  insert into pg_temp.calendar_slots values(a,d+interval '1 minute',d+interval '2 hours',null,'Sample');
  insert into pg_temp.slot_owners values(a,'https://us02web.zoom.us/j/123','https://example.org/doc',1);
  insert into pg_temp.seat_bookings values(a,learner,d-interval '1 hour','online');
  insert into pg_temp.users values(learner,'test@example.invalid',d);
  insert into pg_temp.round_exam_units values(a,a),(b,a);
- insert into pg_temp.slot_exams values(a),(b);
+ insert into pg_temp.slot_exams values(a,a),(b,b);
+ update pg_temp.round_exam_units set ordinal=case when id=a then 1 else 2 end where parent_id=a;
+ insert into pg_temp.exam_sets values(a,'A',''),(b,'B','');
+ if pg_temp.math_documents(a)#>>'{0,url}' is distinct from 'https://example.org/doc' then raise exception 'legacy'; end if;
+ update pg_temp.exam_sets set math_handout='https://example.org/a';
+ if jsonb_array_length(pg_temp.math_documents(a))<>1 then raise exception 'duplicate docs'; end if;
+ update pg_temp.exam_sets set math_handout='https://example.org/b' where id=b;
  insert into pg_temp.exam_submissions values(a,learner,d-interval '31 minutes'),(b,learner,d-interval '31 minutes');
  if pg_temp.claim_math_zoom() is not null then raise exception 'early'; end if;
  update pg_temp.calendar_slots set starts_at=d;
@@ -68,6 +76,7 @@ begin
  if pg_temp.claim_math_zoom() is not null then raise exception 'cancelled'; end if;
  update pg_temp.calendar_slots set cancelled_at=null;
  msg:=pg_temp.claim_math_zoom();
+ if msg#>>'{handouts,1,url}' is distinct from 'https://example.org/b' then raise exception 'two docs'; end if;
  if msg->>'kind' is distinct from 'zoom:1' or pg_temp.claim_math_zoom() is not null then raise exception 'initial or duplicate'; end if;
  update pg_temp.slot_owners set zoom_batch=2;
  if pg_temp.claim_math_zoom()->>'kind' is distinct from 'zoom:2' then raise exception 'resend'; end if;

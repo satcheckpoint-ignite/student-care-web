@@ -103,12 +103,15 @@ function zoomMessage(row) {
   const esc = s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const time = Utilities.formatDate(new Date(row.starts_at),REMINDER_TIMEZONE,'dd/MM/yyyy HH:mm')+'–'+
     Utilities.formatDate(new Date(row.ends_at),REMINDER_TIMEZONE,'HH:mm')+' น. (เวลาไทย)';
-  const doc = /^https?:\/\/\S+$/i.test(row.handout_url||'') ? row.handout_url : '';
+  const docs = new Map();
+  for (const item of row.handouts || [{url:row.handout_url}]) {
+    if (/^https?:\/\/\S+$/i.test(item.url||'')) docs.set(item.url,'เอกสารประกอบการสอน'+(item.title?' · '+item.title:''));
+  }
   const note = 'หากน้องยังไม่ได้ Download เอกสารประกอบการสอน สามารถโหลดได้ที่นี่';
   const join = 'เข้าห้องเรียน Online';
   const button=(url,label)=>'<a style="display:inline-block;padding:12px 18px;border-radius:8px;background:#ffca36;color:#241e20;text-decoration:none" href="'+esc(url)+'">'+label+'</a>';
   return {to:row.email,name:'SAT Checkpoint',subject:'ส่ง Link นัดหมาย Checkpoint SAT Math',
-    body:row.lesson_title+'\n'+time+'\n'+join+' '+row.online_url+(doc?'\n\n'+note+'\nเอกสารประกอบการสอน '+doc:''),
+    body:row.lesson_title+'\n'+time+'\n'+join+' '+row.online_url+(docs.size?'\n\n'+note+'\n'+Array.from(docs,([url,label])=>label+' '+url).join('\n'):''),
     htmlBody:'<div style="font:16px/1.6 sans-serif"><h2>Checkpoint SAT Math</h2><p>'+esc(row.lesson_title)+'<br>'+time+'</p>'+
-      button(row.online_url,join)+(doc?'<p>'+note+'</p>'+button(doc,'เอกสารประกอบการสอน'):'')+'</div>'};
+      button(row.online_url,join)+(docs.size?'<p>'+note+'</p>'+Array.from(docs,([url,label])=>button(url,esc(label))).join('<br>'):'')+'</div>'};
 }

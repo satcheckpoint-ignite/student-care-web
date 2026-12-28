@@ -263,9 +263,6 @@
               </div>
               <label>หัวข้อบทเรียน<input name="lesson_title" maxlength="120" placeholder="เช่น Algebra หรือ Problem Solving" required></label>
               <label>รายละเอียด<textarea name="lesson_details" rows="3" maxlength="500"></textarea></label>
-              <label id="math-doc-field" hidden>ลิงก์เอกสารประกอบการสอน (จำเป็นเมื่อเปิดจอง)
-                <input type="url" name="handout_url" maxlength="2048" placeholder="https://" pattern="https?://.+" disabled>
-              </label>
               <div id="round-choices" hidden></div>
               <label class="calendar-open"><input name="is_open" type="checkbox" checked> เปิดให้นักเรียนเห็น</label>
               <div class="actions">
@@ -386,6 +383,13 @@
             <p>สร้างทีละ Module · 22 ข้อ สูงสุด 35 นาที · สอบได้ 17:00–<span data-series-close>20:00</span> น. เวลาไทย · ระบุ Domain และ Skill ทุกข้อ เมื่อครบสองชุด ให้ผูกชุดและตั้งรหัสผ่านก่อนเผยแพร่</p>
           </div>
           <label>เวลาทำข้อสอบ (นาที)<input name="exam_minutes" type="number" min="1" max="1440"></label>
+          <div id="math-set-options" hidden>
+            <label class="calendar-open"><input type="checkbox" name="practice_only"> แบบฝึกหัดเสริมเท่านั้น (ใช้เปิดรอบเรียนไม่ได้)</label>
+            <label>ลิงก์เอกสารประกอบการเรียน
+              <input name="math_handout" type="url" placeholder="https://" pattern="https?://.+" maxlength="2048" disabled>
+              <small>ใช้กับทุกรอบที่ผูกชุดนี้ รวมถึงรอบที่เปิดไว้แล้ว</small>
+            </label>
+          </div>
           <div class="actions exam-author-navigation" aria-label="เลือกข้อที่จะแก้ไข">
             <button id="exam-previous-question" type="button" class="secondary">ก่อนหน้า</button>
             <span id="exam-question-count" aria-live="polite"></span>
@@ -432,6 +436,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=179"></script>
+  <script type="module" src="app.js?v=180"></script>
 </body>
 </html>

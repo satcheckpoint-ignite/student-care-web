@@ -1,6 +1,6 @@
-import { examFields, roundError } from './round-exams.js?v=2';
+import { examFields, roundError } from './round-exams.js?v=3';
 import { t, dateFormatter } from './student-language.js?v=11';
-import { rwCounts, dailySeats, adminPopup, closeAdminPopup, adminSession, updateSessionState, slotState, stateText } from './admin-ui.js?v=8';
+import { rwCounts, dailySeats, adminPopup, closeAdminPopup, adminSession, updateSessionState, slotState, stateText } from './admin-ui.js?v=9';
 // Match the topic at the start of a round title, including numbered sets.
 export function lessonArtwork(title) {
   const name = String(title).trim().toLowerCase().replace(/[^a-z]+/g, ' ');
@@ -177,7 +177,6 @@ export function createCalendar(db, openExam, onBookingChange) {
     form.elements.lesson_title.value = slot.lesson_title;
     form.elements.lesson_details.value = slot.lesson_details;
     form.elements.is_open.checked = slot.is_open;
-    form.elements.handout_url.value = slot.handout_url || '';
     byId('calendar-editor-title').textContent = 'แก้ไขช่วงเวลา';
     reset.hidden = false;
     showEditor('แก้ไขรอบเรียน');
@@ -185,10 +184,6 @@ export function createCalendar(db, openExam, onBookingChange) {
   }
 
   function showEditor(title) {
-    const doc = form.elements.handout_url;
-    byId('math-doc-field').hidden = doc.disabled = isRWAdmin();
-    form.elements.is_open.onchange = () => { doc.required = !doc.disabled && form.elements.is_open.checked; };
-    form.elements.is_open.onchange();
     status.textContent = '';
     adminPopup(title, [form, status], resetEditor);
   }
@@ -321,15 +316,14 @@ export function createCalendar(db, openExam, onBookingChange) {
     }
     const link = isRWAdmin() ? urlField('ลิงก์นัดหมาย Online', slot.online_url) : null;
     const place = field('สถานที่ Onsite', slot.onsite_location || '', 300);
-    const handout = urlField('ลิงก์เอกสารแจก', slot.handout_url);
-    handout.disabled = slot.legacy;
-    handout.required = !isRWAdmin() && slot.is_open;
+    const handout = isRWAdmin() ? urlField('ลิงก์เอกสารแจก', slot.handout_url) : null;
+    if (handout) handout.disabled = slot.legacy;
     const actions = add(panel, 'div');
     const submit = add(actions, 'button', 'บันทึกข้อมูล');
     submit.type = 'submit';
     const feedback = add(actions, 'span', '');
     feedback.setAttribute('role', 'status');
-    if (slot.legacy) feedback.textContent = 'รัน SQL เพื่อเปิดใช้ลิงก์เอกสารแจก';
+    if (slot.legacy && handout) feedback.textContent = 'รัน SQL เพื่อเปิดใช้ลิงก์เอกสารแจก';
     panel.addEventListener('input', () => { feedback.textContent = ''; });
     panel.addEventListener('submit', async event => {
       event.preventDefault();
@@ -338,9 +332,10 @@ export function createCalendar(db, openExam, onBookingChange) {
         p_slot: slot.id, p_names: names.value.trim(),
         p_online_url: link ? link.value.trim() : slot.online_url || '', p_onsite_location: place.value.trim(),
       };
-      if (!slot.legacy) params.p_handout_url = handout.value.trim();
+      if (!slot.legacy) params.p_handout_url = handout?.value.trim() || '';
       if (link) link.readOnly = true;
-      submit.disabled = names.readOnly = handout.readOnly = place.readOnly = true;
+      submit.disabled = names.readOnly = place.readOnly = true;
+      if (handout) handout.readOnly = true;
       feedback.textContent = 'กำลังบันทึก…';
       try {
         const result = await db.rpc(slot.legacy ? 'admin_save_slot_details' : 'admin_save_slot_resources', params);
@@ -351,7 +346,7 @@ export function createCalendar(db, openExam, onBookingChange) {
         slot.owners = [...new Set(params.p_names.split(',').map(name => name.trim()).filter(Boolean))];
         names.value = slot.owners.join(', ');
         if (link) slot.online_url = link.value.trim();
-        slot.handout_url = handout.value.trim();
+        if (handout) slot.handout_url = handout.value.trim();
         slot.onsite_location = place.value.trim();
         if (panel.isConnected) {
           renderMonth(firstOfMonth(month, 1));
@@ -363,7 +358,8 @@ export function createCalendar(db, openExam, onBookingChange) {
         feedback.textContent = 'บันทึกไม่สำเร็จ กรุณาลองใหม่';
       } finally {
         if (link) link.readOnly = false;
-        submit.disabled = names.readOnly = handout.readOnly = place.readOnly = false;
+        submit.disabled = names.readOnly = place.readOnly = false;
+        if (handout) handout.readOnly = false;
       }
     });
     adminPopup('ข้อมูลรอบเรียน · ' + slot.lesson_title, [panel]);
@@ -816,16 +812,13 @@ export function createCalendar(db, openExam, onBookingChange) {
     };
     save.disabled = true;
     try {
-      if (owner.subject !== 'verbal') values.handout_url = form.elements.handout_url.value.trim();
       const { error } = editing
         ? owner.subject === 'verbal' ? await db.rpc('v_edit_slot',{p_id:editing,p_values:values}) : await db.rpc('admin_math_schedule',{p_slot:editing,p_values:values})
         : owner.subject === 'verbal' ? await db.rpc('v_create_slot',{p_values:values})
         : await db.rpc('admin_save_round_exams', {p_slot:null,p_values:values,...selection()});
       if (user !== owner) return;
       if (error) {
-        status.textContent = roundError(error) || (error.message === 'handout_required'
-          ? 'กรุณาระบุลิงก์เอกสารและผูกชุดข้อสอบก่อนเปิดรับจอง'
-          : error.message === 'booked_day_cannot_change'
+        status.textContent = roundError(error) || (error.message === 'booked_day_cannot_change'
           ? 'รอบนี้มีผู้จองแล้ว จึงย้ายไปวันอื่นไม่ได้'
           : error.message === 'exam_already_open'
           ? 'ข้อสอบเปิดแล้ว จึงเปลี่ยนเวลาเริ่มของรอบไม่ได้'

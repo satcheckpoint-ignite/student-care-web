@@ -28,7 +28,8 @@ export function examFields(host, data) {
     note.textContent = !sets.length ? 'ยังไม่มีชุดข้อสอบที่ใช้ได้ กรุณาสร้างชุดข้อสอบก่อน'
       : !first.value ? 'เลือกข้อสอบอย่างน้อย 1 ชุดก่อนบันทึก'
       : (chosen.length === 2 ? 'จับเวลาและเก็บคะแนนแยกกัน · ' : '') +
-        chosen.map((s,i) => 'ชุดที่ ' + (i+1) + ' ' + (s.duration_minutes ? s.duration_minutes + ' นาที' : 'ทำได้จนปิดรับคำตอบ')).join(' · ');
+        chosen.map((s,i) => 'ชุดที่ ' + (i+1) + ' ' + (s.duration_minutes ? s.duration_minutes + ' นาที' : 'ทำได้จนปิดรับคำตอบ') +
+          ('math_handout' in s ? (s.math_handout ? ' ✓ มีเอกสาร' : ' ⚠ ยังไม่ได้ใส่เอกสารที่ชุดข้อสอบ') : '')).join(' · ');
   }
   first.onchange = second.onchange = update;
   update();

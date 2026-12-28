@@ -22,3 +22,7 @@ const zoom=ctx.zoomMessage({lesson_title:'Class',online_url:'https://zoom.us/j/1
 assert.equal(zoom.subject,'ส่ง Link นัดหมาย Checkpoint SAT Math')
 assert(zoom.htmlBody.includes('pwd=x&amp;z=y') && zoom.body.includes('https://example.org/doc'))
 assert(!zoom.body.includes('ยืนยันนัดวันนี้'))
+const docs=ctx.zoomMessage({lesson_title:'Class',online_url:'https://zoom.us/j/123',handouts:[
+ {title:'A&B',url:'https://example.org/a'}, {title:'B',url:'https://example.org/b'}, {title:'B',url:'https://example.org/b'}]})
+assert(docs.htmlBody.includes('A&amp;B'))
+for(const body of [docs.body,docs.htmlBody]) assert.equal(body.match(/example.org/g).length,2)

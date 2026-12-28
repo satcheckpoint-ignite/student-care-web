@@ -1,3 +1,13 @@
+export function showDocuments(info, link, label) {
+  const seen = new Set();
+  for (const item of info.handouts || [{url:info.handout_url}]) {
+    if (!/^https?:\/\/\S+$/i.test(item.url || '') || seen.has(item.url)) continue;
+    seen.add(item.url);
+    link(item.url, item.title ? label + ' · ' + item.title : label);
+  }
+  return seen.size;
+}
+
 // Only the server may release the Zoom URL. Timers here merely refresh the display.
 export function mathRoom(db, host, slot, initial) {
   const en = document.documentElement.lang === 'en';
@@ -17,8 +27,8 @@ export function mathRoom(db, host, slot, initial) {
       host.append(a);
     }
     if (info.online_url) link(info.online_url,en?'Join Online':'เข้าห้องเรียน Online');
-    if (info.handout_url) link(info.handout_url,en?'Download handout':'ดาวน์โหลดเอกสารประกอบการสอน');
-    else host.append(en?'Handout not posted yet':'ยังไม่ได้ระบุลิงก์เอกสารประกอบการสอน');
+    if (!showDocuments(info, link, en?'Download handout':'ดาวน์โหลดเอกสารประกอบการสอน'))
+      host.append(en?'Handout not posted yet':'ยังไม่ได้ระบุลิงก์เอกสารประกอบการสอน');
     if (Date.now() >= ends) return;
     if (!info.online_url) {
       const note = document.createElement('span');

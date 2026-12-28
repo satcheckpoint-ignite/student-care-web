@@ -260,8 +260,7 @@ export function adminSession(item, slot, date, summary, multiple, roster, openSe
     info.append(resourceLine('person', 'ผู้รับผิดชอบ', slot.owners.join(', ')),
       ...(slot.math ? [] : [resourceLine('video', 'นัดหมาย Online', slot.online_url, 'เปิดลิงก์')]),
       resourceLine('pin', 'สถานที่ Onsite', slot.onsite_location),
-      resourceLine('paper', 'เอกสารแจก', slot.handout_url, 'ดูเอกสาร'));
-    if (slot.math && !slot.handout_url) info.append(el('strong','math-missing','ยังไม่มีเอกสารประกอบการสอน · กรุณาแก้ไขข้อมูล'));
+      ...(slot.math ? [] : [resourceLine('paper', 'เอกสารแจก', slot.handout_url, 'ดูเอกสาร')]));
   }
   update();
   const actions = el('div', 'admin-round-actions');
