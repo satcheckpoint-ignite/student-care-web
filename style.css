@@ -1087,3 +1087,36 @@ body:has(.seven-report[open]){overflow:hidden}
 @media (min-width:651px) and (max-width:780px) and (max-height:500px) {
   .cp-math:not([data-seven]) .cp-head>strong { display:none; }
 }
+
+/* Compact controls only on short, landscape touch screens. */
+@media (orientation:landscape) and (pointer:coarse) and (min-width:520px) and (max-width:960px) and (max-height:500px) {
+  .cp-math[data-size="Small"] { --question-size:.75rem; }
+  .cp-math[data-size="Standard"] { --question-size:.875rem; }
+  .cp-math[data-size="Large"] { --question-size:1rem; }
+  .cp-mode.cp-math .cp-head { display:flex; flex-wrap:wrap; gap:.25rem; }
+  .cp-mode.cp-math :is(.cp-head,.cp-foot) { padding-block:0; }
+  .cp-mode.cp-math .cp-foot { padding-bottom:env(safe-area-inset-bottom); }
+  .cp-mode.cp-math .cp-head div { gap:.2rem; font-size:.94rem; }
+  .cp-mode.cp-math .cp-head>div:first-of-type { margin-inline:auto; }
+  .cp-mode.cp-math :is(.cp-head,.cp-foot,.cp-bar) button.secondary,
+  .cp-mode.cp-math .cp-foot button.primary { min-height:40px; padding:.2rem .45rem; font-size:.84rem; }
+  .cp-mode.cp-math .cp-head .cp-sizes button { min-width:36px; }
+  .cp-math .cp-desk { padding-block:.35rem; }
+  .cp-mode.cp-math .cp-sheet details { margin-bottom:.15rem; }
+  .cp-math .cp-meter { margin:.2rem 0 .3rem; }
+  .cp-math .cp-bar { padding:0 .4rem; }
+  .cp-math .cp-option { margin:.2rem 0; }
+  .cp-math .exam-question-text { margin-bottom:.35rem; }
+  .cp-mode.cp-math .math-directions { top:3rem; max-height:calc(100dvh - 6rem); font-size:.8125rem; }
+  .cp-math .math-directions summary { padding:.35rem 0; font-size:.875rem; }
+  .cp-math .math-directions table { font-size:.8125rem; }
+  @media (max-width:800px) {
+    .cp-math .cp-head>strong { display:none; }
+  }
+  @media (max-width:650px) {
+    .cp-mode.cp-math .cp-desk { flex-wrap:nowrap; }
+    .cp-mode.cp-math .cp-sheet { flex-basis:0; }
+    .cp-mode.cp-math .math-directions { position:sticky; flex-basis:43%; padding-inline:.4rem; }
+    .cp-math .math-directions :is(th,td) { padding:.15rem; overflow-wrap:anywhere; }
+  }
+}
