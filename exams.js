@@ -2,7 +2,7 @@ import { instructions, mathTools } from './math-tools.js?v=1';
 import { displayTitle } from './seven-name.js?v=1';
 import { verbalTags } from './verbal-skills.js';
 import { examFields, roundError } from './round-exams.js?v=3';
-import { adminIcon } from './admin-ui.js?v=4';
+import { adminIcon, adminPopup, closeAdminPopup } from './admin-ui.js?v=9';
 import { createExamClock } from './exam-clock.js?v=1';
 import { mathRoom, showDocuments } from './math-room.js?v=3';
 import { createSeven, sevenTags, sevenWindow } from './seven.js?v=25';
@@ -339,17 +339,11 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     });
   }
 
-  const doc = author.elements.math_handout;
   const practiceOnly = author.elements.practice_only;
   const mathSet = () => collection === 'exams' && !verbal;
   function documentFields() {
-    byId('math-set-options').hidden = !mathSet();
-    practiceOnly.parentElement.hidden = practiceOnly.disabled = !mathSet() || !!selectedExam;
-    const practice = selectedExam ? selectedExam.isPractice : practiceOnly.checked;
-    doc.parentElement.hidden = doc.disabled = !mathSet() || !!practice;
-    doc.required = !doc.disabled;
+    byId('math-set-options').hidden = practiceOnly.disabled = !mathSet() || !!selectedExam;
   }
-  practiceOnly.onchange = documentFields;
 
   function resetDraft() {
     loadVersion++;
@@ -479,6 +473,61 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     picker.showModal();
   }
 
+  function manageDocument(exam) {
+    const owner = user;
+    const form = document.createElement('form');
+    add(form, 'strong', displayTitle(exam.title));
+    const label = add(form, 'label', 'ลิงก์เอกสารประกอบการเรียน');
+    const input = add(label, 'input');
+    input.type = 'url';
+    input.required = true;
+    input.maxLength = 2048;
+    input.placeholder = 'https://';
+    input.value = exam.math_handout || '';
+    add(form, 'small', 'ใช้กับทุกรอบที่ผูกชุดต้นฉบับนี้ รวมถึงรอบที่เปิดไว้แล้ว');
+    const feedback = add(form, 'p');
+    feedback.setAttribute('role', 'status');
+    const actions = add(form, 'div');
+    actions.className = 'actions';
+    const save = add(actions, 'button', 'บันทึกลิงก์');
+    save.type = 'submit';
+    const cancel = add(actions, 'button', 'ยกเลิก');
+    cancel.type = 'button';
+    cancel.className = 'secondary';
+    cancel.onclick = closeAdminPopup;
+    input.oninput = () => input.setCustomValidity('');
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (owner !== user || save.disabled) return;
+      const url = input.value.trim();
+      if (!/^https?:\/\/[^/\s]+\S*$/i.test(url)) {
+        input.setCustomValidity('กรุณาใส่ลิงก์ที่ขึ้นต้นด้วย https:// หรือ http://');
+        input.reportValidity();
+        return;
+      }
+      save.disabled = input.readOnly = true;
+      feedback.textContent = 'กำลังบันทึก…';
+      const { data, error } = await db.rpc('admin_math_handout', {
+        p_exam_id: exam.id, p_url: url, p_previous: exam.math_handout || '',
+      });
+      if (owner !== user) return;
+      if (data === 'saved' && !error) {
+        if (form.isConnected) closeAdminPopup();
+        await showSets();
+        if (owner === user && !message.textContent) message.textContent = 'บันทึกลิงก์เอกสารแล้ว · ' + displayTitle(exam.title);
+        return;
+      }
+      save.disabled = input.readOnly = false;
+      if (data === 'conflict' || data === 'unavailable') {
+        feedback.textContent = 'ข้อมูลชุดนี้เปลี่ยนไปแล้ว กรุณาปิดหน้าต่างแล้วเลือกชุดอีกครั้ง';
+        save.disabled = true;
+        await showSets();
+      } else feedback.textContent = 'บันทึกไม่สำเร็จ กรุณาตรวจสอบลิงก์แล้วลองอีกครั้ง';
+    };
+    adminPopup('จัดการเอกสาร', [form]);
+    input.focus();
+  }
+
   async function showSets() {
     if (user?.role !== 'admin') return;
     const owner = user;
@@ -567,7 +616,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         const state = schedule.status==='closed'?'ปิดสอบแล้ว':schedule.status==='locked'?'กำหนดสอบ':'เปิดสอบ';
         meta.append(' · '+state+' '+sevenWindow(schedule, verbal));
       }
-      for (const [label, isCopy] of [[mathSet() && !exam.isPractice ? 'ดูโจทย์ / แก้เอกสาร' : 'ดูโจทย์', false], ['ทำสำเนา', true]]) {
+      for (const [label, isCopy] of [['ดูโจทย์', false], ['ทำสำเนา', true]]) {
         if (linked && isCopy) continue;
         const button = add(row, 'button', label);
         button.type = 'button';
@@ -577,6 +626,13 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         button.addEventListener('click', () => loadSet(exam, isCopy, button));
       }
       if (schedule) return;
+      if (mathSet() && !exam.isPractice) {
+        const manage = add(row, 'button', 'จัดการเอกสาร');
+        manage.type = 'button';
+        manage.prepend(adminIcon('paper'));
+        manage.setAttribute('aria-label', 'จัดการเอกสาร ' + displayTitle(exam.title));
+        manage.onclick = () => manageDocument(exam);
+      }
       if (collection !== 'seven' && !exam.isPractice) {
         const label = targets.has(exam.id) ? 'แก้ไขการผูกชุดฝึก' : 'ผูกชุดแบบฝึกหัดเสริม';
         const practice = add(row, 'button', label);
@@ -608,10 +664,9 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
   }
 
   function hasUnsavedChanges() {
-    if (!doc.disabled && doc.value.trim() !== (selectedExam?.math_handout || '')) return true;
     const minutes = author.elements.exam_minutes.value;
     if (selectedExam) return annotationsChanged() || minutes !== String(selectedExam.duration_minutes ?? '');
-    return Boolean(minutes || author.elements.title.value.trim() || draft.some(q =>
+    return Boolean((!practiceOnly.disabled && practiceOnly.checked) || minutes || author.elements.title.value.trim() || draft.some(q =>
       q.prompt.value.trim() || q.tags.read().length || q.solution.value.trim() || q.grid.value.trim() || q.kind.value === 'grid' || q.choices.some(c => c.value.trim()) || q.correct.value !== ''));
   }
 
@@ -654,7 +709,6 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     sevenFields(!isCopy);
     selectedExam = isCopy ? null : exam;
     practiceOnly.checked = !!(isCopy && exam.isPractice);
-    doc.value = selectedExam?.math_handout || '';
     documentFields();
     const title = author.elements.title;
     byId('seven-title-hint').hidden = collection !== 'seven' || !isCopy;
@@ -665,7 +719,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     mode.textContent = isCopy ? 'สร้างสำเนาชุดข้อสอบ' : 'ดูชุดข้อสอบ';
     showAuthorQuestion(0);
     resetButton.hidden = false;
-    saveButton.textContent = isCopy ? 'บันทึกชุดข้อสอบ' : !doc.disabled ? 'บันทึกข้อมูลและเอกสาร' : 'บันทึกเวลา แท็ก และวิธีทำ';
+    saveButton.textContent = isCopy ? 'บันทึกชุดข้อสอบ' : 'บันทึกเวลา แท็ก และวิธีทำ';
     message.textContent = '';
     title.focus();
     if (isCopy) title.select();
@@ -703,7 +757,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     const owner = user;
     const button = saveButton;
     const minutes = author.elements.exam_minutes;
-    if (!doc.reportValidity() || !minutes.reportValidity()) return;
+    if (!minutes.reportValidity()) return;
     const value = collection === 'seven' ? 35 : minutes.value === '' ? null : minutes.valueAsNumber;
     if (collection === 'seven') {
       const bad = draft.findIndex(entry => {
@@ -730,7 +784,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         const params = { p_exam_id: exam.id, p_minutes: value };
         const { data, error } = mathSet()
           ? await db.rpc('admin_math_set_save', { ...params, p_title:null, p_questions:changes ? loadedQuestions : null,
-              p_notes:changes, p_doc:doc.value.trim(), p_practice:false })
+              p_notes:changes, p_doc:null, p_practice:false })
           : changes
           ? await db.rpc('admin_save_exam_notes', { ...params, p_original: loadedQuestions, p_notes: changes })
           : await db.rpc('admin_set_exam_set_duration', params);
@@ -742,7 +796,6 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
           return;
         }
         if (changes) loadedQuestions = loadedQuestions.map((q, i) => ({ ...q, ...changes[i] }));
-        if (mathSet()) exam.math_handout = doc.value.trim();
         exam.duration_minutes = value;
         await showSets();
         if (owner === user && !message.textContent) message.textContent = 'บันทึกข้อมูลชุดข้อสอบแล้ว';
@@ -791,7 +844,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         return;
       }
       const { error } = await db.rpc(mathSet() ? 'admin_math_set_save' : 'admin_create_rich_exam', {
-        ...(mathSet() ? {p_exam_id:null, p_notes:null, p_doc:doc.value.trim(), p_practice:practiceOnly.checked} : {}),
+        ...(mathSet() ? {p_exam_id:null, p_notes:null, p_doc:null, p_practice:practiceOnly.checked} : {}),
         p_title: title, p_questions: values, p_minutes: value,
       });
       if (owner !== user) return;

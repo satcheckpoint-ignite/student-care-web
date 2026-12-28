@@ -385,10 +385,7 @@
           <label>เวลาทำข้อสอบ (นาที)<input name="exam_minutes" type="number" min="1" max="1440"></label>
           <div id="math-set-options" hidden>
             <label class="calendar-open"><input type="checkbox" name="practice_only"> แบบฝึกหัดเสริมเท่านั้น (ใช้เปิดรอบเรียนไม่ได้)</label>
-            <label>ลิงก์เอกสารประกอบการเรียน
-              <input name="math_handout" type="url" placeholder="https://" pattern="https?://.+" maxlength="2048" disabled>
-              <small>ใช้กับทุกรอบที่ผูกชุดนี้ รวมถึงรอบที่เปิดไว้แล้ว</small>
-            </label>
+            <small>หลังบันทึกชุดข้อสอบแล้ว สามารถผูกชุดฝึกและเพิ่มลิงก์ที่ปุ่ม “จัดการเอกสาร” ของชุดต้นฉบับได้</small>
           </div>
           <div class="actions exam-author-navigation" aria-label="เลือกข้อที่จะแก้ไข">
             <button id="exam-previous-question" type="button" class="secondary">ก่อนหน้า</button>
@@ -436,6 +433,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=181"></script>
+  <script type="module" src="app.js?v=182"></script>
 </body>
 </html>
