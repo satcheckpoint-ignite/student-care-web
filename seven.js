@@ -8,6 +8,10 @@ const closeAt = test => test.closes ? Date.parse(test.closes) : Date.parse(test.
 export const sevenWindow = test => date.format(new Date(test.opens))+'–'+closeTime.format(closeAt(test))+' น.';
 function startPrompt(part,remainingMs){
   const seconds=Math.floor(remainingMs/1000);
+  if(document.documentElement.lang==='en'){
+    const duration=seconds>=2100?'35 minutes':seconds>=60?Math.floor(seconds/60)+' min '+seconds%60+' sec':seconds>0?seconds+' sec':'less than 1 second';
+    return 'Module '+part+' · You have '+duration+'. The timer starts once your password is accepted. Start now?';
+  }
   const duration=seconds>=35*60?'มีเวลา 35 นาที':
     seconds>=60?'เหลือเวลา '+Math.floor(seconds/60)+' นาที '+seconds%60+' วินาที':
     seconds>0?'เหลือเวลา '+seconds+' วินาที':'เหลือเวลาไม่ถึง 1 วินาที';
@@ -119,7 +123,8 @@ export function createSeven(db, openExam){
       ? 'เหลือเวลาน้อยกว่า 35 นาที ระบบจะส่งคำตอบอัตโนมัติเมื่อถึง 22:00 น.'
       : 'รหัสถูกต้องจึงเริ่มจับเวลา สอบได้สูงสุด 35 นาที ปิดสอบ 22:00 น.','muted');
     const label=field.parentElement;
-    step.append(label);
+    const intro=card.querySelector('.math-intro');
+    step.append(intro,label);
     const actions=node(dialog,'div','','seven-next-actions');
     button(actions,'Back to 7Days11Tests Pro Max',()=>{if(!start.disabled)dialog.close()});
     actions.append(start);
@@ -127,7 +132,7 @@ export function createSeven(db, openExam){
     dialog.onclose=()=>{
       field.value='';
       if(!card.isConnected)return;
-      card.append(label,start);
+      card.append(intro,label,start);
       dialog.remove();
       if(dialog.returnValue!=='started'){
         card.tabIndex=-1;
@@ -215,7 +220,18 @@ export function createSeven(db, openExam){
     }catch(e){if(version===token)status.textContent=e.message}
   }
   function password(parent,part){
-    const label=node(parent,'label','รหัสผ่าน Module '+part);
+    const en=document.documentElement.lang==='en';
+    const intro=node(parent,'section','','math-intro');
+    node(intro,'h3','Module '+part+(en?' · Before you begin':' · คำแนะนำก่อนเริ่มสอบ'));
+    const stats=node(intro,'div','');
+    node(stats,'b',en?'22 questions':'22 ข้อ');
+    node(stats,'b',en?'Up to 35 minutes':'สูงสุด 35 นาที');
+    const list=node(intro,'ul','');
+    node(list,'li',en?'Prepare blank scratch paper and a pencil.':'เตรียมกระดาษเปล่าและดินสอสำหรับทดเลข');
+    node(list,'li',en?'Use Reference for formulas and Desmos for calculations. Grid-in questions include answer examples.':'กด Reference เพื่อดูสูตร และ Desmos เพื่อคำนวณ ข้อ Grid-in มีตัวอย่างวิธีกรอกคำตอบให้ดู');
+    node(list,'li',en?'The timer starts when your password is accepted and keeps running if you leave.':'เริ่มจับเวลาเมื่อรหัสถูกต้อง เวลาเดินต่อแม้ออกจากหน้าสอบ');
+    node(list,'li',en?'Check your answers before submitting. Answers are submitted automatically when time runs out or at 22:00 Bangkok time, whichever comes first.':'ตรวจคำตอบก่อนกดส่ง ระบบจะส่งอัตโนมัติเมื่อหมดเวลาหรือถึง 22:00 น. ตามเวลาไทย แล้วแต่ว่าเวลาใดถึงก่อน');
+    const label=node(parent,'label',en?'Module '+part+' password':'รหัสผ่าน Module '+part);
     const field=node(label,'input','');
     field.type='password';
     field.autocomplete='new-password';
