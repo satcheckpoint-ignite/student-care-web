@@ -103,8 +103,8 @@ function timePage(items,ok,title,bottom){
    <text x="22" y="139">${labelFor('Q','ข้อ')}</text><text x="22" y="157">${labelFor('You','คุณ')}</text><text x="22" y="174" fill="#37578b">Median</text>
    </svg></div>`
  }
- const boxStep=Math.ceil(Math.max(budget,...secs,...boxStats.map(v=>v?.[4]||0))/60)*15
- const horizontalBox=m=>{
+ const boxStep=Math.ceil(Math.max(budget,...secs,...boxStats.map(v=>v?.[4]||0),...avg.filter(Number.isFinite))/60)*15
+ const horizontalChart=(m,bar)=>{
    const set=ids.slice(m*22,m*22+22)
    // The same time domain and plot width apply to both modules.
    const x=seconds=>36+254*seconds/(4*boxStep)
@@ -114,15 +114,22 @@ function timePage(items,ok,title,bottom){
    <svg viewBox="0 0 404 422" preserveAspectRatio="none" role="img" aria-label="Module ${m+1} ${labelFor('Questions 1–22, solving time versus correct answers, time increases to the right','เวลาทำข้อ 1 ถึง 22 เทียบกับผู้ตอบถูก เรียงเวลาจากซ้ายไปขวา')}" font-size="12" text-anchor="middle" fill="#503c40">
    <rect width="404" height="23" fill="#f4efed"/>
    ${range(11).map(k=>`<rect y="${y(2*k+1)-9}" width="404" height="18" fill="#f4f7fa"/>`).join('')}
-   <g font-size="11" font-weight="700"><text x="14" y="16">${labelFor('Q','ข้อ')}</text><text x="329" y="16">${labelFor('You','คุณ')}</text><text x="378" y="16" fill="#37578b">Median</text></g>
+   <g font-size="11" font-weight="700"><text x="14" y="16">Q</text><text x="329" y="16">You</text><text x="378" y="16" fill="#37578b">${bar?'Mean':'Median'}</text></g>
    ${range(5).map(k=>`<path d="M${x(k*boxStep)} 23V420" stroke="#dbe2e9"/><text x="${x(k*boxStep)}" y="16" font-size="10.5">${clock7(k*boxStep)}</text>`).join('')}
-   <path d="M${x(budget)} 23V420" stroke="#ab6910" stroke-width="1.3" stroke-dasharray="4 3"/>
+   ${bar?'':budgetLine(x(budget))}
    ${set.map((j,k)=>{
      const stats=boxStats[j],n=N-items[j].miss
-     const label=`<text x="14" y="4" font-weight="700">${k+1}${stats?'':'*'}</text>
+     const comparison=bar?avg[j]:stats?.[2]
+     const label=`<text x="14" y="4" font-weight="700">${k+1}${Number.isFinite(comparison)?'':'*'}</text>
        <text x="329" y="4" font-weight="700" fill="${color(j)}">${clock7(secs[j])}</text>
-       <text x="378" y="4" fill="#37578b">${stats?clock7(stats[2]):'—'}</text>`
+       <text x="378" y="4" fill="#37578b">${Number.isFinite(comparison)?clock7(comparison):'—'}</text>`
      const info=`${ref(j)}${labelFor(' · You ',' · คุณ ')}${clock7(secs[j])} · ${empty(j)?labelFor('Blank','ว่าง'):ok[j]?labelFor('Correct','ถูก'):labelFor('Incorrect','ผิด')}${labelFor(' · Review ',' · ทบทวน ')}${clock7(items[j].reviewMs/1000)} · ${labelFor(`Correct answers ${n}`,`ผู้ตอบถูก ${n} คน`)}`
+     if(bar)return `<g class="time-bar" transform="translate(0,${y(k)})">
+       <title>${info} · Mean ${meanLabel(j)}</title>
+       <rect x="${x(0)}" y="-5" width="${x(secs[j])-x(0)}" height="10" rx="2" fill="${color(j)}"/>
+       ${Number.isFinite(comparison)?`<path d="M${x(comparison)} -7v14" stroke="white" stroke-width="4"/>
+       <path class="mean-mark" d="M${x(comparison)} -7v14" stroke="#253f76" stroke-width="2.5" stroke-dasharray="3 2"/>`:''}
+       ${label}</g>`
      if(!stats)return `<g class="insufficient" transform="translate(0,${y(k)})"><title>${info} ${labelFor('· Insufficient data','จึงเว้นกราฟ')}</title>${label}</g>`
      const [lo,q1,mid,q3,hi]=stats.map(x)
      return `<g class="distribution" transform="translate(0,${y(k)})">
@@ -133,8 +140,11 @@ function timePage(items,ok,title,bottom){
        <circle cx="${x(secs[j])}" cy="0" r="4.5" stroke="white" stroke-width="1.3" fill="${color(j)}"/>
        ${label}</g>`
    }).join('')}
+   ${bar?budgetLine(x(budget)):''}
    </svg></section>`
  }
+ const budgetLine=x=>`<path d="M${x} 23V420" stroke="#ab6910" stroke-width="1.5" stroke-dasharray="4 3"/>`
+ const pair=bar=>`<div class="box-scroll" tabindex="0" role="region" aria-label="Compare module times"><div class="box-pair">${horizontalChart(0,bar)}${horizontalChart(1,bar)}</div></div>`
  const longest=ids.filter(j=>compare(j)&&secs[j]>avg[j]).sort((j,k)=>(secs[k]-avg[k])-(secs[j]-avg[j]))
  const picks=longest.concat(ids.filter(j=>compare(j)&&!ok[j]&&!longest.includes(j)).sort((j,k)=>secs[k]-secs[j])).slice(0,3)
  const slowMiss=longest.filter(j=>!ok[j])
@@ -148,11 +158,11 @@ function timePage(items,ok,title,bottom){
  return title(3,'Time Management Report',labelFor('Other Time covers the summary screen and time unassigned to questions.','Other Time รวมหน้าสรุป เวลานอกข้อ และช่วงที่ไม่มีข้อมูลรายข้อ'))+`<div class="inner tm" data-mode="${chartMode}">
  <div class="stats">${stats([['Total Time',clock7(a+b)],['Solving Time',clock7(sum)],['Review Time',clock7(review)],['Other Time',clock7(other)]])}</div>
  <div class="navChart"><h2>Solving time per question</h2><div class="toggleChart screenOnly" role="group" aria-label="${labelFor('Chart type','รูปแบบกราฟ')}"><button aria-pressed="${chartMode==='bar'}" onclick="changeChart('bar')">Bar Chart</button><button aria-pressed="${chartMode==='box'}" onclick="changeChart('box')">Boxplot</button></div></div>
- <div class="flex legend">${[labelFor('Correct','ตอบถูก'),labelFor('Incorrect','ตอบผิด'),labelFor('Blank','เว้นว่าง')].map((v,k)=>'<span><i class="swatch" style="background:'+colors[k]+'"></i>'+v+'</span>').join('')}<span class="barOnly"><i class="dash"></i>${labelFor('Mean for correct answers, including yours when correct','เฉลี่ยผู้ตอบถูกทุกคน รวมคุณเมื่อตอบถูก')}</span><span class="boxOnly"><i class="dash" style="border-color:#ab6910"></i>${labelFor('01:35 time budget per question (not the pace cutoff)','เวลาแบ่งเท่ากัน 01:35 ต่อข้อ')}</span><span>${labelFor('mm:ss','นาที:วินาที')}</span></div>
- <div class="barOnly">${chart(0)}${chart(1)}</div>
+ <div class="flex legend">${[labelFor('Correct','ตอบถูก'),labelFor('Incorrect','ตอบผิด'),labelFor('Blank','เว้นว่าง')].map((v,k)=>'<span><i class="swatch" style="background:'+colors[k]+'"></i>'+v+'</span>').join('')}<span class="barOnly"><i class="dash"></i>${labelFor('Mean for correct answers','เฉลี่ยผู้ตอบถูกทุกคน รวมคุณเมื่อตอบถูก')}</span><span class="${data.verbal?'boxOnly':''}"><i class="dash" style="border-color:#ab6910"></i>${labelFor('01:35 time budget (not the pace cutoff)','เวลาแบ่งเท่ากัน 01:35 ต่อข้อ')}</span><span>${labelFor('mm:ss','นาที:วินาที')}</span></div>
+ <div class="barOnly">${data.verbal?chart(0)+chart(1):`<div class="boxHelp"><b>Bar Chart</b> · Each bar shows your solving time. The blue mark shows the mean for correct answers on that question.</div>`+pair(true)}</div>
  <div class="boxOnly">
  <div class="boxHelp"><b>Boxplot</b> · ${labelFor('Dots show your time. For correct answers, boxes span Q1–Q3, center lines show medians and whiskers show the full range.','จุดสีคือเวลาของคุณ คำนวณจากทุกคนที่ตอบถูก รวมคุณเมื่อคุณตอบถูก กล่องฟ้าแสดงช่วง Q1–Q3 เส้นกลางคือมัธยฐาน ปลายเส้นคือ Min–Max')}</div>
- ${data.verbal ? boxChart(0)+boxChart(1) : `<div class="box-scroll" tabindex="0" role="region" aria-label="${labelFor('Compare module times','เปรียบเทียบเวลา 2 Module')}"><div class="box-pair">${horizontalBox(0)}${horizontalBox(1)}</div></div>`}
+ ${data.verbal ? boxChart(0)+boxChart(1) : pair(false)}
  </div>
  ${missing.length?`<div class="boxHelp low"><b>* ${missing.length>6?labelFor(missing.length+' flagged questions','มี '+missing.length+' ข้อที่ติดเครื่องหมาย *'):missing.map(j=>ref(j)+' ('+(N-items[j].miss)+labelFor(' correct)',' คน)')).join(', ')}</b> ${labelFor('Fewer than 5 correct answers. ','ผู้ตอบถูกน้อยกว่า 5 คน จึง')}<span class="barOnly">${labelFor('Only your time is shown.','แสดงเฉพาะแท่งเวลาของคุณ')}</span><span class="boxOnly">${labelFor('No boxplot.','เว้นกราฟไว้')}</span> ${labelFor('Excluded from pace comparisons.','และไม่นำข้อนี้มาเปรียบเทียบความเร็ว')}</div>`:''}
  <div class="rule"><h2>Pace &amp; Accuracy</h2>

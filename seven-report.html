@@ -72,7 +72,7 @@ header .word{display:none}.timer{left:32%}header .tools{gap:3px}#calc{padding:6p
 .boxHelp{padding:7px 10px;background:#eff6fc;color:#1b4162;margin:5px 0;font-size:.94em}
 .low{background:#fff4df;color:#743b0b}
 @media screen{.tm[data-mode="bar"] .boxOnly,.tm[data-mode="box"] .barOnly{display:none}}
-@media print{.tm .barOnly{display:none!important}.tm .swatch{border-radius:50%;width:10px;height:10px}.boxHelp{padding:3px 6px;margin:2px 0;font-size:10.5px}.tm .legend{margin:0}.tm .cap{font-size:11px}.tm .boxOnly svg{max-height:158px}}
+@media print{html[lang="th"] .tm .barOnly,.tm[data-mode="box"] .barOnly,html[lang="en"] .tm[data-mode="bar"] .boxOnly{display:none!important}.tm .swatch{border-radius:50%;width:10px;height:10px}.boxHelp{padding:3px 6px;margin:2px 0;font-size:10.5px}.tm .legend{margin:0}.tm .cap{font-size:11px}.tm .boxOnly svg{max-height:158px}}
 .guess-summary{margin-top:9px;background:#f5f1fc;border-left:3px solid #794cad;padding:10px 14px;color:#382753;break-inside:avoid}
 .guess-head,.guess-modules,.guess-module,.guess-module>div{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap}
 #guess-heading,.guess-total{font-size:1.1em;color:#5b308b;font-weight:700}
@@ -136,7 +136,7 @@ header .word{display:none}.timer{left:32%}header .tools{gap:3px}#calc{padding:6p
 html[lang="en"] .guess-modules { display:grid; gap:5px; margin:5px 0; overflow-x:auto; }
 html[lang="en"] .guess-module { display:grid; grid-template-columns:66px 1fr; gap:8px; }
 html[lang="en"] .guess-module>div { display:grid; grid-template-columns:repeat(22,minmax(26px,1fr)); }
-html[lang="en"] .guess-item { font-size:12px; font-variant-numeric:tabular-nums; padding:0; background:none; gap:2px; justify-content:center; }
+html[lang="en"] .guess-item { font-size:11px; font-variant-numeric:tabular-nums; padding:0; background:none; gap:2px; justify-content:center; }
 html[lang="en"] .guess-item .q-prefix { display:none; }
 html[lang="en"] .guess-module strong { font-size:12px; position:sticky; left:0; background:#f5f1fc; }
 @media screen {
@@ -148,4 +148,4 @@ html[lang="en"] .guess-module strong { font-size:12px; position:sticky; left:0; 
   html[lang="en"] .guess-module>div { gap:0; }
   html[lang="en"] .guess-module strong { position:static; background:none; }
 }
-</style><body class="preview"><div id="view"></div><script type="module" src="seven-report.js?v=10"></script></body></html>
+</style><body class="preview"><div id="view"></div><script type="module" src="seven-report.js?v=11"></script></body></html>

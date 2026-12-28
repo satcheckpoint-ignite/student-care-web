@@ -25,4 +25,14 @@ for (const mode of ['mixed', 'perfect', 'blank', 'guess', 'limited']) {
   assert.doesNotMatch(view.innerHTML, /[\u0e00-\u0e7f]/)
   assert.match(view.innerHTML, /Time Management Report/)
   assert.match(view.innerHTML, /03 \/ 03/)
+  const panels = [...view.innerHTML.matchAll(/<section class="module-box">([\s\S]*?)<\/section>/g)].map(m => m[1])
+  assert.equal(panels.length, 4)
+  const ticks = panel => [...panel.matchAll(/<text [^>]*y="16" font-size="10.5">([^<]+)</g)].map(m => m[1])
+  assert.equal(ticks(panels[0]).length, 5)
+  for (const panel of panels) assert.deepEqual(ticks(panel), ticks(panels[0]))
+  for (const panel of panels.slice(0, 2)) {
+    assert.equal((panel.match(/class="time-bar"/g) || []).length, 22)
+    assert.match(panel, />Mean<\/text>/)
+  }
+  assert.equal((view.innerHTML.match(/class="mean-mark"/g) || []).length, items.filter(q => q.timing).length)
 }
