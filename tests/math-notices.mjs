@@ -18,9 +18,13 @@ for(const kind of ['opening','auto','confirm']){
  }
 }
 console.log('18 mail cases passed')
-const zoom=ctx.zoomMessage({lesson_title:'Class',online_url:'https://zoom.us/j/123?pwd=x&z=y',handout_url:'https://example.org/doc'})
+const classroom='https://satcheckpoint-ignite.github.io/student-care-web/?classroom=11111111-1111-1111-1111-111111111111#appointments'
+const zoom=ctx.zoomMessage({lesson_title:'Class',online_url:classroom,handout_url:'https://example.org/doc'})
 assert.equal(zoom.subject,'ส่ง Link นัดหมาย Checkpoint SAT Math')
-assert(zoom.htmlBody.includes('pwd=x&amp;z=y') && zoom.body.includes('https://example.org/doc'))
+for(const body of [zoom.body,zoom.htmlBody]) {
+ assert(body.includes(classroom) && body.includes('https://example.org/doc'))
+ assert(!/zoom\.us|meet\.google\.com/.test(body))
+}
 assert(!zoom.body.includes('ยืนยันนัดวันนี้'))
 const docs=ctx.zoomMessage({lesson_title:'Class',online_url:'https://zoom.us/j/123',handouts:[
  {title:'A&B',url:'https://example.org/a'}, {title:'B',url:'https://example.org/b'}, {title:'B',url:'https://example.org/b'}]})

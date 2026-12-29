@@ -1,0 +1,46 @@
+/* Isolated from the login, exam and report dialogs. */
+body:has(.lc-room[open]){overflow:hidden}
+dialog.lc-room{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:auto;background:#faf8f5;color:#2c242b;font:16px/1.5 "Noto Sans Thai",sans-serif}
+.lc-room::backdrop{background:#faf8f5}
+.lc-room .lc-top{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border-bottom:1px solid #e8ded8;padding:14px max(4%,calc(50% - 560px))}
+.lc-top b{display:flex;align-items:center;gap:10px;font-size:21px;letter-spacing:-.6px}
+.lc-top i{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#ffc626;color:#461715;font:bold 24px sans-serif}
+.lc-room button.lc-back,.lc-room button.lc-expand{margin:0;padding:8px 13px;font:600 14px "Noto Sans Thai",sans-serif;border-radius:10px;min-height:40px}
+.lc-room button.lc-back{color:#831e2c;background:white;border:1px solid #edd5d7}
+.lc-inner{width:min(1120px,92%);margin:22px auto}
+.lc-stage{background:#0c0c10;color:white;border-radius:18px;position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;min-height:300px;aspect-ratio:2.2;padding:64px 18px 35px}
+.lc-room button.lc-expand{position:absolute;right:14px;top:14px;background:#303036;color:white;border:none}
+.lc-state{font-size:clamp(20px,2.3vw,30px);font-weight:600}
+.lc-stage small{font-size:14px;color:#d9d9e4}
+.lc-room .lc-links a,.math-materials a.live-entry{display:inline-block;padding:12px 21px;background:#ffc82e;color:#431e15;border-radius:12px;text-decoration:none;font-size:16px;font-weight:700}
+.lc-room .lc-links a:hover,.math-materials a.live-entry:hover{background:#ffb817}
+.lc-details{display:grid;grid-template-columns:1fr minmax(390px,46%);gap:20px;align-items:start;margin-top:20px}
+.lc-about{padding:12px 0}
+.lc-about strong{color:#861f32;font-size:13px;letter-spacing:1px}
+.lc-room .lc-about h2{margin:6px 0;font-size:26px;line-height:1.4;color:#28232b;overflow-wrap:anywhere}
+.lc-about span{color:#685e66}
+.lc-room .lc-feed{background:white;border-radius:18px;border:1px solid #e9e2df;overflow:hidden;padding:0;margin:0}
+.lc-room .lc-feed h3{padding:14px 18px;border-bottom:1px solid #eee5df;font-size:17px;color:#811f2d;margin:0}
+.lc-log{padding:15px 18px;overflow:auto;max-height:260px;font-size:14px;color:#605867}
+.lc-log b{color:#852135;font-size:13px}
+.lc-room .lc-log p{white-space:pre-wrap;overflow-wrap:anywhere;border-radius:4px 14px 14px 14px;padding:9px 14px;background:#f5f1ef;color:#392833;margin:5px 0 12px}
+.lc-room .lc-log div:last-child p{background:#fff2cc;margin-bottom:0}
+.lc-inner.lc-wide{display:flex;flex-direction:column;position:fixed;inset:0;width:100%;height:100dvh;background:#0c0c10;margin:0;z-index:20;overflow:auto}
+.lc-wide .lc-stage{flex:1;aspect-ratio:auto;min-height:228px}
+.lc-wide .lc-about,.lc-wide .lc-feed h3,.lc-wide .lc-log div:not(:last-child){display:none}
+.lc-wide .lc-details{display:block;margin:0}
+.lc-wide .lc-feed{background:#17171b;border-radius:0;border:0}
+.lc-wide .lc-log{color:white;max-height:26dvh;padding:9px 4%}
+.lc-wide .lc-log b{color:#ffda77}
+.lc-wide .lc-log div:last-child p{background:none;color:white;padding:0}
+.admin-view .math-zoom .lc-compose{display:flex;flex-wrap:wrap;gap:10px;align-items:end;border-top:1px solid #e7ddd5;padding-top:12px}
+.lc-compose textarea{box-sizing:border-box;width:100%;resize:vertical;padding:9px;font:inherit;border:1px solid #b9aaa6;border-radius:10px;background:white}
+.lc-compose .lc-preview{white-space:pre-wrap;overflow-wrap:anywhere;max-height:140px;overflow:auto}
+.lc-preview p{background:#fff;border-radius:8px;padding:7px 10px;margin:4px 0}
+@media(max-width:760px){
+ .lc-room .lc-top{padding:12px 3%}.lc-top b{font-size:16px;gap:6px}.lc-top i{width:29px;height:29px;font-size:19px}
+ .lc-room button.lc-back,.lc-room button.lc-expand{font-size:12px;padding:6px 9px}
+ .lc-inner{margin:14px auto}.lc-stage{min-height:246px;aspect-ratio:auto;gap:10px;padding:59px 12px 21px}
+ .lc-room button.lc-expand{top:9px;right:9px}.lc-stage small{font-size:12px}.lc-details{display:block;margin-top:4px}
+ .lc-room .lc-about h2{font-size:21px}.lc-about span{font-size:14px}.lc-wide .lc-details{margin:0}
+}

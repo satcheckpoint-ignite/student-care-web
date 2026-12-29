@@ -1,3 +1,5 @@
+import { meetingProvider } from './live-classroom.js?v=1';
+
 export function createOperations(db) {
   const root = document.getElementById('operations');
   const content = root.querySelector('.operation-content');
@@ -105,12 +107,12 @@ export function createOperations(db) {
     const eligible = online.filter(s => s.required && s.done === s.required).length;
     const panel = add(section, 'form');
     panel.className = 'math-zoom';
-    const label = add(panel, 'label', 'ลิงก์ Zoom สำหรับนักเรียน Online');
+    const label = add(panel, 'label', 'Live Classroom · ลิงก์ Zoom หรือ Google Meet');
     const input = add(label, 'input');
     input.type = 'url';
     input.required = true;
     input.maxLength = 2048;
-    input.placeholder = 'https://…zoom.us/j/…';
+    input.placeholder = 'https://…zoom.us/j/… หรือ https://meet.google.com/…';
     const save = add(panel, 'button', 'บันทึกลิงก์');
     save.type = 'submit';
     const resend = add(panel, 'button', 'ส่งลิงก์ใหม่อีกครั้ง');
@@ -119,50 +121,101 @@ export function createOperations(db) {
     const note = add(panel, 'strong');
     note.setAttribute('role','status');
     const counts = add(panel, 'div');
+    const compose = add(panel,'div');
+    compose.className = 'lc-compose';
+    const box = add(compose,'label','ประกาศถึงนักเรียน Online เฉพาะรอบนี้');
+    const text = add(box,'textarea');
+    text.maxLength = 500;
+    text.rows = 2;
+    text.placeholder = 'พิมพ์ข้อความแจ้งนักเรียนที่นี่';
+    const send = add(compose,'button','ส่งประกาศ');
+    const offline = add(compose,'button','ตั้งเป็น Offline');
+    send.type = offline.type = 'button';
+    offline.className = 'secondary';
+    const feedback = add(compose,'div');
+    feedback.setAttribute('role','status');
+    const preview = add(compose,'div');
+    preview.className = 'lc-preview';
+    add(compose,'small','ลบประกาศวันถัดไป เวลา 00:05 น. · เปลี่ยนห้องโดยบันทึกลิงก์ใหม่ด้านบน');
+    function messages(posts) {
+      preview.replaceChildren();
+      for (const post of (posts||[]).slice(-3)) {
+        add(preview,'p',time.format(new Date(post.posted_at))+' · '+post.message);
+      }
+      preview.scrollTop=preview.scrollHeight;
+    }
+    let sending=false;
     let current, busy = false, timer;
     function buttons() {
       const closed = Date.now() >= Date.parse(round.ends_at);
       input.disabled = closed || busy || !current;
-      save.disabled = input.disabled || (current?.url && current.url === input.value.trim());
+      offline.disabled = closed || busy || !current?.url;
+      send.disabled = closed || busy || sending || !current || !text.value.trim();
+      text.disabled = closed || sending;
+      save.disabled = input.disabled || sending || current?.url === input.value.trim();
       resend.hidden = !current?.sent || closed;
-      resend.disabled = input.disabled || current?.url !== input.value.trim();
+      resend.disabled = input.disabled || sending || !current?.url || current.url !== input.value.trim();
     }
     async function sync(action) {
-      if (busy || !panel.isConnected) return;
+      if (busy || sending || !panel.isConnected) return;
+      if (action==='save' && !meetingProvider(input.value.trim())) {
+        note.textContent = 'กรุณาใช้ลิงก์เข้าประชุม Zoom หรือ Google Meet ที่ถูกต้อง';
+        return;
+      }
       clearTimeout(timer);
       busy = true;
       buttons();
       const { data, error } = await db.rpc('admin_math_zoom', {
-        p_slot:slot, p_url:action ? input.value.trim() : null, p_resend:action === 'resend',
+        p_slot:slot, p_url:action==='offline' ? '' : action ? input.value.trim() : null, p_resend:action === 'resend',
       });
       if (!panel.isConnected) return;
       busy = false;
       if (error || !data) {
-        note.textContent = 'โหลดหรือบันทึกไม่สำเร็จ กรุณาตรวจลิงก์ Zoom และโหลดข้อมูลใหม่';
+        note.textContent = 'โหลดหรือบันทึกไม่สำเร็จ กรุณาตรวจลิงก์และโหลดข้อมูลใหม่';
         note.className = 'math-missing';
       } else {
         if (!current || action || input.value === current.url) input.value = data.url;
         current = data;
+        messages(data.posts);
         const due = Date.parse(data.due);
         const closed = Date.now() >= Date.parse(round.ends_at);
         note.className = data.url || closed ? '' : 'math-missing';
-        note.textContent = closed ? 'สิ้นสุดรอบเรียนแล้ว' : !data.url ? 'ยังไม่ได้ระบุลิงก์เข้าเรียน Online'
-          : action === 'save' && data.sent ? 'บันทึกแล้ว · กดส่งลิงก์ใหม่อีกครั้งเพื่อแจ้งผู้รับเดิม'
+        note.textContent = closed ? 'สิ้นสุดรอบเรียนแล้ว' : !data.url ? 'Offline · ยังไม่มีลิงก์เข้าเรียน'
+          : action === 'save' && data.sent ? 'อัปเดตห้องแล้ว · นักเรียนใช้อีเมล Live Classroom ฉบับเดิมได้'
           : 'บันทึกลิงก์แล้ว · ' + (Date.now() < due ? 'ส่งอัตโนมัติ ' + time.format(new Date(due)) + ' น.'
             : data.sent < eligible ? 'รอส่งอัตโนมัติรอบถัดไป' : 'ไม่มีรายการรอส่ง');
         save.textContent = data.url ? 'บันทึกการแก้ไข' : 'บันทึกลิงก์';
         counts.textContent = 'Online ' + online.length + ' คน · ส่งครบ ' + eligible + ' · ไม่ครบ ' +
           (online.length-eligible) + ' · ส่งอีเมลแล้ว ' + data.sent + '/' + eligible;
-        if (!closed && data.url && data.sent < eligible) {
-          timer = setTimeout(() => sync(), Math.max(30000,due-Date.now()+10000));
-        }
+        if (!closed) timer = setTimeout(() => sync(), 20000);
       }
       buttons();
     }
     input.oninput = buttons;
+    text.oninput = buttons;
+    offline.onclick = () => {
+      if (window.confirm('ซ่อนปุ่มเปิดห้องเดิมบนเว็บและแสดง Offline สำหรับรอบนี้? ห้องประชุมจริงจะไม่ถูกปิด')) sync('offline');
+    };
+    send.onclick = async () => {
+      const msg=text.value.trim();
+      if (send.disabled || !msg) return;
+      sending=true;
+      clearTimeout(timer);
+      buttons();
+      const {data,error}=await db.rpc('admin_math_announce',{p_slot:slot,p_message:msg});
+      sending=false;
+      if (error) feedback.textContent = 'ส่งไม่สำเร็จ โปรดตรวจรอบเรียนและใส่ลิงก์ในช่องลิงก์เท่านั้น';
+      else {
+        text.value='';
+        messages(data);
+        feedback.textContent='ส่งประกาศแล้ว';
+      }
+      buttons();
+      timer=setTimeout(()=>sync(),20000);
+    };
     panel.onsubmit = event => { event.preventDefault(); if (!save.disabled) sync('save'); };
     resend.onclick = () => {
-      if (window.confirm('ส่งอีเมลลิงก์ Zoom อีกครั้งให้ผู้มีสิทธิ์ทุกคนในรอบนี้?')) sync('resend');
+      if (window.confirm('ส่งอีเมล Live Classroom อีกครั้งให้ผู้มีสิทธิ์ทุกคนในรอบนี้?')) sync('resend');
     };
     sync();
   }

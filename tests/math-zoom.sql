@@ -49,10 +49,11 @@ declare src text:=pg_get_functiondef('public.claim_math_zoom()'::regprocedure);
 begin
  src:=replace(replace(replace(src,'public.','pg_temp.'),'student_care_private.','pg_temp.'),'auth.users','pg_temp.users');
  src:=replace(src,'pg_temp.preclass_window','student_care_private.preclass_window');
+ src:=replace(replace(src,'pg_temp.classroom_provider','student_care_private.classroom_provider'),'pg_temp.classroom_url','student_care_private.classroom_url');
  execute replace(pg_get_functiondef('student_care_private.math_documents(uuid)'::regprocedure),'student_care_private.','pg_temp.');
  execute replace(src,'now()',quote_literal(d-interval '5 minutes')||'::timestamptz');
  insert into pg_temp.calendar_slots values(a,d+interval '1 minute',d+interval '2 hours',null,'Sample');
- insert into pg_temp.slot_owners values(a,'https://us02web.zoom.us/j/123','https://example.org/doc',1);
+ insert into pg_temp.slot_owners values(a,'https://us02web.zoom.us/j/12345678901?pwd=demo','https://example.org/doc',1);
  insert into pg_temp.seat_bookings values(a,learner,d-interval '1 hour','online');
  insert into pg_temp.users values(learner,'test@example.invalid',d);
  insert into pg_temp.round_exam_units values(a,a),(b,a);
@@ -76,10 +77,52 @@ begin
  if pg_temp.claim_math_zoom() is not null then raise exception 'cancelled'; end if;
  update pg_temp.calendar_slots set cancelled_at=null;
  msg:=pg_temp.claim_math_zoom();
+ if msg->>'online_url' is distinct from student_care_private.classroom_url(a) then raise exception 'wrong classroom'; end if;
  if msg#>>'{handouts,1,url}' is distinct from 'https://example.org/b' then raise exception 'two docs'; end if;
  if msg->>'kind' is distinct from 'zoom:1' or pg_temp.claim_math_zoom() is not null then raise exception 'initial or duplicate'; end if;
- update pg_temp.slot_owners set zoom_batch=2;
+ update pg_temp.slot_owners set zoom_batch=2,online_url='https://meet.google.com/abc-defg-hij';
  if pg_temp.claim_math_zoom()->>'kind' is distinct from 'zoom:2' then raise exception 'resend'; end if;
 end $verify$;
-select 'PASS: deadline, onsite, cancellation, 16:25, duplicate, resend' as tests;
+-- Use the installed functions with ephemeral tables and a fixed clock.
+create temp table math_live_updates(id bigint,slot_id uuid,posted_at timestamptz,message text) on commit drop;
+create temp view exam_rounds as select u.id,u.parent_id,s.starts_at,s.ends_at,s.cancelled_at from pg_temp.calendar_slots s join pg_temp.round_exam_units u on u.parent_id=s.id;
+do $roomtest$
+declare r regprocedure; src text; learner uuid; a uuid; b uuid; result jsonb; d timestamptz:='2026-12-29 16:30+07';
+begin
+ select student_id,slot_id into learner,a from pg_temp.seat_bookings;
+ select id into b from pg_temp.round_exam_units where parent_id=a and ordinal=2;
+ insert into pg_temp.exam_seats values(a,a,learner,'online','2026-12-29'),(b,a,learner,'online','2026-12-29');
+ foreach r in array array['student_care_private.classroom_provider(text)'::regprocedure,
+ 'student_care_private.classroom_url(uuid)'::regprocedure,
+ 'student_care_private.classroom_posts(uuid)'::regprocedure,
+ 'student_care_private.math_submission_gate(uuid,jsonb)'::regprocedure,
+ 'student_care_private.math_release(jsonb,timestamptz,timestamptz,timestamptz)'::regprocedure,
+ 'student_care_private.math_zoom_gate(uuid,jsonb)'::regprocedure,
+ 'student_care_private.gate_math_links(uuid,jsonb)'::regprocedure,
+ 'student_care_private.classroom_access(uuid)'::regprocedure,
+ 'public.live_math_room(uuid)'::regprocedure] loop
+  src:=replace(replace(pg_get_functiondef(r),'public.','pg_temp.'),'student_care_private.','pg_temp.');
+  src:=replace(replace(src,'auth.uid()',quote_literal(learner)||'::uuid'),'pg_temp.checkpoint_permissions()','''{"booking":true}''::jsonb');
+  execute replace(replace(src,'now()',quote_literal(d)||'::timestamptz'),'statement_timestamp()',quote_literal(d)||'::timestamptz');
+ end loop;
+ insert into pg_temp.math_live_updates values(1,a,d,'note'),(2,b,d,'other'),(3,a,d-interval '1 day','old');
+ result:=pg_temp.live_math_room(a);
+ if result->>'provider' is distinct from 'meet' or jsonb_array_length(result->'posts')<>1 or result#>>'{posts,0,message}' is distinct from 'note' then raise exception 'room / announcements %',result; end if;
+ if pg_temp.live_math_room(b) is not null then raise exception 'second slot access'; end if;
+ if pg_temp.gate_math_links(b,'{"resources":{"mode":"online","online_url":"old"}}')#>>'{resources,online_url}' is distinct from pg_temp.classroom_url(a) then raise exception 'wrong parent';end if;
+ update pg_temp.calendar_slots set starts_at=d+interval '5 min';
+ result:=pg_temp.live_math_room(a);
+ if result->>'state' is distinct from 'waiting' or result->>'url' is not null then raise exception 'early release'; end if;
+ update pg_temp.calendar_slots set starts_at=d;
+ update pg_temp.slot_owners set online_url='';
+ if pg_temp.live_math_room(a)->>'state' is distinct from 'offline' then raise exception 'offline';end if;
+ update pg_temp.slot_owners set online_url='https://zoom.us/j/12345678901';
+ if pg_temp.live_math_room(a)->>'provider' is distinct from 'zoom' then raise exception 'zoom'; end if;
+ update pg_temp.exam_submissions set submitted_at=d-interval '30 min' where slot_id=b;
+ if pg_temp.live_math_room(a) is not null then raise exception 'late access';end if;
+ update pg_temp.exam_submissions set submitted_at=d-interval '31 min' where slot_id=b;
+ update pg_temp.calendar_slots set ends_at=d;
+ if pg_temp.live_math_room(a) is not null then raise exception 'expired access';end if;
+end $roomtest$;
+select 'PASS: live room, signals, deadline, onsite, cancellation, 16:25, duplicate, resend' as tests;
 rollback;

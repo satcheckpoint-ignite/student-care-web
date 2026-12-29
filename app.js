@@ -1,4 +1,5 @@
-import { mathRoom } from './math-room.js?v=3';
+import { mathRoom } from './math-room.js?v=4';
+import { openClassroom, closeClassroom } from './live-classroom.js?v=1';
 import { displayTitle } from './seven-name.js?v=1';
 import { createRWBookings } from './rw-booking.js?v=4';
 import { createPracticeBank } from './verbal-practice.js?v=11';
@@ -10,8 +11,8 @@ import { createAvatarPicker } from './profile-avatar.js?v=6';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=11';
 import { projectUrl, publishableKey } from './config.js';
 import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=58';
-import { createOperations } from './operations.js?v=12';
-import { createExams } from './exams.js?v=106';
+import { createOperations } from './operations.js?v=13';
+import { createExams } from './exams.js?v=107';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
@@ -533,6 +534,7 @@ let viewVersion = 0;
 
 let syncRetry;
 async function showSession(authUser, retries = 6) {
+  closeClassroom();
   clearTimeout(syncRetry);
   if (!byId('registered').hidden) showAccessMode(false);
   const version = ++viewVersion;
@@ -712,6 +714,7 @@ async function showSession(authUser, retries = 6) {
   selectSection(appointmentLink ? 'appointments' : rights.booking ? 'booking' : rights.papers ? 'papers' : 'studentSeven');
   if (!admin) avatar.greet();
   if (rights.booking) calendar.showFor(currentUser);
+  if (!admin && currentUser.appointments) openClassroom(db);
 }
 
 const passwordFields = document.querySelectorAll('#login .password-field');

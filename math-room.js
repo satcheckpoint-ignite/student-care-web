@@ -1,3 +1,5 @@
+import { classroomLink } from './live-classroom.js?v=1';
+
 export function showDocuments(info, link, label) {
   const seen = new Set();
   for (const item of info.handouts || [{url:info.handout_url}]) {
@@ -43,14 +45,23 @@ export function mathRoom(db, host, slot, initial) {
       link(href,(en?'Download ':'ดาวน์โหลด ')+(name || (en?'handout':'เอกสาร')),downloads);
     }, '');
     if (!posted) downloads.append(en?'Handouts have not been posted yet.':'ยังไม่มีเอกสารประกอบการเรียน');
-    if (info.online_url) link(info.online_url,en?'Join Online ↗':'เข้าห้องเรียน Online ↗');
+    if (info.online_url) {
+      // The backend maps both exam units to the same booking. Never link to a provider here.
+      let parent;
+      try { parent = new URL(info.online_url).searchParams.get('classroom'); } catch {}
+      const href = classroomLink(parent) || classroomLink(slot);
+      if (href) {
+        link(href,en?'Enter Live Classroom ↗':'เข้าห้องเรียน Live Classroom ↗');
+        panel.lastElementChild.className = 'live-entry';
+      }
+    }
     if (Date.now() >= ends) return;
     if (!info.online_url) {
       const note = document.createElement('span');
       note.textContent = Date.now()<starts
-        ? (en?'The class link opens at '+clock+' (Thailand time). We will also notify you by email.'
-          :'ลิงก์เข้าเรียนจะเปิดเวลา '+clock+' น. และระบบจะแจ้งเตือนผ่านอีเมลอีกครั้ง')
-        : (en?'Waiting for the instructor to post the link':'รอผู้สอนบันทึกลิงก์เข้าเรียน');
+        ? (en?'Live Classroom opens at '+clock+' (Thailand time). We will also notify you by email.'
+          :'ห้องเรียน Live Classroom จะเปิดเวลา '+clock+' น. และระบบจะแจ้งเตือนผ่านอีเมลอีกครั้ง')
+        : (en?'Checking classroom status…':'กำลังตรวจสอบสถานะห้องเรียน…');
       panel.append(note);
     }
     const delay = starts>Date.now() ? Math.min(60000,starts-Date.now()+250) : 15000;
