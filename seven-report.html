@@ -154,6 +154,17 @@ html[lang="en"] .guess-module strong { font-size:12px; position:sticky; left:0; 
   html[lang="en"] .guess-module>div { display:flex; flex-wrap:nowrap; gap:0; }
   html[lang="en"] .guess-item { flex:0 0 32px; }
 }
+/* Match the exam's landscape phone breakpoint, only on the Math time sheet. */
+@media screen and (orientation:landscape) and (pointer:coarse) and (max-width:960px) and (max-height:500px) {
+  #view:has(.sheet:not(.printOnly) .box-pair) { padding-inline:6px; }
+  .inner.tm:has(.box-pair) { padding-inline:6px; }
+  .box-pair { min-width:0; gap:6px; }
+  .tm .module-box .cap { gap:2px 6px; padding:4px 6px; font-size:clamp(11px,1.65vw,14px); }
+  .tm .module-box svg { display:block; width:100%; height:auto; }
+  .tm .module-box svg g[transform] { font-size:clamp(12px,calc(21px - 1.1vw),14px); }
+  .tm .module-box .endtime { font-size:11px; letter-spacing:-.3px; }
+  html[lang="en"] .tm:has(.box-pair) .guess-module>div { flex-wrap:wrap; row-gap:4px; }
+}
 @media print {
   html[lang="en"] .guess-modules { overflow:visible; }
   html[lang="en"] .guess-module>div { gap:0; }
