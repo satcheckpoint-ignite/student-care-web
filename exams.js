@@ -1,5 +1,5 @@
 import { instructions, mathTools } from './math-tools.js?v=1';
-import { mathHistory } from './math-history.js?v=1';
+import { mathHistory } from './math-history.js?v=2';
 import { displayTitle } from './seven-name.js?v=1';
 import { verbalTags } from './verbal-skills.js';
 import { examFields, roundError, confirmMathDocuments } from './round-exams.js?v=4';

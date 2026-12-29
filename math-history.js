@@ -88,17 +88,15 @@ export function mathHistory(db,add,reload){
         add(line,'span',' / '+row.total);
         if(row.practice_score!=null) add(scores,'div',tr('แบบฝึกหัดเสริม ','Extra practice ')+row.practice_score+' / '+row.practice_total);
       }
-      const action=add(panel,'div');
-      action.className='math-action';
       if(available){
+        const action=add(panel,'div');
+        action.className='math-action';
         const button=add(action,'button',tr('ดูรายงาน','View Report'));
         button.type='button';
         add(action,'small',tr('ดูและดาวน์โหลดได้ถึง ','View and download until ')+day(available.detail_until)+tr(' เวลา 23:59 น.',' at 23:59 (Bangkok)'));
         const message=add(action,'small');
         message.setAttribute('role','status');
         button.onclick=()=>open(id,button,message);
-      }else{
-        add(action,'small',tr('เหลือเฉพาะคะแนนถึง ','Scores only until ')+day(first.course_end));
       }
       for(const row of sets){
         if(pending.has(row.slot_id)){
