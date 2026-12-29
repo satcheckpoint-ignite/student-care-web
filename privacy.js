@@ -1,5 +1,5 @@
 // Keep the notice and SQL version in sync. Retain past texts in Git.
-const version = '2026-12-14.1';
+const version = '2026-12-29.1';
 const el = id => document.getElementById('privacy-' + id);
 const dialog = el('dialog');
 const copy = {
@@ -15,7 +15,9 @@ const copy = {
       ['ข้อมูลจากการลงทะเบียนเรียน', 'เราตรวจรหัสและอีเมลกับทะเบียนผู้เรียนใน Google Sheets เพื่อแสดงคอร์สที่ซื้อ สิทธิ์จองนัดและดูข้อสอบเก่า รวมถึงวันหมดอายุ'],
       ['การเรียนและการนัดหมาย', 'เราใช้ข้อมูลการจอง รูปแบบเรียน การยืนยัน ยกเลิก และเช็กชื่อ เพื่อจัดรอบและส่งอีเมลเกี่ยวกับนัดหมาย เราเก็บคำตอบ คะแนน เวลาที่ใช้รายข้อ และแบบฝึกหัดเสริม เพื่อแสดงผล วิเคราะห์พัฒนาการ และให้ผู้สอนวางแผนการสอน'],
       ['เหตุผลและผู้ที่เข้าถึงข้อมูล', 'เราใช้ข้อมูลที่จำเป็นเพื่อให้บริการตามสัญญาที่คุณเป็นคู่สัญญา หรือเพื่อประโยชน์โดยชอบด้วยกฎหมายในการจัดการเรียนและรักษาความปลอดภัยโดยคำนึงถึงสิทธิของคุณ ผู้สอน ผู้ดูแล และผู้ให้บริการระบบ เช่น Supabase และ Google เข้าถึงข้อมูลตามหน้าที่ ข้อมูลอาจประมวลผลในต่างประเทศ'],
-      ['ระยะเวลาจัดเก็บ', 'เราเก็บข้อมูลบัญชีและการเรียนระหว่างที่ให้บริการ และหลังจากนั้นเท่าที่จำเป็นเพื่อจัดการคำขอ ข้อพิพาท หรือปฏิบัติตามกฎหมาย เราบันทึกรหัสบัญชี เวอร์ชันประกาศ ภาษา วันเวลา และช่องทางที่รับทราบไว้เป็นหลักฐาน การรับทราบนี้ไม่ให้สิทธิ์ส่งโฆษณา'],
+      ['ระยะเวลาจัดเก็บ', 'เรานับจากวันหมดอายุคอร์สล่าสุด โดยเก็บประวัติการจองนัด การสอบ 7Days11Tests และการเรียน R&W อีก 1 ปี เก็บบัญชีเว็บและคลังประวัติการซื้ออีก 5 ปี หากซื้อคอร์สเพิ่มก่อนครบกำหนด เราจะนับใหม่ตามวันหมดอายุล่าสุด ข้อมูลที่ลบแล้วจะไม่กลับมาเมื่อซื้อคอร์สใหม่'],
+      ['ผลสอบและทะเบียน', 'สำหรับ Checkpoint Math เราเก็บรายละเอียดรายข้อถึง 30 วันหลังวันเรียนหรือจนสิทธิ์คอร์สสิ้นสุด แล้วแต่ว่าวันใดถึงก่อน และเก็บคะแนนรวมถึงวันสิ้นสุดสิทธิ์ที่บันทึกไว้ ทะเบียนต้นทางและรายชื่อใน Google Sheets ที่มีรหัสนักเรียน อีเมล และชื่อ อยู่ในการดูแลแยกของผู้ดูแลระบบและยังไม่มีกำหนดลบอัตโนมัติ'],
+      ['การรับทราบ', 'เราบันทึกรหัสบัญชี เวอร์ชันประกาศ ภาษา วันเวลา และช่องทางที่รับทราบไว้เป็นหลักฐาน การรับทราบนี้ไม่ให้สิทธิ์ส่งโฆษณา'],
       ['สิทธิและการติดต่อ', 'คุณหรือผู้ปกครองติดต่อผู้ดูแล Checkpoint ได้ที่ satmathcheckpoint@gmail.com เพื่อขอเข้าถึง สำเนา แก้ไข ลบ โอน จำกัดการใช้ คัดค้าน หรือถอนความยินยอมในกรณีที่ใช้ความยินยอม ตามเงื่อนไขของกฎหมาย คุณร้องเรียนต่อสำนักงานคณะกรรมการคุ้มครองข้อมูลส่วนบุคคลได้'],
     ],
   },
@@ -31,7 +33,9 @@ const copy = {
       ['Enrolment records', 'We match your student ID and email against enrolment records in Google Sheets to show your purchased courses, booking and past paper access, and expiry dates.'],
       ['Classes and appointments', 'We use bookings, attendance mode, confirmations, cancellations and check-ins to organise classes and email you about appointments. We record answers, scores, time per question and extra practice to show results, track progress and help teachers plan lessons.'],
       ['Why we use data and who has access', 'We use necessary data to perform a contract with you or for legitimate interests in running classes and keeping accounts secure, taking your rights into account. Teachers, administrators and providers such as Supabase and Google have access as needed for their roles. Processing may take place abroad.'],
-      ['Retention', 'We keep account and learning records while providing services and afterwards as needed to handle requests, resolve disputes or meet legal duties. We record your account ID, notice version, language, date, time and acknowledgement method as evidence of notice. Acknowledging this notice does not authorise marketing.'],
+      ['Retention', 'We keep bookings, 7Days11Tests and R&W records for one year after your latest course expires. We keep your website account and archived purchases for five years after that expiry date. A new course extends the deadlines for records we still hold. Deleted records cannot be restored by purchasing a new course.'],
+      ['Results and registers', 'Checkpoint Math question details are kept until 30 days after class or the recorded course expiry, whichever comes first. Total scores are kept until that expiry. Administrators manage the source roster and the Google Sheets register of student IDs, emails and names separately. Those registers have no automatic deletion schedule.'],
+      ['Acknowledgement', 'We record your account ID, notice version, language, date, time and acknowledgement method as evidence of notice. Acknowledging this notice does not authorise marketing.'],
       ['Your rights and contact', 'You or your guardian can contact the Checkpoint team at satmathcheckpoint@gmail.com to request access, copies, correction, deletion, portability or restriction, to object or to withdraw consent where applicable, subject to law. You can complain to Thailand’s Office of the Personal Data Protection Committee.'],
     ],
   },
