@@ -1,4 +1,5 @@
 import { instructions, mathTools } from './math-tools.js?v=1';
+import { mathHistory } from './math-history.js?v=1';
 import { displayTitle } from './seven-name.js?v=1';
 import { verbalTags } from './verbal-skills.js';
 import { examFields, roundError, confirmMathDocuments } from './round-exams.js?v=4';
@@ -1803,6 +1804,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
   }
 
   let practiceVersion = 0;
+  const history = mathHistory(db, add, showPractice);
 
   function setPracticeCount(count) {
     onPracticeCount?.(Number(count) || 0);
@@ -1819,14 +1821,16 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     const notice = byId('practice-status');
     list.replaceChildren();
     notice.textContent = t('กำลังโหลดแบบฝึก…');
-    const { data, error } = await db.rpc('my_exam_practice');
+    const [{ data, error }, reports] = await Promise.all([
+      user.papers ? db.rpc('my_exam_practice') : {data: []}, db.rpc('my_math_reports'),
+    ]);
     if (request !== practiceVersion) return;
     notice.textContent = error ? t('โหลดแบบฝึกไม่สำเร็จ กรุณาเปิดแท็บอีกครั้ง')
-      : data.length ? '' : t('ยังไม่มีแบบฝึกที่ได้รับมอบหมาย');
-    if (error) return;
-    setPracticeCount(data.filter(task => !task.submitted_at).length);
-    for (const task of data) {
-      const card = add(list, 'article');
+      : reports.error ? (document.documentElement.lang === 'en' ? 'Unable to load scores.' : 'โหลดคะแนนไม่สำเร็จ')
+      : data.length || reports.data?.length ? '' : t('ยังไม่มีแบบฝึกที่ได้รับมอบหมาย');
+    if (!error) setPracticeCount(data.filter(task => !task.submitted_at).length);
+    history.render(list, reports.data || [], data || [], (parent,task) => {
+      const card = add(parent, 'article');
       card.className = 'operation-round';
       add(card, 'h3', task.practice_title);
       add(card, 'p', t('ข้อเดิมที่ฝึกแก้ · ') + task.source_numbers.join(', '));
@@ -1842,7 +1846,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         start.type = 'button';
         start.addEventListener('click', () => openPractice(task));
       }
-    }
+    });
     return data;
   }
 
@@ -1927,6 +1931,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     },
     setPracticeCount,
     setUser(profile) {
+      history.close();
       user = profile;
       verbal = profile?.subject === 'verbal';
       sevenPrefix = verbal ? 'Marathon · ' : '7Days11Tests · ';

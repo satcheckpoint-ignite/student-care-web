@@ -1,0 +1,25 @@
+body:has(dialog.math-viewer[open]){overflow:hidden}
+dialog.math-viewer{position:fixed;inset:0;margin:0;border:none;border-radius:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden}
+.math-viewer iframe{display:block;width:100%;height:100%;border:0}
+#practice-list .math-record{margin:16px 0;border:1px solid #e4dcd5;border-radius:16px;background:#fff;overflow:hidden;color:#30262a}
+.math-record>header,.math-summary{display:flex;gap:10px 20px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.math-record>header{padding:18px 20px 14px}
+#practice-list .math-record h3{margin:0;color:#821a2d;overflow-wrap:anywhere}
+.math-record time,.math-action small{font-size:14px;color:#67533f}
+.math-summary{margin:0 18px 18px;padding:16px 20px;border-radius:13px;background:#fff7e5}
+.math-summary.past{background:#f6f4f2}
+.math-summary>div:first-child{flex:1 1 225px;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 22px}
+.math-summary strong{width:100%}
+.math-summary b{color:#791928;font-size:1.8rem;margin-left:4px}
+.math-summary span{color:#645659;font-weight:560}
+.math-action{display:grid;justify-items:end;gap:5px}
+.math-action small:empty{display:none}
+#practice-list .math-action button{background:#ffc32a;color:#3e2416;min-height:43px;border-radius:11px;padding:9px 20px;font-weight:700;border:none;margin:0}
+#practice-list .math-action button:hover{background:#ffb715}
+#practice-list .math-record .operation-round{margin:0;border:0;border-top:1px solid #eee3da;border-radius:0;padding:18px 20px}
+@media(max-width:720px){
+ .math-summary{margin:0 12px 12px;padding:12px}
+ .math-action{width:100%;justify-items:start}
+ .math-action button{width:100%}
+ .math-action small{font-size:12px}
+}

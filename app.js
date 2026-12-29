@@ -12,7 +12,7 @@ import { t, dateFormatter, setLanguage } from './student-language.js?v=11';
 import { projectUrl, publishableKey } from './config.js';
 import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=58';
 import { createOperations } from './operations.js?v=13';
-import { createExams } from './exams.js?v=107';
+import { createExams } from './exams.js?v=108';
 
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
@@ -668,7 +668,7 @@ async function showSession(authUser, retries = 6) {
   const nickname = authUser.user_metadata?.display_name;
   const displayName = !admin && typeof nickname === 'string' && nickname.trim()
     ? nickname.trim().slice(0, 100) : data.display_name;
-  currentUser = { ...data, subject, scopes, display_name: displayName, ...rights, studentSeven: data.role === 'student' && rights.seven_days === true, exams: admin, seven: admin, monitor: admin, reports: admin, operations: admin && subject !== 'verbal', practice: data.role === 'student' && rights.booking && rights.papers, appointments: data.role === 'student' && rights.booking };
+  currentUser = { ...data, subject, scopes, display_name: displayName, ...rights, studentSeven: data.role === 'student' && rights.seven_days === true, exams: admin, seven: admin, monitor: admin, reports: admin, operations: admin && subject !== 'verbal', practice: data.role === 'student' && rights.booking, appointments: data.role === 'student' && rights.booking };
   currentUser.bank = admin && subject === 'verbal';
   byId('show-exams').setAttribute('aria-controls',currentUser.bank ? 'verbal-practice' : 'exam-sets');
   byId('show-reports').setAttribute('aria-controls',currentUser.bank ? 'verbal-history' : 'exam-reports');
