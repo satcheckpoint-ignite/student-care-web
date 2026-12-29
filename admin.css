@@ -41,7 +41,8 @@ body.admin-view:has(#dashboard:not([hidden])) > .bar {
   letter-spacing: -.025em;
 }
 #admin-name { margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #65585a; font-size: .875rem; }
-#admin-line-chat {
+#admin-line-tools { display: flex; position: relative; }
+#admin-line-chat, #admin-line-options summary {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -54,7 +55,54 @@ body.admin-view:has(#dashboard:not([hidden])) > .bar {
   text-decoration: none;
   white-space: nowrap;
 }
-#admin-line-chat:is(:hover, :focus-visible) { background: #dbf7e6; border-color: #16884a; }
+#admin-line-tools:has(#admin-line-options:not([hidden])) #admin-line-chat { border-radius: 10px 0 0 10px; }
+#admin-line-options summary {
+  height: 100%;
+  padding-inline: 11px;
+  border-radius: 0 10px 10px 0;
+  border-left: none;
+  list-style: none;
+  cursor: pointer;
+}
+#admin-line-options summary::-webkit-details-marker { display: none; }
+#admin-line-options summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+#admin-line-options[open] summary::after { transform: translateY(2px) rotate(225deg); }
+#admin-line-chat:is(:hover, :focus-visible), #admin-line-options summary:hover, #admin-line-options[open] summary {
+  background: #dbf7e6;
+  border-color: #16884a;
+}
+#admin-line-options > div {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 8px 24px #30262a20;
+}
+#admin-line-options :is(button, a) {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+}
+#admin-line-options :is(button, a):is(:hover, :focus-visible) { background: #e6f9ed; color: #076635; }
 .admin-view #logout { margin-left: auto; white-space: nowrap; }
 .admin-view #dashboard > :is(.profile-identity, #title, #identity),
 .admin-view #notice:empty, .admin-view #dashboard [role=status]:empty { display: none; }
@@ -688,8 +736,19 @@ body.admin-view:has(#dashboard:not([hidden])) > .bar {
    padding-inline:5px; font-size:13px;
  }
 }
+@media (max-width: 780px) {
+ .super-admin:has(#admin-line-options:not([hidden])) .wordmark-app { display: none; }
+}
+@media (max-width: 510px) {
+ .admin-view:has(#admin-line-options:not([hidden])) .wordmark-app { display: none; }
+}
+@media (max-width: 420px) {
+ .super-admin:has(#admin-line-options:not([hidden])) .wordmark { display: none; }
+}
 @media (max-width: 360px) {
  .super-admin .wordmark { display:none }
+ .super-admin #admin-line-tools:has(#admin-line-options:not([hidden])) #admin-line-chat span { display:none }
+ .super-admin #admin-line-options summary { padding-inline:8px }
 }
 
 #admin-subjects:not([hidden]), #staff-panel .scope-options {

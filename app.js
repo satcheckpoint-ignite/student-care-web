@@ -15,6 +15,51 @@ import { createOperations } from './operations.js?v=13';
 import { createExams } from './exams.js?v=113';
 
 const byId = (id) => document.getElementById(id);
+const lineTools = byId('admin-line-tools');
+const lineOptions = byId('admin-line-options');
+
+function setupLineChat() {
+  // iPadOS can request the desktop site and identify itself as a Mac.
+  if (/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return;
+
+  const chat = byId('admin-line-chat');
+  const tab = byId('admin-line-tab');
+  chat.title = 'แชต SAT Math Check Point (เปิดหน้าต่างลอย)';
+  chat.setAttribute('aria-label', 'LINE Official ' + chat.title);
+  lineOptions.hidden = false;
+  tab.href = chat.href;
+  tab.onclick = () => { lineOptions.open = false; };
+  byId('admin-line-popup').onclick = () => chat.click();
+  chat.onclick = event => {
+    lineOptions.open = false;
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const sw = screen.availWidth, sh = screen.availHeight;
+    const width = Math.min(sw, Math.max(560, Math.round(sw * .45)));
+    const height = Math.min(sh, Math.max(480, Math.round(sh * .78)));
+    const left = (screen.availLeft || 0) + Math.max(0, sw - width - 16);
+    const top = (screen.availTop || 0) + Math.max(0, sh - height - 16);
+    const popup = window.open('', '_blank', `popup,width=${width},height=${height},left=${left},top=${top}`);
+    if (!popup) return; // Keep the original new-tab link when popups are blocked.
+    event.preventDefault();
+    popup.opener = null;
+    const link = popup.document.createElement('a');
+    link.href = chat.href;
+    link.rel = 'noreferrer';
+    link.click();
+  };
+  document.addEventListener('click', event => {
+    if (lineOptions.open && !lineTools.contains(event.target)) lineOptions.open = false;
+  });
+  lineOptions.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      lineOptions.open = false;
+      lineOptions.querySelector('summary').focus();
+    }
+  });
+}
+setupLineChat();
+
 const loginForm = byId('login-form');
 const registerForm = byId('register-form');
 const codeInput = byId('signup-code');
@@ -548,7 +593,8 @@ async function showSession(authUser, retries = 6) {
   byId('admin-subjects').hidden = true;
   delete document.body.dataset.adminSubject;
   resetAdmin();
-  byId('admin-line-chat').hidden = true;
+  lineOptions.open = false;
+  lineTools.hidden = true;
   home.reset();
   privacy.reset();
   stopCancellationNotices();
@@ -701,7 +747,7 @@ async function showSession(authUser, retries = 6) {
   papersTab.disabled = !rights.papers;
   if (admin) {
     mountAdmin(byId('identity').textContent);
-    byId('admin-line-chat').hidden = false;
+    lineTools.hidden = false;
     if (scopes.owner) mountStaff(db);
   }
   if (admin) bookingTab.closest('.checkpoint-tabs').prepend(papersTab);

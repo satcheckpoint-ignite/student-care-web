@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="student-home.css?v=26">
   <link rel="stylesheet" href="student-motion.css?v=3">
   <link rel="stylesheet" href="avatar-scenes.css?v=2">
-  <link rel="stylesheet" href="admin.css?v=12">
+  <link rel="stylesheet" href="admin.css?v=13">
   <link rel="stylesheet" href="live-classroom.css?v=1">
   <link rel="stylesheet" href="math-history.css?v=1">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
@@ -38,8 +38,17 @@
     </details>
     <span id="admin-name" hidden></span>
     <button id="manage-staff" hidden aria-haspopup="dialog">จัดการผู้ดูแล</button>
-    <a id="admin-line-chat" hidden href="https://chat.line.biz/account/@qwi3637m" target="_blank" rel="noopener noreferrer"
-       aria-label="LINE Official แชต SAT Math Check Point (เปิดแท็บใหม่)" title="แชต SAT Math Check Point (เปิดแท็บใหม่)"><span aria-hidden="true">💬</span> LINE Official</a>
+    <div id="admin-line-tools" hidden>
+      <a id="admin-line-chat" href="https://chat.line.biz/account/@qwi3637m" target="_blank" rel="noopener noreferrer"
+         aria-label="LINE Official แชต SAT Math Check Point (เปิดแท็บใหม่)" title="แชต SAT Math Check Point (เปิดแท็บใหม่)"><span aria-hidden="true">💬</span> LINE Official</a>
+      <details id="admin-line-options" hidden>
+        <summary aria-label="เลือกวิธีเปิด LINE Official" title="เลือกวิธีเปิด LINE Official"></summary>
+        <div>
+          <button type="button" id="admin-line-popup">เปิดหน้าต่างลอย</button>
+          <a id="admin-line-tab" target="_blank" rel="noopener noreferrer">เปิดในแท็บใหม่</a>
+        </div>
+      </details>
+    </div>
     <button id="logout" class="secondary" hidden data-student-label>ออกจากระบบ</button>
   </header>
   <main>
@@ -441,6 +450,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=193"></script>
+  <script type="module" src="app.js?v=194"></script>
 </body>
 </html>
