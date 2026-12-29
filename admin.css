@@ -41,7 +41,21 @@ body.admin-view:has(#dashboard:not([hidden])) > .bar {
   letter-spacing: -.025em;
 }
 #admin-name { margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #65585a; font-size: .875rem; }
-.admin-view #logout { margin-left: auto; }
+#admin-line-chat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid #95d6b1;
+  border-radius: 10px;
+  background: #f2fcf6;
+  color: #076635;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+#admin-line-chat:is(:hover, :focus-visible) { background: #dbf7e6; border-color: #16884a; }
+.admin-view #logout { margin-left: auto; white-space: nowrap; }
 .admin-view #dashboard > :is(.profile-identity, #title, #identity),
 .admin-view #notice:empty, .admin-view #dashboard [role=status]:empty { display: none; }
 .admin-view #admin-name:not([hidden]) ~ #logout { margin-left: 0; }
@@ -580,9 +594,7 @@ body.admin-view:has(#dashboard:not([hidden])) > .bar {
 @media (max-width: 600px) {
   body.admin-view:has(#dashboard) { --pad: 16px; }
   .admin-view main, .admin-view main:has(#exam-sets:not([hidden])) { width: calc(100% - 28px); }
-  .admin-view #admin-name { display: none; }
-  .admin-view #admin-name:not([hidden]) ~ #logout { margin-left: auto; padding: 6px 10px; font-size: .875rem; }
-  body.admin-view:has(#dashboard:not([hidden])) > .bar { gap: 5px; }
+  .admin-view #admin-name:not([hidden]) ~ #logout { padding: 6px 10px; font-size: .875rem; }
   .admin-view .wordmark { gap: 7px; font-size: 1.125rem; }
   .admin-view .wordmark::after { margin: 0; padding-left: 8px; font-size: .875rem; }
   .admin-view #dashboard .checkpoint-tabs .tab-group { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 3px; }
@@ -660,10 +672,24 @@ body.admin-view:has(#dashboard:not([hidden])) > .bar {
 @media(max-width:700px){
  #staff-form { grid-template-columns:1fr }
  #staff-panel { padding:14px }
- #staff-panel button,#manage-staff { font-size:14px;padding:7px }
+ #staff-panel button,#manage-staff,#admin-line-chat { font-size:14px;padding:7px }
  .super-admin .wordmark-app,.super-admin .wordmark::after { display:none }
- .super-admin #manage-staff { margin-left:auto }
- .super-admin #admin-name:not([hidden]) ~ #logout { margin-left:0 }
+}
+@media (max-width: 850px) {
+ body.admin-view:has(#dashboard:not([hidden])) > .bar { gap: 6px; }
+ .admin-view #admin-name { display:none }
+ .admin-view .wordmark { margin-right:auto }
+}
+@media (max-width: 460px) {
+ .admin-view .wordmark-app { display:none }
+}
+@media (max-width: 390px) {
+ .admin-view #admin-line-chat, .admin-view #manage-staff, .admin-view #admin-name:not([hidden]) ~ #logout {
+   padding-inline:5px; font-size:13px;
+ }
+}
+@media (max-width: 360px) {
+ .super-admin .wordmark { display:none }
 }
 
 #admin-subjects:not([hidden]), #staff-panel .scope-options {

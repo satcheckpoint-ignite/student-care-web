@@ -548,6 +548,7 @@ async function showSession(authUser, retries = 6) {
   byId('admin-subjects').hidden = true;
   delete document.body.dataset.adminSubject;
   resetAdmin();
+  byId('admin-line-chat').hidden = true;
   home.reset();
   privacy.reset();
   stopCancellationNotices();
@@ -700,6 +701,7 @@ async function showSession(authUser, retries = 6) {
   papersTab.disabled = !rights.papers;
   if (admin) {
     mountAdmin(byId('identity').textContent);
+    byId('admin-line-chat').hidden = false;
     if (scopes.owner) mountStaff(db);
   }
   if (admin) bookingTab.closest('.checkpoint-tabs').prepend(papersTab);
