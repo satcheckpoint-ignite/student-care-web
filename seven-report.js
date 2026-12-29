@@ -197,20 +197,44 @@ ${ds.map(d=>line(d,'domain')+sk.filter(g=>domain(g.k)===d.k).map(g=>line(g,'skil
 <div class="rule"><h2>Lessons to revisit</h2><div class="note">${labelFor(`${44-score-blank} incorrect · ${blank} blank`,`ตอบผิด ${44-score-blank} ข้อ · เว้นว่าง ${blank} ข้อ`)}</div>
 ${lessons.map(g=>`<div class="tip"><b>${g.name}</b><span>${g.bad.map(j=>ref(j)+(items[j].blank?labelFor(' (blank)',' (ว่าง)'):'')).join(' · ')}</span>${tips[g.k]}</div>`).join('')||labelFor('No missed questions.','ไม่มีข้อที่ต้องแก้ไข')}</div></div>${bottom(1)}</div>`
 const scores=data.scores,below=scores.filter(x=>x<=score).length,miss=items.map(v=>v.miss)
-const peak=Math.max(...range(45).map(n=>scores.filter(v=>v===n).length))
-const x=v=>32+(v/44)*746,y=v=>155-v*Math.min(12,124/peak)
-const plot=range(45).map(n=>{let count=scores.filter(v=>v===n).length;return (n%5===0||n===44?`<text x="${x(n)}" y="181" font-size="12" text-anchor="middle">${n}</text>`:'')+range(count).map(z=>`<circle cx="${x(n)}" cy="${y(z)}" r="${Math.min(4.3,56/peak)}" fill="${n===score&&z===count-1?'#0069c5':'#9d4c59'}"><title>${n}/44 · ${labelFor(`Students at this score · ${count}`,`${count} คน`)}</title></circle>`).join('')}).join('')
-const py=y(scores.filter(v=>v===score).length-1),color=v=>charts[v/N<.125?0:v/N<.25?1:v/N<.5?2:3]
-const second=title(2,'Class performance report',N+' students · Both modules')+`<div class="inner">
+const frequencies=range(45).map(n=>scores.filter(v=>v===n).length)
+const peak=Math.max(...frequencies)
+const color=v=>charts[v/N<.125?0:v/N<.25?1:v/N<.5?2:3]
+// Percentage positions keep the phone axis legible without shrinking its labels.
+function distribution(phone){
+ const x=v=>phone?(4+92*v/44)+'%':32+(v/44)*746
+ const y=v=>phone?110-v*Math.min(10,76/peak):155-v*Math.min(12,124/peak)
+ const radius=phone?Math.min(2.6,34/peak):Math.min(4.3,56/peak)
+ const plot=frequencies.map((count,n)=>{
+   const tick=n%5===0||n===44?`<text x="${x(n)}" y="${phone?135:181}" font-size="${phone?11:12}" text-anchor="middle">${n}</text>`:''
+   return tick+range(count).map(z=>`<circle cx="${x(n)}" cy="${y(z)}" r="${radius}" fill="${n===score&&z===count-1?'#0069c5':'#9d4c59'}"><title>${n}/44 · ${labelFor(`Students at this score · ${count}`,`${count} คน`)}</title></circle>`).join('')
+ }).join('')
+ const py=y(frequencies[score]-1)
+ const labelX=phone?x(score):Math.min(730,Math.max(80,x(score)))
+ const anchor=phone&&score<11?'start':phone&&score>33?'end':'middle'
+ return `<svg ${phone?'class="phone-only" height="144"':'viewBox="0 0 810 190"'} role="img" aria-label="${labelFor(`Your score is ${score} out of 44`,`คะแนนของคุณ ${score}${labelFor(' of ',' จาก ')}44`)}">
+ ${phone?'<line x1="2%" x2="98%" y1="118" y2="118" stroke="#c49a9e"/>':'<path d="M20 165H790" stroke="#c49a9e"/>'}
+ ${plot}
+ ${phone?`<line x1="${x(score)}" x2="${x(score)}" y1="${py-5}" y2="23" stroke="#0069c5"/>`:`<path d="M${x(score)} ${py-6} V22" stroke="#0069c5"/>`}
+ <text y="16" x="${labelX}" text-anchor="${anchor}" fill="#0069c5" font-size="${phone?12:15}" font-weight="700">You are here · ${score}/44</text></svg>`
+}
+function heatRows(module,start,count){
+ const cells=miss.slice(22*module+start,22*module+start+count)
+ return `<tr><th>Question</th>${cells.map((_,j)=>'<th>'+(start+j+1)+'</th>').join('')}</tr><tr><td>Missed</td>${cells.map(v=>'<td style="background:'+color(v)+';color:'+(v/N>=.5?'white':'inherit')+'">'+v+'</td>').join('')}</tr>`
+}
+const second=title(2,'Class performance report',N+' students · Both modules')+`<div class="inner${data.verbal?'':' math-class'}">
 <div class="stats">${stats([['Class mean',(total(scores)/N).toFixed(1)+' / 44'],['Class median',(scores[Math.floor((N-1)/2)]+scores[Math.floor(N/2)])/2+' / 44'],['Score range',scores[0]+'–'+scores[N-1]],[labelFor('Your score',escapeText(data.name)),score+' / 44']])}</div>
 <h2>Class score distribution</h2><div class="note">${labelFor('Each dot represents one student. Your score is blue. Maximum score is 44.','1 จุดแทนนักเรียน 1 คน · จุดสีน้ำเงินคือคุณ · คะแนนเต็ม 44')}</div>
-<div class="scroll7"><svg viewBox="0 0 810 190" role="img" aria-label="${labelFor(`Your score is ${score} out of 44`,`คะแนนของคุณ ${score}${labelFor(' of ',' จาก ')}44`)}"><path d="M20 165H790" stroke="#c49a9e"/>${plot}<path d="M${x(score)} ${py-6} V22" stroke="#0069c5"/><text y="16" x="${Math.min(730,Math.max(80,x(score)))}" text-anchor="middle" fill="#0069c5" font-size="15" font-weight="700">You are here · ${score}/44</text></svg></div>
+<div class="scroll7 distribution">${distribution(false)}${data.verbal?'':distribution(true)}</div>
 <p><b>${labelFor('Percentile','เปอร์เซ็นไทล์ที่')} ${Math.round(below/N*100)}</b> · ${below}${labelFor(' of ',' จาก ')}${N}${labelFor(' students (',' คน (')}${(below/N*100).toFixed(1)}%) ${labelFor(`scored ${score} or less.`,`ได้คะแนนไม่เกิน ${score} คะแนน`)}</p>
 <div class="rule" style="margin-top:18px"><h2>Which questions did students miss?</h2><div class="note">${labelFor(`Number of incorrect or blank answers per question among ${N} students.`,`จำนวนคนที่ตอบผิดหรือเว้นว่างในแต่ละข้อ จากผู้ส่ง ${N} คน`)}</div>
 <div class="flex legend">${charts.map((c,j)=>'<span><i class="swatch" style="background:'+c+'"></i>'+['<12.5%','12.5–<25%','25–<50%','≥50%'][j]+'</span>').join('')}</div>
-${[0,1].map(m=>`<h3>Module ${m+1}</h3><div class="scroll7"><table class="heat"><tr><th>Question</th>${range(22).map(j=>'<th>'+(j+1)+'</th>').join('')}</tr><tr><td>Missed</td>${miss.slice(22*m,22*m+22).map(v=>'<td style="background:'+color(v)+';color:'+(v/N>=.5?'white':'inherit')+'">'+v+'</td>').join('')}</tr></table></div>`).join('')}</div>
-<h2>Questions to reteach first</h2><table><tr><th>Question</th><th>Missed</th><th>Lesson focus</th><th>What to model</th></tr>
-${range(44).filter(j=>miss[j]>0).sort((a,b)=>miss[b]-miss[a]).slice(0,3).map(j=>`<tr><td><b>${ref(j)}</b></td><td>${miss[j]}/${N}</td><td>${skills[bank[j]]}</td><td>${tips[bank[j]]}</td></tr>`).join('')}</table>${bottom(2)}</div>`
+${[0,1].map(m=>`<h3>Module ${m+1}</h3><div class="scroll7">
+<table class="heat">${heatRows(m,0,22)}</table>
+${data.verbal?'':`<table class="heat phone-only"><tbody>${heatRows(m,0,11)}</tbody><tbody>${heatRows(m,11,11)}</tbody></table>`}
+</div>`).join('')}</div>
+<h2>Questions to reteach first</h2><table class="reteach"><thead><tr><th>Question</th><th>Missed</th><th>Lesson focus</th><th>What to model</th></tr></thead>
+<tbody>${range(44).filter(j=>miss[j]>0).sort((a,b)=>miss[b]-miss[a]).slice(0,3).map(j=>`<tr><td><b>${ref(j)}</b></td><td>${miss[j]}/${N}</td><td>${skills[bank[j]]}</td><td>${tips[bank[j]]}</td></tr>`).join('')}</tbody></table>${bottom(2)}</div>`
 screen(`<div class="nav7"><button onclick="send('close')">← Tests</button><div class="flex"><button class="${page===1?'on':''}" onclick="report(1)">01 Student</button><button class="${page===2?'on':''}" onclick="report(2)">02 Class</button><button class="${page===3?'on':''}" onclick="report(3)">03 Time</button></div><button onclick="print()">Print / PDF</button></div>
 <div class="sheet ${page===1?'':'printOnly'}">${first}</div><div class="sheet ${page===2?'':'printOnly'}">${second}</div><div class="sheet ${page===3?'':'printOnly'}">${timePage(items,ok,title,bottom)}</div>
 <div class="tools7"><div class="nav7"><button ${data.released?'':'disabled'} onclick="send('answers')">View Answers ${data.released?'':'· Locked'}</button><button class="primary" onclick="report(${page%3+1})">${['Class Report →','Time Report →','Student Report →'][page-1]}</button></div><div class="note">${labelFor(`Based on ${N} students who completed both modules. Reopen the report for updated results.`,`สถิติจากผู้ส่งครบทั้งสอง Module จำนวน ${N} คน · เปิดรายงานใหม่เพื่อดูข้อมูลล่าสุด`)}</div></div>`)

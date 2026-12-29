@@ -6,7 +6,7 @@ import { examFields, roundError, confirmMathDocuments } from './round-exams.js?v
 import { adminIcon, adminPopup, closeAdminPopup } from './admin-ui.js?v=9';
 import { createExamClock } from './exam-clock.js?v=1';
 import { mathRoom, showDocuments } from './math-room.js?v=4';
-import { createSeven, sevenTags, sevenWindow } from './seven.js?v=28';
+import { createSeven, sevenTags, sevenWindow } from './seven.js?v=29';
 import { t, dateFormatter } from './student-language.js?v=11';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=17';
 

@@ -154,6 +154,40 @@ html[lang="en"] .guess-module strong { font-size:12px; position:sticky; left:0; 
   html[lang="en"] .guess-module>div { display:flex; flex-wrap:nowrap; gap:0; }
   html[lang="en"] .guess-item { flex:0 0 32px; }
 }
+/* Class report: use the original plot and tables for print and larger screens. */
+#view .math-class .phone-only { display:none; }
+@media screen and (pointer:coarse) and (orientation:portrait) and (max-width:599px),
+       screen and (pointer:coarse) and (orientation:landscape) and (max-width:960px) and (max-height:500px) {
+  #view:not(.ipad) .math-class {
+    padding-inline:clamp(9px,2.6vw,20px);
+    font-variant-numeric:tabular-nums;
+  }
+  #view:not(.ipad) .math-class .scroll7 > :not(.phone-only) { display:none; }
+  #view:not(.ipad) .math-class svg.phone-only { display:block; min-width:0; }
+  #view:not(.ipad) .math-class .heat.phone-only { display:table; min-width:0; font-size:clamp(10px,3vw,13px); }
+  #view:not(.ipad) .math-class .heat th:first-child { width:5.6em; }
+  #view:not(.ipad) .math-class .heat tbody+tbody th { border-top-width:6px; }
+  #view:not(.ipad) .math-class .legend { gap:5px 10px; }
+  #view:not(.ipad) .math-class .swatch { width:12px; }
+  #view:not(.ipad) .math-class .reteach { display:block; }
+  #view:not(.ipad) .math-class .reteach thead { display:none; }
+  #view:not(.ipad) .math-class .reteach tbody {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:10px;
+  }
+  #view:not(.ipad) .math-class .reteach tr {
+    display:grid; grid-template-columns:1fr auto; gap:6px; align-content:start;
+    padding:12px; border:1px solid var(--line); border-radius:12px;
+  }
+  #view:not(.ipad) .math-class .reteach td { padding:0; border:0; }
+  #view:not(.ipad) .math-class .reteach td:first-child { color:var(--red); font-size:1.1em; }
+  #view:not(.ipad) .math-class .reteach td:nth-child(2) {
+    padding:2px 8px; border-radius:12px; color:var(--wine); background:var(--pink); font-weight:650;
+  }
+  #view:not(.ipad) .math-class .reteach td:nth-child(2)::before { content:"Missed "; }
+  #view:not(.ipad) .math-class .reteach td:nth-child(n+3) { grid-column:1/-1; }
+  #view:not(.ipad) .math-class .reteach td:nth-child(3) { font-weight:700; }
+  #view:not(.ipad) .math-class .reteach td:nth-child(4) { color:var(--muted); }
+}
 /* Keep both Math modules side by side on portrait iPads. */
 @media screen and (orientation:portrait) and (min-width:600px) {
   #view.ipad:has(.sheet:not(.printOnly) .box-pair) { padding-inline:clamp(8px,calc(4vw - 22px),18px); }
@@ -187,4 +221,4 @@ html[lang="en"] .guess-module strong { font-size:12px; position:sticky; left:0; 
   html[lang="en"] .guess-module>div { gap:0; }
   html[lang="en"] .guess-module strong { position:static; background:none; }
 }
-</style><body class="preview"><div id="view"></div><script type="module" src="seven-report.js?v=16"></script></body></html>
+</style><body class="preview"><div id="view"></div><script type="module" src="seven-report.js?v=17"></script></body></html>
