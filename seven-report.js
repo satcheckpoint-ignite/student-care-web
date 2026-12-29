@@ -3,6 +3,11 @@ import * as verbal from './verbal-skills.js'
 let skills,domains,domain,tips
 import {GUESS_LIMIT_MS,summarizePace} from './seven-pace.js?v=1'
 const view=document.getElementById('view'), range=n=>Array.from({length:n},(_,i)=>i)
+// iPadOS may identify itself as a Mac when requesting desktop pages.
+if (typeof navigator !== 'undefined' && (/iPad/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))) {
+  view.classList.add('ipad')
+}
 const escapeText=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 function screen(html){view.innerHTML=html;scrollTo(0,0)}
 let data,N,bank
