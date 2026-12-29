@@ -154,8 +154,9 @@ html[lang="en"] .guess-module strong { font-size:12px; position:sticky; left:0; 
   html[lang="en"] .guess-module>div { display:flex; flex-wrap:nowrap; gap:0; }
   html[lang="en"] .guess-item { flex:0 0 32px; }
 }
-/* Match the exam's landscape phone breakpoint, only on the Math time sheet. */
-@media screen and (orientation:landscape) and (pointer:coarse) and (max-width:960px) and (max-height:500px) {
+/* Share the compact Math time sheet on phones. Keep print and tablet layouts separate. */
+@media screen and (pointer:coarse) and (orientation:portrait) and (max-width:599px),
+       screen and (pointer:coarse) and (orientation:landscape) and (max-width:960px) and (max-height:500px) {
   #view:has(.sheet:not(.printOnly) .box-pair) { padding-inline:6px; }
   .inner.tm:has(.box-pair) { padding-inline:6px; }
   .box-pair { min-width:0; gap:6px; }
@@ -164,6 +165,11 @@ html[lang="en"] .guess-module strong { font-size:12px; position:sticky; left:0; 
   .tm .module-box svg g[transform] { font-size:clamp(12px,calc(21px - 1.1vw),14px); }
   .tm .module-box .endtime { font-size:11px; letter-spacing:-.3px; }
   html[lang="en"] .tm:has(.box-pair) .guess-module>div { flex-wrap:wrap; row-gap:4px; }
+}
+@media screen and (pointer:coarse) and (orientation:portrait) and (max-width:599px) {
+  .box-pair { grid-template-columns:minmax(0,1fr); gap:16px; }
+  .tm .module-box .cap { font-size:13px; padding:6px 8px; }
+  .tm .module-box svg g[transform] { font-size:clamp(12px,calc(21px - 2vw),14px); }
 }
 @media print {
   html[lang="en"] .guess-modules { overflow:visible; }
