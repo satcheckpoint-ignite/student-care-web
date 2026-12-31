@@ -15,10 +15,7 @@ export function mathRoom(db, host, slot, initial) {
   function render(info) {
     const en = document.documentElement.lang === 'en';
     host.replaceChildren();
-    if (!info?.unlocked) return;
-    const starts = Date.parse(info.opens_at);
-    const ends = Date.parse(info.ends_at);
-    const clock = new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'}).format(starts);
+    if (info?.unlocked !== true) return;
     const panel = document.createElement('section');
     panel.className = 'math-materials';
     host.append(panel);
@@ -45,6 +42,10 @@ export function mathRoom(db, host, slot, initial) {
       link(href,(en?'Download ':'ดาวน์โหลด ')+(name || (en?'handout':'เอกสาร')),downloads);
     }, '');
     if (!posted) downloads.append(en?'Handouts have not been posted yet.':'ยังไม่มีเอกสารประกอบการเรียน');
+    if (info.mode !== 'online') return;
+    const starts = Date.parse(info.opens_at);
+    const ends = Date.parse(info.ends_at);
+    const clock = new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'}).format(starts);
     if (info.online_url) {
       // The backend maps both exam units to the same booking. Never link to a provider here.
       let parent;

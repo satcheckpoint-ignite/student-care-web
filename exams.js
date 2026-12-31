@@ -1,4 +1,4 @@
-import { instructions, mathTools, mathSetTabs, firstRequired } from './math-tools.js?v=6';
+import { instructions, mathTools, mathSetTabs, firstRequired } from './math-tools.js?v=7';
 import { mathProgress, finishMathTimer } from './math-progress.js?v=1';
 import { mathHistory } from './math-history.js?v=2';
 import { displayTitle } from './seven-name.js?v=1';
@@ -6,7 +6,7 @@ import { verbalTags } from './verbal-skills.js';
 import { examFields, roundError, confirmMathDocuments } from './round-exams.js?v=4';
 import { adminIcon, adminPopup, closeAdminPopup } from './admin-ui.js?v=9';
 import { createExamClock, examWindow, timerReading } from './exam-clock.js?v=4';
-import { mathRoom, showDocuments } from './math-room.js?v=4';
+import { mathRoom, showDocuments } from './math-room.js?v=5';
 import { createSeven, sevenTags, sevenWindow } from './seven.js?v=29';
 import { t, dateFormatter } from './student-language.js?v=11';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=17';
@@ -995,7 +995,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     if (!info || data.status === 'early' || data.status === 'denied') return;
     const panel = add(body, 'section');
     panel.className = 'class-resources';
-    if (data.status === 'submitted' && info.mode === 'online') body.prepend(panel);
+    if (data.status === 'submitted' && (info.mode === 'online' || info.mode === 'onsite')) body.prepend(panel);
     const mode = { online: 'Online', onsite: 'Onsite' }[info.mode];
     add(panel, 'strong', t('ข้อมูลเข้าเรียน') + (mode ? ' · ' + mode : ''));
     add(panel, 'div', slot.lesson_title + ' · ' + thaiTime().formatRange(
@@ -1032,9 +1032,32 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     if (info.mode === 'onsite') {
       add(actions, 'span', info.onsite_location
         ? t('สถานที่เรียน') + ' · ' + info.onsite_location : t('ยังไม่ได้ระบุสถานที่เรียน'));
+      if (info.unlocked === true) {
+        mathRoom(db, add(panel, 'div'), slot.id, info);
+      } else {
+        const en = document.documentElement.lang === 'en';
+        const progress = info.required > 0
+          ? (en ? 'Submitted ' : 'ส่งแล้ว ') + info.submitted + '/' + info.required + (en ? ' · ' : ' ชุด · ')
+          : '';
+        add(panel, 'strong', progress + (en ? 'Listen only' : 'เข้าฟังเท่านั้น'));
+        add(panel, 'div', en
+          ? 'You can attend in person. Handouts, check-in and instructor acknowledgement require all sets to be submitted before 4:00 PM (Thailand time) on the day of class.'
+          : 'มานั่งฟังที่ห้องเรียนได้ การดาวน์โหลดเอกสาร การเช็กชื่อ และการรับทราบผลสอบโดยผู้สอน ต้องส่งข้อสอบครบทุกชุดก่อน 16:00 น. ของวันเรียน');
+      }
+      return;
     }
     showDocuments(info, resourceLink, data.status === 'open' ? 'Open Handout' : t('เปิดเอกสารแจก'));
     if (data.status === 'ready') add(panel, 'small', t('เปิดลิงก์ได้โดยยังไม่เริ่มจับเวลา'));
+  }
+
+  // The Onsite results RPC contains timing only. Re-read the seat after a
+  // submission instead of keeping the resource panel from the start of the exam.
+  async function refreshOnsiteResources(slot, request) {
+    if (slot.attendance_mode !== 'onsite') return;
+    body.querySelector('.class-resources')?.remove();
+    const { data, error } = await db.rpc('slot_exam', { p_slot_id: slot.id });
+    if (request !== dialogRequest || error || data?.status !== 'submitted') return;
+    showClassResources(slot, data);
   }
 
   async function reloadMathSet(slot, request, panel) {
@@ -1171,6 +1194,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
           : en ? 'Your saved answers were submitted automatically. Unanswered questions count as Blank.'
           : 'ระบบส่งคำตอบที่บันทึกไว้ให้อัตโนมัติแล้ว ข้อที่ไม่ได้ตอบจะนับเป็น Blank';
         if (!slot.chooseAgain) onExamStatus?.(slot.id, { status: 'submitted' });
+        void refreshOnsiteResources(slot, request);
         const view = add(panel, 'button', nextSetLabel(slot));
         view.className = 'secondary';
         view.onclick = slot.chooseAgain || (() => {
@@ -1188,6 +1212,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
   }
 
   function showStudent(slot, data, request) {
+    if (data.resources?.mode === 'onsite') slot = { ...slot, attendance_mode: 'onsite' };
     if (data.status === 'open' && data.math_timer?.started_at) {
       const { decisionAt } = examWindow(data, false);
       if (decisionAt && Date.parse(data.server_now) >= decisionAt) {
@@ -1872,6 +1897,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       if (slot.setNumber === 1) add(body, 'button', nextSetLabel(slot)).onclick = slot.chooseAgain;
       else if (slot.chooseAgain) return slot.chooseAgain();
       else onExamStatus?.(slot.id, { status: 'submitted' });
+      void refreshOnsiteResources(slot, request);
       void showTiming(slot, request);
     });
   }

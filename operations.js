@@ -227,9 +227,13 @@ export function createOperations(db) {
     if (round.owners.length) add(section, 'p', 'ผู้รับผิดชอบ · ' + round.owners.join(', '));
     if (document.body.dataset.adminSubject !== 'verbal') zoomPanel(section, round);
     add(section, 'p', round.exam_title ? 'ชุดข้อสอบ · ' + round.exam_title : 'รอบนี้ยังไม่ได้ผูกชุดข้อสอบ');
-    const cohort = round.students.filter(student => student.before_cutoff && student.correct?.length);
-    const present = round.students.filter(student => student.checked_in);
-    add(section, 'p', 'จอง ' + round.students.length + ' คน · ส่งก่อน 16:00 น. ' + cohort.length +
+    const eligible = round.students.filter(student => !student.listenOnly);
+    const listeners = round.students.length - eligible.length;
+    const cohort = eligible.filter(student => student.before_cutoff && student.correct?.length);
+    const present = eligible.filter(student => student.checked_in);
+    add(section, 'p', 'จอง ' + round.students.length + ' คน' +
+      (listeners ? ' · Onsite เข้าฟังเท่านั้น ' + listeners + ' คน' : '') +
+      ' · ส่งชุดนี้ทันเวลาและรวมในสรุป ' + cohort.length +
       ' คน · เช็คชื่อแล้ว ' + present.length + ' คน').className = 'admin-summary';
     const cancelled = round.cancelled_students || [];
     if (!round.students.length && !cancelled.length) return;
@@ -260,14 +264,18 @@ export function createOperations(db) {
       if (student.mode === 'online') {
         add(access, 'span', ready ? 'พร้อมเข้าเรียน' : 'ยังไม่ผ่านเงื่อนไข').className =
           ready ? 'attendance-confirmed' : 'attendance-pending';
+      } else if (student.mode === 'onsite') {
+        add(access, 'span', student.listenOnly ? 'เข้าฟังเท่านั้น' : 'ส่งครบแล้ว').className =
+          student.listenOnly ? 'attendance-pending' : 'attendance-confirmed';
       } else access.textContent = '—';
+      const blocked = 'Onsite ต้องส่งข้อสอบครบทุกชุดก่อน 16:00 น. จึงจะเช็กชื่อและรับทราบได้';
       const check = add(add(row, 'td'), 'button', student.checked_in ? 'เช็คชื่อแล้ว' : 'เช็คชื่อ');
       check.type = 'button';
       check.className = 'secondary';
       check.setAttribute('aria-pressed', String(!!student.checked_in));
       check.setAttribute('aria-label', (student.checked_in ? 'ยกเลิกการเช็คชื่อ ' : 'เช็คชื่อ ') + student.name);
-      check.disabled = typeof student.checked_in !== 'boolean';
-      if (check.disabled) check.title = 'รอเปิดใช้ระบบเช็คชื่อ';
+      check.disabled = typeof student.checked_in !== 'boolean' || (student.listenOnly && !student.checked_in);
+      if (check.disabled) check.title = student.listenOnly ? blocked : 'รอเปิดใช้ระบบเช็คชื่อ';
       check.addEventListener('click', async () => {
         check.disabled = true;
         const { data, error } = await db.rpc('admin_set_check_in', {
@@ -298,7 +306,12 @@ export function createOperations(db) {
         };
       }
       const action = add(row, 'td');
-      if (!student.submitted_at) {
+      if (student.listenOnly) {
+        const acknowledge = add(action, 'button', 'รับทราบ');
+        acknowledge.type = 'button';
+        acknowledge.disabled = true;
+        acknowledge.title = blocked;
+      } else if (!student.submitted_at) {
         action.textContent = '—';
       } else if (student.practice_numbers) {
         action.textContent = (student.practice_submitted_at ? 'ส่งแบบฝึกแล้ว' : 'มอบหมายแล้ว') +
@@ -327,7 +340,7 @@ export function createOperations(db) {
             await load();
           } else {
             button.disabled = false;
-            status.textContent = !error && ['unlinked', 'incomplete'].includes(data)
+            status.textContent = data === 'sets_pending' ? blocked : !error && ['unlinked', 'incomplete'].includes(data)
               ? 'ตรวจการผูกชุดฝึกและคู่ข้อก่อนมอบหมาย'
               : 'บันทึกรับทราบไม่สำเร็จ กรุณาโหลดข้อมูลใหม่แล้วลองอีกครั้ง';
           }
@@ -356,7 +369,7 @@ export function createOperations(db) {
     }
     if (round.questions && cohort.length) {
       const early = add(section, 'details');
-      add(early, 'summary', 'ข้อที่ตอบผิดจากผู้ส่งก่อน 16:00 น. ทั้งหมด · ' + cohort.length + ' คน');
+      add(early, 'summary', 'ข้อที่ตอบผิดจากผู้ส่งก่อน 16:00 น. · ' + cohort.length + ' คน');
       wrongAnswers(early, 'ข้อที่นักเรียนตอบผิดจากคำตอบที่ส่งก่อน 16:00 น.', cohort, round.questions);
     }
   }
@@ -390,6 +403,8 @@ export function createOperations(db) {
           student.required = units.length;
           student.done = units.filter(unit => unit.students.some(s =>
             s.id === student.id && s.submitted_at && s.before_cutoff)).length;
+          student.listenOnly = student.mode === 'onsite' &&
+            (!student.required || student.done !== student.required);
           student.absent = absences?.today.some(a =>
             a.slot === (round.parent_id || round.id) && a.student === student.id);
         }

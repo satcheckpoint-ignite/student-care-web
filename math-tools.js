@@ -63,7 +63,8 @@ export function instructions(body, data, set, add) {
   if (data.duration_minutes) time.textContent = (en ? 'Time limit ' : 'เวลาที่กำหนด ') +
     data.duration_minutes + (en ? ' min' : ' นาที');
   add(add(card, 'ul'), 'li', en ? 'Prepare blank scratch paper and a pencil.' : 'เตรียมกระดาษเปล่าและดินสอสำหรับทดเลข');
-  if (set && data.resources?.mode === 'online') {
+  const onsite = data.resources?.mode === 'onsite';
+  if (onsite || (set && data.resources?.mode === 'online')) {
     const notice = add(card, 'p');
     notice.className = 'math-online-notice';
     notice.id = 'math-online-notice';
@@ -71,9 +72,17 @@ export function instructions(body, data, set, add) {
     const deadline = new Intl.DateTimeFormat(en ? 'en-US' : 'th-TH', {
       timeZone:'Asia/Bangkok', hour:en ? 'numeric' : '2-digit', minute:'2-digit', hour12:en,
     }).format(new Date(data.closes_at));
-    const message = add(notice, 'span', en ? 'Submit both sets ' : 'กรุณาส่งข้อสอบให้ครบทั้ง 2 ชุด');
+    const message = add(notice, 'span', set
+      ? (en ? 'Submit both sets ' : 'กรุณาส่งข้อสอบให้ครบทั้ง 2 ชุด')
+      : (en ? 'Submit your exam ' : 'กรุณาส่งข้อสอบ'));
     add(message, 'strong', en ? 'before ' + deadline : 'ก่อน ' + deadline + ' น.');
-    message.append(en ? ' (Thailand time) on the day of class to join online.' : ' ของวันเรียน เพื่อรับสิทธิ์เข้าเรียน Online');
+    if (onsite) {
+      message.append(en
+        ? ' (Thailand time) on the day of class for handouts, check-in and instructor acknowledgement. Otherwise, you may still attend in person to listen.'
+        : ' ของวันเรียน เพื่อดาวน์โหลดเอกสารและให้ผู้สอนเช็กชื่อและรับทราบผลสอบ หากส่งไม่ครบยังมานั่งฟังได้');
+    } else {
+      message.append(en ? ' (Thailand time) on the day of class to join online.' : ' ของวันเรียน เพื่อรับสิทธิ์เข้าเรียน Online');
+    }
   }
   return left => {
     if (!data.duration_minutes) time.textContent = (en ? 'Time left ' : 'เวลาที่เหลือ ') +
