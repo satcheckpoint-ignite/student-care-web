@@ -862,6 +862,11 @@ body:has(#exam-dialog[open] .cp-mode) { overflow:hidden; }
 .math-set-tab em { margin-left:auto; flex:none; font-size:.83rem; font-weight:600; font-style:normal; }
 .math-set-tab.is-locked { background:#f7f4f1; color:#75696a; }
 .math-set-tab.is-locked small { color:#78521e; }
+.math-set-lock { display:inline-flex; vertical-align:-.16em; margin-inline-start:.35rem; }
+.math-set-lock svg { width:1.15em; height:1.15em; }
+.math-online-notice { display:flex; align-items:flex-start; gap:.55rem; margin:.85rem 0 0; padding-top:.8rem; border-top:1px solid #eadbc4; line-height:1.55; font-size:.94rem; color:#603704; }
+.math-online-notice svg { width:1.22em; height:1.22em; margin-top:.12em; flex:none; color:#995408; }
+.math-online-notice strong { color:#831e2d; white-space:nowrap; }
 .cp-mode .math-set-tabs { width:min(94%,54rem); margin:.75rem auto .15rem; }
 .math-exam-name { display:flex; gap:.5rem; align-items:center; color:#851b2b; font-weight:700; overflow-wrap:anywhere; font-size:.93rem; margin-top:1rem; }
 .math-exam-name::before { content:''; width:1.5rem; height:3px; background:#ffbe19; border-radius:3px; flex:none; }

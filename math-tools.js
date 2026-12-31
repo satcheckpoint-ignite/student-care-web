@@ -32,9 +32,16 @@ export function mathSetTabs(parent, slot, data, add, running = false) {
     add(card, 'span', done ? '✓' : String(i+1)).setAttribute('aria-hidden','true');
     const text = add(card, 'span');
     add(text, 'b', item.title || (en ? 'Math exam' : 'ข้อสอบ Math'));
-    const state = locked ? firstRequired() : item.math_timer?.extended_at && !done ? ''
+    const state = locked || (item.math_timer?.extended_at && !done) ? ''
       : states[pending ? 'ready' : item.status] || '';
-    add(text, 'small', (en ? 'Set ' : 'ชุดที่ ') + (i+1) + (state ? ' ' + state : ''));
+    const caption = add(text, 'small', (en ? 'Set ' : 'ชุดที่ ') + (i+1) + (state ? ' ' + state : ''));
+    if (locked) {
+      const lock = add(caption, 'span');
+      lock.className = 'math-set-lock';
+      lock.setAttribute('role', 'img');
+      lock.setAttribute('aria-label', firstRequired());
+      lock.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>';
+    }
     if (!locked && item.status === 'ready' && item.duration_minutes) {
       add(card, 'em', item.duration_minutes + (en ? ' min' : ' นาที'));
     }
@@ -56,6 +63,18 @@ export function instructions(body, data, set, add) {
   if (data.duration_minutes) time.textContent = (en ? 'Time limit ' : 'เวลาที่กำหนด ') +
     data.duration_minutes + (en ? ' min' : ' นาที');
   add(add(card, 'ul'), 'li', en ? 'Prepare blank scratch paper and a pencil.' : 'เตรียมกระดาษเปล่าและดินสอสำหรับทดเลข');
+  if (set && data.resources?.mode === 'online') {
+    const notice = add(card, 'p');
+    notice.className = 'math-online-notice';
+    notice.id = 'math-online-notice';
+    notice.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.2a2 2 0 0 1 3.4 0l8.2 14.1a1.8 1.8 0 0 1-1.6 2.7H3.7a1.8 1.8 0 0 1-1.6-2.7zM12 9v5m0 3v.1"/></svg>';
+    const deadline = new Intl.DateTimeFormat(en ? 'en-US' : 'th-TH', {
+      timeZone:'Asia/Bangkok', hour:en ? 'numeric' : '2-digit', minute:'2-digit', hour12:en,
+    }).format(new Date(data.closes_at));
+    const message = add(notice, 'span', en ? 'Submit both sets ' : 'กรุณาส่งข้อสอบให้ครบทั้ง 2 ชุด');
+    add(message, 'strong', en ? 'before ' + deadline : 'ก่อน ' + deadline + ' น.');
+    message.append(en ? ' (Thailand time) on the day of class to join online.' : ' ของวันเรียน เพื่อรับสิทธิ์เข้าเรียน Online');
+  }
   return left => {
     if (!data.duration_minutes) time.textContent = (en ? 'Time left ' : 'เวลาที่เหลือ ') +
       Math.max(0, Math.ceil(left / 60000)) + (en ? ' min' : ' นาที');

@@ -1,4 +1,4 @@
-import { instructions, mathTools, mathSetTabs, firstRequired } from './math-tools.js?v=5';
+import { instructions, mathTools, mathSetTabs, firstRequired } from './math-tools.js?v=6';
 import { mathProgress, finishMathTimer } from './math-progress.js?v=1';
 import { mathHistory } from './math-history.js?v=2';
 import { displayTitle } from './seven-name.js?v=1';
@@ -1227,6 +1227,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     if (intro) {
       status.textContent = '';
       const updateInstructions = instructions(body, data, slot.setNumber, add);
+      const onlineNotice = body.querySelector('.math-online-notice');
       const limit = Date.parse(data.closes_at);
       const offset = Date.parse(data.server_now) - Date.now();
       const notice = add(body, 'strong');
@@ -1239,8 +1240,10 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
           start.disabled = true;
           status.textContent = t('ปิดรับคำตอบแล้ว');
           notice.textContent = '';
+          if (onlineNotice) onlineNotice.hidden = true;
           return;
         }
+        if (onlineNotice) return;
         const en = document.documentElement.lang === 'en';
         const limited = data.math_timer && left < data.duration_minutes * 90000 + 30000;
         notice.textContent = limited ? (en ? 'Deadline ' : 'ปิดรับคำตอบ ') +
@@ -1251,6 +1254,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       const start = add(body, 'button', document.documentElement.lang === 'en' ? 'Start Exam' : 'เริ่มทำข้อสอบ');
       start.type = 'button';
       add(start, 'span', ' →').setAttribute('aria-hidden', 'true');
+      if (onlineNotice) start.setAttribute('aria-describedby', onlineNotice.id);
       if (data.resources) {
         showClassResources(slot, data);
         const panel = body.querySelector('.class-resources');
