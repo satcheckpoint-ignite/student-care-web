@@ -1,3 +1,4 @@
+import { mathDeadline } from './math-deadline.js?v=1';
 import { examFields, roundError, confirmMathDocuments } from './round-exams.js?v=4';
 import { t, dateFormatter } from './student-language.js?v=11';
 import { rwCounts, dailySeats, adminPopup, closeAdminPopup, adminSession, updateSessionState, slotState, stateText } from './admin-ui.js?v=9';
@@ -72,7 +73,7 @@ export function showDeadline(start, bookedAt, now = Date.now()) {
     && localInput(now).slice(11, 16) < '16:00';
 }
 
-export const examDeadline = () => t('กรุณาทำและส่งข้อสอบให้เสร็จก่อน 16:00 น. วันนี้');
+export const examDeadline = () => mathDeadline().text;
 const cutoffMessage = () => t('ปิดรับจองสำหรับวันนี้แล้ว เวลาเปิดรับจองถึง 15:30 น. เพื่อให้ทีมงานเตรียมข้อมูล');
 const limitMessage = () => document.documentElement.lang === 'en'
   ? 'You’ve attended this topic twice. No further bookings are available.' : 'เช็กชื่อบทนี้ครบ 2 ครั้งแล้ว จึงจองเพิ่มไม่ได้';

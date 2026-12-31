@@ -5,14 +5,15 @@ import { createRWBookings } from './rw-booking.js?v=4';
 import { createPracticeBank } from './verbal-practice.js?v=11';
 import { mountStaff, resetStaff } from './staff.js?v=4';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=9';
-import { createStudentHome } from './student-home.js?v=27';
+import { createStudentHome } from './student-home.js?v=29';
 import { privacy } from './privacy.js?v=4';
 import { createAvatarPicker } from './profile-avatar.js?v=6';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=11';
 import { projectUrl, publishableKey } from './config.js';
-import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=58';
+import { addMathDeadline, needsMathNotice } from './math-deadline.js?v=1';
+import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=60';
 import { createOperations } from './operations.js?v=15';
-import { createExams } from './exams.js?v=118';
+import { createExams } from './exams.js?v=119';
 
 const byId = (id) => document.getElementById(id);
 const lineTools = byId('admin-line-tools');
@@ -209,6 +210,8 @@ function addAppointmentResponse(item, row) {
 }
 
 async function fetchAppointments() {
+  const listing = await db.rpc('my_math_appointments');
+  if (listing.error?.code !== 'PGRST202') return listing;
   const result = await db.rpc('my_appointments_with_response');
   return result.error?.code === 'PGRST202' ? db.rpc('my_appointments') : result;
 }
@@ -268,7 +271,9 @@ async function loadAppointments() {
           open.click();
         }
       }
-      if (row.can_respond && showDeadline(row.starts_at, row.booked_at, now)) {
+      if (target === upcoming && needsMathNotice(row)) {
+        addMathDeadline(item, row.required);
+      } else if (row.required == null && row.can_respond && showDeadline(row.starts_at, row.booked_at, now)) {
         addText(item, 'strong', examDeadline());
       }
       if (row.can_respond) addAppointmentResponse(item, row);
@@ -1016,6 +1021,9 @@ async function start() {
       onExamStatus: (id, data) => home.examStatus(id, data),
     });
     home = createStudentHome({ db, exams, selectSection, fetchAppointments, refreshCalendar: () => calendar.refresh() });
+    byId('exam-dialog').addEventListener('close', () => {
+      if (currentUser?.role === 'student' && activeSection === 'appointments') void loadAppointments();
+    });
     operations = createOperations(db);
     calendar = createCalendar(db, slot => exams.open(slot), () => home.refresh());
     db.auth.onAuthStateChange((event, session) => {

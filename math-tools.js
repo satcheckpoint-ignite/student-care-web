@@ -1,3 +1,5 @@
+import { mathDeadline } from './math-deadline.js?v=1';
+
 export const firstRequired = () => document.documentElement.lang === 'en'
   ? 'Please submit Set 1 first.' : 'กรุณาส่งคำตอบชุดที่ 1 ก่อน';
 
@@ -63,26 +65,15 @@ export function instructions(body, data, set, add) {
   if (data.duration_minutes) time.textContent = (en ? 'Time limit ' : 'เวลาที่กำหนด ') +
     data.duration_minutes + (en ? ' min' : ' นาที');
   add(add(card, 'ul'), 'li', en ? 'Prepare blank scratch paper and a pencil.' : 'เตรียมกระดาษเปล่าและดินสอสำหรับทดเลข');
-  const onsite = data.resources?.mode === 'onsite';
-  if (onsite || (set && data.resources?.mode === 'online')) {
+  if (['onsite','online'].includes(data.resources?.mode)) {
     const notice = add(card, 'p');
     notice.className = 'math-online-notice';
     notice.id = 'math-online-notice';
     notice.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.2a2 2 0 0 1 3.4 0l8.2 14.1a1.8 1.8 0 0 1-1.6 2.7H3.7a1.8 1.8 0 0 1-1.6-2.7zM12 9v5m0 3v.1"/></svg>';
-    const deadline = new Intl.DateTimeFormat(en ? 'en-US' : 'th-TH', {
-      timeZone:'Asia/Bangkok', hour:en ? 'numeric' : '2-digit', minute:'2-digit', hour12:en,
-    }).format(new Date(data.closes_at));
-    const message = add(notice, 'span', set
-      ? (en ? 'Submit both sets ' : 'กรุณาส่งข้อสอบให้ครบทั้ง 2 ชุด')
-      : (en ? 'Submit your exam ' : 'กรุณาส่งข้อสอบ'));
-    add(message, 'strong', en ? 'before ' + deadline : 'ก่อน ' + deadline + ' น.');
-    if (onsite) {
-      message.append(en
-        ? ' (Thailand time) on the day of class for handouts, check-in and instructor acknowledgement.'
-        : ' ของวันเรียน เพื่อดาวน์โหลดเอกสารและให้ผู้สอนเช็กชื่อและรับทราบผลสอบ');
-    } else {
-      message.append(en ? ' (Thailand time) on the day of class to join online.' : ' ของวันเรียน เพื่อรับสิทธิ์เข้าเรียน Online');
-    }
+    const { task, due, consequence } = mathDeadline(data.resources.required || (set ? 2 : 1), en);
+    const message = add(notice, 'span', task + ' ');
+    add(message, 'strong', due).style.whiteSpace = 'normal';
+    message.append(document.createElement('br'), consequence);
   }
   return left => {
     if (!data.duration_minutes) time.textContent = (en ? 'Time left ' : 'เวลาที่เหลือ ') +

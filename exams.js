@@ -1,4 +1,5 @@
-import { instructions, mathTools, mathSetTabs, firstRequired } from './math-tools.js?v=8';
+import { instructions, mathTools, mathSetTabs, firstRequired } from './math-tools.js?v=9';
+import { addMathDeadline } from './math-deadline.js?v=1';
 import { mathProgress, finishMathTimer } from './math-progress.js?v=1';
 import { mathHistory } from './math-history.js?v=2';
 import { displayTitle } from './seven-name.js?v=1';
@@ -1000,18 +1001,6 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     add(panel, 'strong', t('ข้อมูลเข้าเรียน') + (mode ? ' · ' + mode : ''));
     add(panel, 'div', slot.lesson_title + ' · ' + thaiTime().formatRange(
       new Date(slot.starts_at), new Date(slot.ends_at)) + t(' เวลาไทย'));
-    if (info.mode === 'online' && info.unlocked !== true) {
-      const en = document.documentElement.lang === 'en';
-      const progress = info.required > 1
-        ? (en ? 'Submitted ' : 'ส่งแล้ว ') + info.submitted + '/' + info.required + (en ? ' sets · ' : ' ชุด · ')
-        : '';
-      const message = info.required === 0
-        ? (en ? 'No exam has been assigned. Please contact the instructor.' : 'รอบนี้ยังไม่ได้ผูกข้อสอบ กรุณาติดต่อผู้สอน')
-        : (en ? 'Confirming your booking does not unlock the class link or handout. Submit all sets before 4:00 PM (Thailand time) on the class date.'
-          : 'การยืนยันนัดอย่างเดียวยังไม่ปลดล็อกลิงก์เข้าเรียนและเอกสาร ต้องส่งข้อสอบครบทุกชุดก่อน 16:00 น. ของวันเรียน');
-      add(panel, 'div', progress + message);
-      return;
-    }
     const actions = add(panel, 'div');
     actions.className = 'actions';
     function resourceLink(value, title) {
@@ -1025,15 +1014,13 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       link.rel = 'noopener noreferrer';
       return true;
     }
-    if (info.mode === 'online') {
-      mathRoom(db, actions, slot.id, info);
-      return;
-    }
     if (info.mode === 'onsite') {
       add(actions, 'span', info.onsite_location
         ? t('สถานที่เรียน') + ' · ' + info.onsite_location : t('ยังไม่ได้ระบุสถานที่เรียน'));
+    }
+    if (info.mode === 'online' || info.mode === 'onsite') {
       if (info.unlocked === true) {
-        mathRoom(db, add(panel, 'div'), slot.id, info);
+        mathRoom(db, info.mode === 'online' ? actions : add(panel, 'div'), slot.id, info);
       } else {
         const en = document.documentElement.lang === 'en';
         if (info.required === 0) {
@@ -1043,9 +1030,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         if (info.required > 0) add(panel, 'strong',
           (en ? 'Submitted ' : 'ส่งแล้ว ') + info.submitted + '/' + info.required +
           (en ? (info.required === 1 ? ' set' : ' sets') : ' ชุด'));
-        add(panel, 'div', en
-          ? 'Submit all sets before 4:00 PM (Thailand time) on the day of class to download handouts and allow your instructor to check you in and acknowledge your results.'
-          : 'กรุณาส่งข้อสอบครบทุกชุดก่อน 16:00 น. ของวันเรียน เพื่อดาวน์โหลดเอกสารและให้ผู้สอนเช็กชื่อและรับทราบผลสอบ');
+        if (!body.querySelector('.math-online-notice')) addMathDeadline(panel, info.required);
       }
       return;
     }

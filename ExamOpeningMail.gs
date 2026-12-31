@@ -56,11 +56,25 @@ function mathNoticeMessage(row) {
   const response = action=>base+'?slot='+slot+'&response='+action+'#appointments';
   const actions=[];
   if (units.length) {
-    lines.push('', 'สถานะข้อสอบ ณ เวลาส่งอีเมล');
-    units.forEach(u=>lines.push('Set '+u.num+' · '+(u.done?'ส่งแล้ว':u.started?'เริ่มแล้ว ยังไม่ส่ง':'ยังไม่ได้เริ่ม')));
+    const status = u=>u.done?'ส่งแล้ว':u.started?'เริ่มแล้ว ยังไม่ส่ง':'ยังไม่ได้เริ่ม';
+    if (opening) {
+      const timed = u=>Number.isInteger(u.duration_minutes) && u.duration_minutes>0;
+      lines.push('', 'ข้อสอบทั้งหมด '+units.length+' ชุด');
+      units.forEach(u=>{
+        const title = String(u.title||'').trim().replace(/^Checkpoint(?: Math)?(?:\s+\d+)?\s*[:·]\s*/i,'');
+        const duration = timed(u)?u.duration_minutes+' นาที':'ยังไม่กำหนดเวลา';
+        lines.push('ชุดที่ '+u.num+(title?' '+title:'')+' — '+duration+' · '+status(u));
+      });
+      lines.push(units.every(timed)
+        ? 'รวมเวลาทำข้อสอบ '+units.reduce((sum,u)=>sum+u.duration_minutes,0)+' นาที'
+        : 'ยังระบุเวลารวมไม่ได้ เนื่องจากกำหนดเวลาไม่ครบทุกชุด');
+    } else {
+      lines.push('', 'สถานะข้อสอบ ณ เวลาส่งอีเมล');
+      units.forEach(u=>lines.push('ชุดที่ '+u.num+' · '+status(u)));
+    }
     if (pending.length) {
-      lines.push('กรุณาส่งข้อสอบให้ครบ '+units.length+' ชุด ก่อน 16:00 น. วันที่ '+fmt(row.starts_at,'dd/MM/yyyy'));
-      if (online) lines.push('การยืนยันนัดอย่างเดียวยังไม่ปลดล็อกลิงก์เข้าเรียนและเอกสาร ต้องส่งครบทุกชุดก่อนเวลาที่กำหนด');
+      lines.push('', '⚠️ กรุณาส่งข้อสอบ'+(units.length===1?' 1 ชุด':'ให้ครบทั้ง '+units.length+' ชุด')+' ก่อน 16:00 น. ของวันเรียน',
+        'หากส่งข้อสอบไม่ครบภายในเวลาที่กำหนด จะไม่สามารถเข้าติว Checkpoint ได้');
       actions.push([units.some(u=>u.started||u.done)?'ทำข้อสอบต่อ':'เริ่มทำข้อสอบ',exam,'#ffca36','#241e20']);
     } else {
       lines.push('ส่งข้อสอบครบแล้ว');
