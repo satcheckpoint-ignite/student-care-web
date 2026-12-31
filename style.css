@@ -833,6 +833,40 @@ body:has(#exam-dialog[open] .cp-mode) { overflow:hidden; }
 .cp-head small { display:block; font-size:.65rem; letter-spacing:.14em; }
 .cp-head>div:first-of-type { position:absolute; left:50%; transform:translateX(-50%); font-size:1.28rem; font-variant-numeric:tabular-nums; }
 .cp-head .urgent { color:#b32228; }
+#exam-dialog:has(.cp-time-up, .cp-decision) .exam-dialog-header,
+#exam-dialog:has(.cp-decision) #exam-dialog-status:empty { display:none; }
+#exam-dialog:has(.cp-decision) { width:min(34rem,calc(100% - 1.5rem)); padding:clamp(1rem,4vw,2rem); max-height:94dvh; border:0; border-radius:22px; }
+.cp-decision { text-align:center; color:#302729; line-height:1.45; }
+.cp-decision > b { color:#841e2d; font-size:.91rem; overflow-wrap:anywhere; }
+.cp-decision h3 { margin:.25rem 0 .9rem; font-size:clamp(1.28rem,4vw,1.55rem); outline:none; }
+.cp-decision [role=timer] {
+  display:grid; place-items:center; margin:auto; width:6.25rem; aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(closest-side,#fffbef 87%,transparent 89%),
+    conic-gradient(#ffbd20 calc(100% * var(--remaining)),#f3ebe6 0);
+  font-size:1.65rem; font-weight:750; font-variant-numeric:tabular-nums; color:#771726;
+}
+.cp-decision p { margin:1rem auto 1.25rem; max-width:26rem; color:#605455; text-wrap:pretty; }
+.cp-decision [role=alert] { margin:.7rem auto 0; color:#811a28; }
+.cp-decision [role=alert]:empty { display:none; }
+.cp-decision-actions { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; }
+.cp-decision-actions button { padding:.85rem .35rem; font-size:1.07rem; border-radius:13px; background:#831e2d; color:#fff; }
+.cp-decision-actions button.secondary { background:white; color:#801b28; border-color:#dcbdb9; }
+.cp-decision-actions small { display:block; font-size:.8rem; font-weight:500; margin-top:.15rem; }
+@media (max-width:520px) {
+  .cp-decision-actions { grid-template-columns:1fr; gap:.55rem; }
+}
+@media (max-height:480px) and (min-width:521px) {
+  #exam-dialog:has(.cp-decision) { padding:1rem; }
+  .cp-decision > b { display:none; }
+  .cp-decision h3 { margin:.2rem auto; font-size:1.2rem; }
+  .cp-decision [role=timer] { width:4.25rem; font-size:1.15rem; }
+  .cp-decision p { margin:.55rem auto; font-size:.9rem; }
+  .cp-decision-actions button { padding:.55rem .35rem; }
+}
+.cp-time-up { padding:1.25rem; margin:1rem auto; background:#fff8e9; border:1px solid #edd6a9; border-radius:18px; }
+.cp-time-up h3 { margin:0; color:#801b28; }
+.cp-time-up p { margin:.65rem 0 1rem; }
+.cp-time-up button { margin-right:.6rem; }
 .cp-mode button { font-size:.95rem; padding:.55rem .85rem; }
 .cp-mode button.secondary { border-color:#e5dcd5; color:#382727; }
 .cp-head>div:first-of-type button,.cp-bar button.secondary { border-color:transparent; background:transparent; }

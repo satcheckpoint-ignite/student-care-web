@@ -1,10 +1,11 @@
-import { instructions, mathTools } from './math-tools.js?v=1';
+import { instructions, mathTools } from './math-tools.js?v=4';
+import { mathProgress, finishMathTimer } from './math-progress.js?v=1';
 import { mathHistory } from './math-history.js?v=2';
 import { displayTitle } from './seven-name.js?v=1';
 import { verbalTags } from './verbal-skills.js';
 import { examFields, roundError, confirmMathDocuments } from './round-exams.js?v=4';
 import { adminIcon, adminPopup, closeAdminPopup } from './admin-ui.js?v=9';
-import { createExamClock } from './exam-clock.js?v=1';
+import { createExamClock, examWindow, timerReading } from './exam-clock.js?v=4';
 import { mathRoom, showDocuments } from './math-room.js?v=4';
 import { createSeven, sevenTags, sevenWindow } from './seven.js?v=29';
 import { t, dateFormatter } from './student-language.js?v=11';
@@ -194,7 +195,9 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
   function sevenFields(loaded = false) {
     const isSeven = collection === 'seven';
     byId('seven-settings').hidden = !isSeven || loaded;
-    author.elements.exam_minutes.parentElement.hidden = isSeven;
+    const durationLabel = author.elements.exam_minutes.parentElement;
+    durationLabel.hidden = isSeven;
+    durationLabel.firstChild.textContent = !isSeven && !verbal ? 'เวลาที่แนะนำ (นาที)' : 'เวลาทำข้อสอบ (นาที)';
   }
 
   function updateQuestions() {
@@ -621,7 +624,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       const title = add(info, 'strong', isSeven ? exam.title.slice(sevenPrefix.length) : exam.title);
       title.className = 'admin-set-title';
       add(info, 'span', role).className = 'admin-set-role';
-      const minutes = exam.duration_minutes ? exam.duration_minutes + t(' นาที ') : 'ยังไม่ได้กำหนดเวลา';
+      const minutes = exam.duration_minutes ? (mathSet() && !exam.isPractice ? 'เวลาแนะนำ ' : '') + exam.duration_minutes + t(' นาที ') : 'ยังไม่ได้กำหนดเวลา';
       const meta = add(info, 'small', exam.question_count + ' ข้อ · ' + minutes);
       meta.prepend(adminIcon('time'));
       if (mathSet() && !exam.isPractice) meta.append(exam.math_handout ? ' · ✓ มีเอกสาร' : ' · ⚠ ยังไม่มีเอกสาร');
@@ -933,7 +936,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       add(row, 'td', answerLabel(item.answer, item));
       add(row, 'td', answerLabel(item.key, item));
       const result = add(row, 'td');
-      add(result, 'span', t(item.is_correct ? 'ตอบถูก' : 'ตอบผิด')).className =
+      add(result, 'span', item.answer == null ? 'Blank' : t(item.is_correct ? 'ตอบถูก' : 'ตอบผิด')).className =
         item.is_correct ? 'review-right' : 'review-wrong';
       add(row, 'td', formatTime(own_ms?.[i]));
       if (review_ms) add(row,'td',formatTime(review_ms[i]));
@@ -946,7 +949,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       card.className = 'math-review-item';
       card.open = true;
       const heading = add(card, 'summary', t('ข้อ') + ' ' + (i + 1) + ' · ');
-      add(heading, 'span', t(item.is_correct ? 'ตอบถูก' : 'ตอบผิด')).className =
+      add(heading, 'span', item.answer == null ? 'Blank' : t(item.is_correct ? 'ตอบถูก' : 'ตอบผิด')).className =
         item.is_correct ? 'review-right' : 'review-wrong';
       renderSolution(card, item, true);
     });
@@ -1034,7 +1037,163 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     if (data.status === 'ready') add(panel, 'small', t('เปิดลิงก์ได้โดยยังไม่เริ่มจับเวลา'));
   }
 
+  async function reloadMathSet(slot, request, panel) {
+    const { data, error } = await db.rpc('slot_exam', { p_slot_id: slot.id });
+    if (request !== dialogRequest || !panel.isConnected) return;
+    if (error || !data) throw error;
+    stopAttempt();
+    body.replaceChildren();
+    status.textContent = '';
+    showStudent(slot, data, request);
+  }
+
+  function showDecision(slot, data, request, storedKey) {
+    const en = document.documentElement.lang === 'en';
+    const { target, start, closes } = examWindow(data, false);
+    const extra = (target - start) / 2;
+    const cutoff = Date.parse(data.closes_at);
+    const offset = Date.parse(data.server_now) - Date.now();
+    const now = () => Date.now() + offset;
+    body.replaceChildren();
+    dialog.scrollTop = 0;
+    status.textContent = '';
+    const panel = add(body, 'section');
+    panel.className = 'cp-decision';
+    add(panel, 'b', displayTitle(data.title || 'Checkpoint Math'));
+    const title = add(panel, 'h3', en ? 'Suggested time reached' : 'ครบเวลาที่แนะนำแล้ว');
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true });
+    const countdown = add(panel, 'div');
+    countdown.setAttribute('role', 'timer');
+    countdown.setAttribute('aria-label', en ? 'Time left to choose' : 'เวลาที่เหลือในการเลือก');
+    add(panel, 'p', en ? 'Your exam is paused. If you don’t choose in time, your saved answers will be submitted automatically.'
+      : 'พักการทำข้อสอบชั่วคราว หากไม่เลือกภายในเวลาที่เหลือ ระบบจะส่งคำตอบที่บันทึกไว้ให้อัตโนมัติ');
+    const actions = add(panel, 'div');
+    actions.className = 'cp-decision-actions';
+    const send = add(actions, 'button', en ? 'Submit now' : 'ส่งทันที');
+    send.className = 'secondary';
+    add(send, 'small', en ? 'Unanswered questions count as Blank' : 'ข้อที่ไม่ได้ตอบจะนับเป็น Blank');
+    const extend = add(actions, 'button', en ? 'Get extra time' : 'ขอเวลาเพิ่ม');
+    const detail = add(extend, 'small');
+    const note = add(panel, 'p');
+    note.setAttribute('role', 'alert');
+    let busy = false;
+    function update() {
+      const current = now();
+      const remaining = closes - current;
+      if (remaining <= 0) {
+        stopAttempt();
+        showTimeUp(slot, request, storedKey);
+        return;
+      }
+      const seconds = Math.ceil(remaining / 1000);
+      countdown.textContent = '00:' + String(seconds).padStart(2,'0');
+      countdown.style.setProperty('--remaining', Math.min(1, seconds / 30));
+      detail.textContent = current + extra > cutoff
+        ? (en ? 'Only until 4:00 PM (Thailand)' : 'ทำต่อได้ถึง 16:00 น. เท่านั้น')
+        : (en ? '+' + extra / 60000 + ' min from now' : 'เพิ่ม ' + extra / 60000 + ' นาที นับจากที่กด');
+    }
+    async function choose(choice) {
+      if (busy || !panel.isConnected) return;
+      if (now() >= closes) return update();
+      busy = send.disabled = extend.disabled = true;
+      note.textContent = en ? 'Saving your choice…' : 'กำลังบันทึกการเลือก…';
+      try {
+        const { data: result, error } = await db.rpc('checkpoint_math_choice', { p_slot_id: slot.id, p_choice: choice });
+        if (request !== dialogRequest || !panel.isConnected) return;
+        if (error || !result) throw error;
+        if (result.status === 'submitted') {
+          stopAttempt();
+          return showTimeUp(slot, request, storedKey, result.chosen);
+        }
+        if (!['extended','removed','early'].includes(result.status)) throw new Error(result.status);
+        await reloadMathSet(slot, request, panel);
+      } catch {
+        if (request !== dialogRequest || !panel.isConnected) return;
+        busy = send.disabled = extend.disabled = false;
+        note.textContent = en ? 'Could not confirm your choice. Please try again.' : 'ยังยืนยันการเลือกไม่ได้ กรุณาลองอีกครั้ง';
+        update();
+      }
+    }
+    send.onclick = () => choose('submit');
+    extend.onclick = () => choose('extend');
+    const timer = window.setInterval(update, 250);
+    document.addEventListener('visibilitychange', update);
+    stopAttempt = () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', update);
+      stopAttempt = () => {};
+    };
+    update();
+  }
+
+  function showTimeUp(slot, request, storedKey, chosen = false) {
+    const en = document.documentElement.lang === 'en';
+    body.replaceChildren();
+    dialog.scrollTop = 0;
+    status.textContent = '';
+    const panel = add(body, 'section');
+    panel.className = 'cp-time-up';
+    const title = add(panel, 'h3', chosen ? (en ? 'Answers submitted' : 'ส่งคำตอบแล้ว') : (en ? 'Time is up' : 'หมดเวลาทำข้อสอบแล้ว'));
+    title.setAttribute('role', 'alert');
+    const message = add(panel, 'p');
+    message.setAttribute('role', 'status');
+    const close = add(panel, 'button', en ? 'Close exam' : 'ปิดข้อสอบ');
+    close.onclick = () => dialog.close();
+    close.focus();
+    const retry = add(panel, 'button', en ? 'Check again' : 'ตรวจสอบอีกครั้ง');
+    retry.className = 'secondary';
+    let next;
+    stopAttempt = () => { clearTimeout(next); stopAttempt = () => {}; };
+    async function verify() {
+      if (request !== dialogRequest || !panel.isConnected) return;
+      retry.hidden = true;
+      message.textContent = en ? 'Checking automatic submission…' : 'กำลังตรวจสอบการส่งคำตอบอัตโนมัติ…';
+      let outcome;
+      try {
+        outcome = chosen ? 'submitted' : await finishMathTimer(db, slot.id);
+        if (outcome === 'extended' || outcome === 'decision') {
+          await reloadMathSet(slot, request, panel);
+          return;
+        }
+      } catch { /* Retry below. */ }
+      if (request !== dialogRequest || !panel.isConnected) return;
+      if (outcome === 'open') {
+        next = setTimeout(verify, 1000);
+      } else if (outcome === 'submitted') {
+        try { localStorage.removeItem(storedKey); } catch {}
+        message.textContent = chosen ? (en ? 'Unanswered questions count as Blank.' : 'ข้อที่ไม่ได้ตอบจะนับเป็น Blank')
+          : en ? 'Your saved answers were submitted automatically. Unanswered questions count as Blank.'
+          : 'ระบบส่งคำตอบที่บันทึกไว้ให้อัตโนมัติแล้ว ข้อที่ไม่ได้ตอบจะนับเป็น Blank';
+        if (!slot.chooseAgain) onExamStatus?.(slot.id, { status: 'submitted' });
+        const view = add(panel, 'button', slot.chooseAgain
+          ? (en ? 'Back to exam sets' : 'กลับไปเลือกชุดข้อสอบ') : (en ? 'View results' : 'ดูผลสอบ'));
+        view.className = 'secondary';
+        view.onclick = slot.chooseAgain || (() => {
+          view.remove();
+          void showTiming(slot, request);
+        });
+      } else {
+        message.textContent = en ? 'Submission has not been confirmed yet. Check your connection and try again.'
+          : 'ยังยืนยันการส่งไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง';
+        retry.hidden = false;
+      }
+    }
+    retry.onclick = verify;
+    void verify();
+  }
+
   function showStudent(slot, data, request) {
+    if (data.status === 'open' && data.math_timer?.started_at) {
+      const { decisionAt } = examWindow(data, false);
+      if (decisionAt && Date.parse(data.server_now) >= decisionAt) {
+        return showDecision(slot, data, request, 'checkpoint-exam:' + user.id + ':' + slot.id);
+      }
+    }
+    if (data.math_timer?.started_at && data.math_timer.revision != null && ['expired','closed'].includes(data.status)) {
+      showTimeUp(slot, request, 'checkpoint-exam:' + user.id + ':' + slot.id);
+      return;
+    }
     if (!slot.chooseAgain) onExamStatus?.(slot.id, data);
     const messages = {
       early: t('ข้อสอบจะเปิดตามเวลาที่แสดงด้านบน'),
@@ -1042,7 +1201,9 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       closed: t('ปิดรับคำตอบแล้ว'),
       expired: t('หมดเวลาทำข้อสอบแล้ว'),
       removed: t('ข้อสอบสิ้นสุดแล้ว เนื่องจากแอดมินลบชุดข้อสอบ'),
-      submitted: t('ส่งคำตอบแล้ว'),
+      submitted: data.math_timer?.automatic
+        ? (document.documentElement.lang === 'en' ? 'Time is up. Your saved answers were submitted automatically.' : 'หมดเวลา ระบบส่งคำตอบที่บันทึกไว้ให้อัตโนมัติแล้ว')
+        : t('ส่งคำตอบแล้ว'),
       denied: t('บัญชีนี้ไม่มีสิทธิ์เปิดข้อสอบของรอบนี้'),
     };
     if (data.title && data.status !== 'open') add(body, 'h3', displayTitle(data.title));
@@ -1066,8 +1227,12 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
           notice.textContent = '';
           return;
         }
-        notice.textContent = left < data.duration_minutes * 60000
-          ? t('เหลือเวลาน้อยกว่าเวลาประจำชุด กรุณาส่งก่อน ') + thaiTime().format(new Date(limit)) + t(' เวลาไทย') : '';
+        const en = document.documentElement.lang === 'en';
+        const limited = data.math_timer && left < data.duration_minutes * 90000 + 30000;
+        notice.textContent = limited ? (en ? 'All time, including extra time, ends by ' : 'รวมเวลาเพิ่มแล้ว ทำได้ไม่เกิน ') +
+          thaiTime().format(new Date(limit)) + t(' เวลาไทย') :
+          !data.math_timer && left < data.duration_minutes * 60000
+            ? t('เหลือเวลาน้อยกว่าเวลาประจำชุด กรุณาส่งก่อน ') + thaiTime().format(new Date(limit)) + t(' เวลาไทย') : '';
       }
       const start = add(body, 'button', document.documentElement.lang === 'en' ? 'Start Exam' : 'เริ่มทำข้อสอบ');
       start.type = 'button';
@@ -1111,13 +1276,25 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     const reviewing = practice && Boolean(data.submitted_at);
     const count = data.questions.length;
     const storageKey = practice ? null : 'checkpoint-exam:' + user.id + ':' + slot.id;
-    const closes = practice ? null : Math.min(Date.parse(data.deadline || data.closes_at), Date.parse(data.closes_at));
+    const windowInfo = practice ? { limit: 86400000 } : examWindow(data, full);
+    const { limit } = windowInfo;
+    const closes = windowInfo.decisionAt ?? windowInfo.closes;
+    const timedMath = windowInfo.start != null;
     const serverTime = Date.parse(data.server_now);
     const timeOffset = Number.isFinite(serverTime) ? serverTime - Date.now() : 0;
     const examNow = () => Date.now() + timeOffset;
     let saved;
     try { if (storageKey) saved = JSON.parse(localStorage.getItem(storageKey)); } catch { /* Storage is optional. */ }
-    const limit = full ? 2100000 : 86400000;
+    if (timedMath) {
+      const { draft, revision } = data.math_timer;
+      if (saved?.startedAt !== windowInfo.start) saved = null;
+      // On the first resume after a choice, start from the server's frozen
+      // answers even if the only local edit arrived after the answer lock.
+      if ((windowInfo.extended && saved?.extendedAt !== data.math_timer.extended_at) ||
+          (draft && (!saved || saved.revision < revision))) {
+        saved = { ...saved, answers: draft?.answers, elapsed: draft?.solve, review: draft?.review, other: 0 };
+      }
+    }
     const sumMs = values => values.reduce((a,b)=>a+b,0);
     const validTimes = values => Array.isArray(values) && values.length===count &&
       values.every(v=>Number.isInteger(v) && v>=0);
@@ -1134,7 +1311,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       return Number.isInteger(answer) && answer >= 0 && answer < 4 ? answer : null;
     });
     const elapsed = data.questions.map((_, i) =>
-      Number.isInteger(saved?.elapsed?.[i]) && saved.elapsed[i] >= 0 && saved.elapsed[i] <= 86400000 ? saved.elapsed[i] : 0);
+      Number.isInteger(saved?.elapsed?.[i]) && saved.elapsed[i] >= 0 && saved.elapsed[i] <= limit ? saved.elapsed[i] : 0);
     let index = Number.isInteger(saved?.index) && saved.index >= 0 && saved.index < count ? saved.index : 0;
     const reviewMs = validTimes(saved?.review) ? saved.review : Array(count).fill(0);
     const split = practice ? null : createExamClock(elapsed,reviewMs,answers,limit,
@@ -1170,11 +1347,10 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         hide.textContent = remaining.hidden ? 'Show Time' : 'Hide';
       });
       updateRemaining = () => {
-        const seconds = Math.max(0, Math.ceil((closes - examNow()) / 1000));
-        remaining.textContent = String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
-        remaining.classList.toggle('urgent', seconds < 60);
+        const reading = timerReading(examNow(), windowInfo);
+        remaining.textContent = reading.text;
+        remaining.classList.toggle('urgent', reading.urgent);
       };
-      updateRemaining();
     }
     const tools = add(toolbar, 'div');
     const sizes = add(tools, 'div');
@@ -1257,7 +1433,8 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
 
     function persist() {
       if (practice) return;
-      try { localStorage.setItem(storageKey, JSON.stringify({ index, answers, elapsed, review:oldAttempt ? undefined : reviewMs, other:split.other, flags, cuts })); } catch { /* Storage is optional. */ }
+      try { localStorage.setItem(storageKey, JSON.stringify({ index, answers, elapsed, review:oldAttempt ? undefined : reviewMs,
+        other:split.other, flags, cuts, startedAt:windowInfo.start, extendedAt:data.math_timer?.extended_at, revision:progress?.revision })); } catch { /* Storage is optional. */ }
     }
 
     function go(next) {
@@ -1281,9 +1458,14 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
 
     function switchTiming() {
       if (!split) return;
+      updateRemaining();
       accountTime();
       split.visit(document.hidden || review.open ? null : index);
       persist();
+      if (timedMath && !pending) {
+        if (examNow() >= closes) timeUp();
+        else if (document.hidden) void progress.save();
+      }
     }
     review.addEventListener('cancel', event => {
       event.preventDefault();
@@ -1383,6 +1565,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       flag.setAttribute('aria-pressed', String(flags[index]));
       const question = data.questions[index];
       const change = answer => {
+        if (timedMath && examNow() >= closes) return timeUp();
         if (split) {
           accountTime();
           split.change(answer);
@@ -1391,6 +1574,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
           clearTimeout(saveDelay);
           saveDelay = setTimeout(autosave, 120);
         }
+        if (progress) void progress.save();
         persist();
         updateNav();
       };
@@ -1449,6 +1633,40 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     }
 
     let saveDelay, saving = false, queued = false, retryAt = 0;
+    const offlineNote = document.documentElement.lang === 'en'
+      ? 'Offline. Retrying save…' : 'ยังบันทึกคำตอบไม่ได้ กำลังลองอีกครั้ง…';
+    const progress = timedMath ? mathProgress(db, slot.id, data.math_timer.revision,
+      () => ({ answers: answers.slice(), solve: elapsed.slice(), review: reviewMs.slice() }),
+      outcome => {
+        if (pending || request !== dialogRequest || !form.isConnected) return;
+        if (outcome === 'submitted' || outcome === 'decision') return timeUp(outcome);
+        if (outcome === 'removed') return endRemoved();
+        if (outcome === 'offline') status.textContent = offlineNote;
+        else if (outcome === 'saved') {
+          if (status.textContent === offlineNote) status.textContent = '';
+        } else {
+          stopAttempt();
+          form.remove();
+          status.textContent = document.documentElement.lang === 'en'
+            ? 'Reopen this set to load the latest saved answers.'
+            : 'กรุณาเปิดข้อสอบชุดนี้อีกครั้งเพื่อโหลดคำตอบล่าสุด';
+        }
+      }) : null;
+    function timeUp(outcome) {
+      if (pending || request !== dialogRequest || !form.isConnected) return;
+      stopAttempt();
+      form.remove();
+      if (outcome !== 'submitted' && windowInfo.decisionAt && examNow() < windowInfo.closes) {
+        const server_now = new Date(Math.max(examNow(), windowInfo.decisionAt)).toISOString();
+        return showDecision(slot, { ...data, server_now }, request, storageKey);
+      }
+      showTimeUp(slot, request, storageKey);
+    }
+    function flushDraft() {
+      if (!progress || pending || !form.isConnected || examNow() >= closes) return;
+      checkpoint();
+      void progress.save();
+    }
     function snapshot() {
       return { id: full, part: data.part, answers: answers.slice(), elapsed: elapsed.slice(), review: reviewMs.slice() };
     }
@@ -1497,6 +1715,13 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       };
       if (reviewing) return;
     } else {
+      updateRemaining();
+      const draftTimer = timedMath ? window.setInterval(() => {
+        if (!document.hidden) flushDraft();
+      }, 15000) : null;
+      const lastDraft = timedMath ? window.setTimeout(flushDraft, Math.max(0, closes - examNow() - 1500)) : null;
+      const expiryTimer = timedMath ? window.setTimeout(timeUp, Math.max(0, closes - examNow())) : null;
+      if (timedMath) window.addEventListener('online', flushDraft);
       const removalTimer = window.setInterval(full ? autosave : checkRemoval, full ? 6000 : 3000);
       if (!full) document.addEventListener('visibilitychange', checkRemoval);
       const timer = window.setInterval(() => {
@@ -1504,6 +1729,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         checkpoint();
         if (full && closes - examNow() < 7000 && examNow() < closes) void autosave();
         if (examNow() >= closes && !pending) {
+          if (timedMath) return timeUp();
           if (full) {
             if (Date.now() < retryAt) return;
             retryAt = Date.now() + 4000;
@@ -1520,6 +1746,10 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       document.addEventListener('visibilitychange', switchTiming);
       window.addEventListener('pagehide', checkpoint);
       stopAttempt = () => {
+        window.clearInterval(draftTimer);
+        window.clearTimeout(lastDraft);
+        window.clearTimeout(expiryTimer);
+        window.removeEventListener('online', flushDraft);
         review.close();
         if (resources && form.isConnected) body.prepend(resources);
         window.clearInterval(timer);
@@ -1529,6 +1759,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         document.removeEventListener('visibilitychange', switchTiming);
         window.removeEventListener('pagehide', checkpoint);
         checkpoint();
+        if (progress && !pending && examNow() < closes) void progress.save();
         stopAttempt = () => {};
       };
     }
@@ -1536,6 +1767,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (pending) return;
+      if (timedMath && examNow() >= closes) return timeUp();
       if (!confirmed) return openReview();
       confirmed = false;
       const missing = answers.indexOf(null);
@@ -1580,6 +1812,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       if (error || outcome !== 'submitted') {
         if (!practice) lastTick = Math.round(performance.now());
         pending = false;
+        if (timedMath && (outcome === 'closed' || examNow() >= closes)) return timeUp();
         dialog.scrollTop = 0;
         for (const button of form.querySelectorAll('button')) button.disabled = false;
         render();
@@ -1649,7 +1882,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         add(row, 'th', String(i + 1)).scope = 'row';
         add(row, 'td', answerLabel(record.answers[i], question));
         add(row, 'td', answerLabel(question.correct, question));
-        add(row, 'td', record.correct_by_question?.[i] == null ? '—'
+        add(row, 'td', record.answers[i] == null ? 'Blank' : record.correct_by_question?.[i] == null ? '—'
           : record.correct_by_question[i] ? 'ถูก' : 'ผิด');
         add(row, 'td', formatTime(record.elapsed_ms?.[i]));
         if (record.review_ms) add(row,'td',formatTime(record.review_ms[i]));
@@ -1990,18 +2223,24 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
           return;
         }
         if (index === null) {
-          byId('exam-dialog-title').textContent = 'เลือกชุดข้อสอบ';
-          status.textContent = 'ทำทั้ง 2 ชุด ระบบจับเวลาและเก็บคะแนนแยกกัน';
+          const en = document.documentElement.lang === 'en';
+          byId('exam-dialog-title').textContent = en ? 'Choose an exam set' : 'เลือกชุดข้อสอบ';
+          status.textContent = en ? 'Complete both sets. Time and scores are tracked separately.' : 'ทำทั้ง 2 ชุด ระบบจับเวลาและเก็บคะแนนแยกกัน';
           showClassResources(slot, data);
-          const states = {early:'ยังไม่เปิดสอบ',ready:'ยังไม่เริ่ม',open:'เปิดสอบ',submitted:'ส่งคำตอบแล้ว',
+          const states = en ? {early:'Not open yet',ready:'Not started',open:'Open',submitted:'Submitted',
+            expired:'Time is up',closed:'Closed',removed:'Exam removed'}
+            : {early:'ยังไม่เปิดสอบ',ready:'ยังไม่เริ่ม',open:'เปิดสอบ',submitted:'ส่งคำตอบแล้ว',
             expired:'หมดเวลา',closed:'ปิดรับคำตอบแล้ว',removed:'ข้อสอบถูกลบ'};
           [data,next.data].forEach((item,i) => {
             const card = add(body, 'article');
             card.className = 'operation-round';
-            add(card, 'h3', 'ชุดที่ ' + (i+1) + ' · ' + (item.title || 'ข้อสอบ'));
-            add(card, 'p', (item.duration_minutes ? item.duration_minutes + ' นาที · ' : '') +
-              (item.deadline && item.status === 'open' ? 'กำลังทำ' : states[item.status] || ''));
-            const pick = add(card, 'button', item.status === 'submitted' ? 'ดูผลสอบ' : 'เปิดชุดที่ ' + (i+1));
+            add(card, 'h3', (en ? 'Set ' : 'ชุดที่ ') + (i+1) + ' · ' + (item.title || t('ข้อสอบ')));
+            const label = item.math_timer ? (en ? 'Suggested time ' : 'เวลาแนะนำ ') : '';
+            const duration = item.duration_minutes ? label + item.duration_minutes + (en ? ' min · ' : ' นาที · ') : '';
+            const inProgress = item.deadline && item.status === 'open';
+            add(card, 'p', duration + (inProgress ? (en ? 'In progress' : 'กำลังทำ') : states[item.status] || ''));
+            const pick = add(card, 'button', item.status === 'submitted' ? (en ? 'View results' : 'ดูผลสอบ')
+              : (en ? 'Open set ' : 'เปิดชุดที่ ') + (i+1));
             pick.type = 'button';
             pick.onclick = () => reopen(i);
           });

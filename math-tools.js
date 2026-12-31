@@ -8,12 +8,25 @@ export function instructions(body, data, set, add) {
   const stats = add(card, 'div');
   if (count) add(stats, 'b', count + (en ? (count === 1 ? ' question' : ' questions') : ' ข้อ'));
   const time = add(stats, 'b');
-  if (data.duration_minutes) time.textContent = data.duration_minutes + (en ? ' minutes' : ' นาที');
+  const recommended = data.duration_minutes && data.math_timer;
+  if (data.duration_minutes) time.textContent = (recommended ? (en ? 'Suggested time · ' : 'เวลาแนะนำ ') : '') +
+    data.duration_minutes + (en ? ' minutes' : ' นาที');
   const list = add(card, 'ul');
   add(list, 'li', en ? 'Prepare blank scratch paper and a pencil.' : 'เตรียมกระดาษเปล่าและดินสอสำหรับทดเลข');
   add(list, 'li', en ? 'Use Reference for formulas and Desmos for calculations.' : 'กด Reference เพื่อดูสูตร และกด Desmos เพื่อใช้เครื่องคิดเลข');
-  add(list, 'li', en ? 'Answer every question and submit before time runs out.' : 'ตอบให้ครบทุกข้อและกดส่งก่อนหมดเวลา');
-  if (data.duration_minutes) add(list, 'li', en ? 'After you start, the timer keeps running even if you leave.' : 'หลังเริ่มสอบ เวลาจะเดินต่อแม้ออกจากหน้าสอบ');
+  if (recommended) {
+    const extra = data.duration_minutes / 2;
+    add(stats, 'b', en ? 'Extra time · +' + extra + ' min' : 'ขอเพิ่มได้ ' + extra + ' นาที');
+    add(list, 'li', en ? 'The clock counts up from 00:00, even if you leave. At the suggested time, the exam pauses for up to 30 seconds.'
+      : 'เวลานับขึ้นจาก 00:00 แม้ออกจากหน้าสอบ เมื่อครบเวลาแนะนำ ข้อสอบจะพักให้ตัดสินใจ 30 วินาที');
+    add(list, 'li', en ? 'Submit now or request extra time once. The clock turns red and resumes when you request it.'
+      : 'เลือกส่งทันทีหรือขอเวลาเพิ่มได้ครั้งเดียว เมื่อกดขอ เวลาจะนับต่อเป็นสีแดง');
+    add(list, 'li', en ? 'If you do not choose, extra time ends, or it is 4:00 PM on the class date (Thailand time), saved answers are submitted automatically. Unanswered questions count as Blank.'
+      : 'ถ้าไม่เลือก หมดเวลาเพิ่ม หรือถึง 16:00 น. ของวันเรียน (เวลาไทย) ระบบจะส่งคำตอบที่บันทึกไว้ทันที ข้อที่เว้นนับเป็น Blank');
+  } else {
+    add(list, 'li', en ? 'Answer every question and submit before time runs out.' : 'ตอบให้ครบทุกข้อและกดส่งก่อนหมดเวลา');
+  }
+  if (data.duration_minutes && !recommended) add(list, 'li', en ? 'After you start, the timer keeps running even if you leave.' : 'หลังเริ่มสอบ เวลาจะเดินต่อแม้ออกจากหน้าสอบ');
   return left => {
     if (!data.duration_minutes) time.textContent = (en ? 'Time left · ' : 'เวลาที่เหลือ ') +
       Math.max(0, Math.ceil(left / 60000)) + (en ? ' min' : ' นาที');

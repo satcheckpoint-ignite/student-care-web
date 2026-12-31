@@ -1,5 +1,36 @@
 import assert from 'node:assert/strict';
-import { createExamClock } from '../exam-clock.js';
+import { createExamClock, examWindow, timerReading } from '../exam-clock.js';
+
+const iso = (min, sec=0) => new Date(Date.UTC(2026, 11, 31, 8, min, sec)).toISOString();
+const data = {closes_at:iso(60),deadline:iso(20,30),
+  math_timer:{started_at:iso(0),recommended_until:iso(20)}};
+const timer = examWindow(data, false), start = Date.parse(iso(0));
+assert.equal(timer.decisionAt,start+1200000);
+assert.equal(timer.closes-timer.decisionAt,30000);
+assert.equal(timer.limit,1200000);
+assert.deepEqual(timerReading(start,timer), {text:'00:00',urgent:false});
+assert.deepEqual(timerReading(start+1199999,timer), {text:'19:59',urgent:false});
+assert.deepEqual(timerReading(start+1200000,timer), {text:'20:00',urgent:false});
+assert.deepEqual(timerReading(start+1229999,timer), {text:'20:00',urgent:false});
+const clicked = start+1215000;
+const more = {...data, deadline:new Date(clicked+600000).toISOString(),
+  math_timer:{...data.math_timer,extended_at:new Date(clicked).toISOString()}};
+const extra = examWindow(more,false);
+assert.equal(extra.limit,1800000);
+assert.equal(extra.decisionAt,null);
+assert.deepEqual(timerReading(clicked,extra), {text:'20:00',urgent:true});
+assert.deepEqual(timerReading(clicked+300000,extra), {text:'25:00',urgent:true});
+assert.deepEqual(timerReading(clicked+600000,extra), {text:'30:00',urgent:true});
+assert.equal(examWindow({...more,closes_at:iso(25)},false).limit,1485000);
+const short = examWindow({...data,closes_at:iso(15)},false);
+assert.equal(short.decisionAt,null);
+assert.equal(examWindow({...data,closes_at:iso(20)},false).decisionAt,null);
+assert.deepEqual(timerReading(start+950000,short), {text:'15:00',urgent:false});
+const seven = examWindow({...data,deadline:iso(35)},true);
+assert.deepEqual(seven, {closes:start+2100000,limit:2100000});
+assert.deepEqual(timerReading(start,seven), {text:'35:00',urgent:false});
+assert.deepEqual(timerReading(start+2075000,seven), {text:'00:25',urgent:true});
+assert.equal(timerReading(start,examWindow({closes_at:iso(60)},false)).text,'60:00');
 
 const solve = [0,0], review = [0,0], answers = [null,null];
 const clock = createExamClock(solve,review,answers,2100000);
