@@ -611,6 +611,7 @@ function applyLanguage(student) {
   byId('privacy-profile').hidden = !student;
   languagePicker.parentElement.hidden = !student;
   languagePicker.value = lang;
+  byId('booking-label').textContent = student ? 'Checkpoint' : t('จองนัด');
   for (const { node, original } of labels) node.nodeValue = t(original.trim()) + (original.endsWith(' ') ? ' ' : '');
   for (const { element, original } of accessibleLabels)
     element.setAttribute('aria-label', lang === 'en' ? element.dataset.enLabel : original);
@@ -624,7 +625,6 @@ languagePicker.addEventListener('change', () => {
   rwBookings?.localize();
   bank?.localize();
   avatar.refreshLanguage();
-  byId('booking-label').textContent = t('นัดจอง');
   byId('show-bookings').title = currentUser.booking ? '' : courseAccessHint('booking');
   showStudentAccess(currentUser);
   if (currentUser.booking) calendar.refresh();
@@ -786,7 +786,6 @@ async function showSession(authUser, retries = 6) {
   if (!admin) avatar.setUser(currentUser, authUser.user_metadata?.checkpoint_avatar);
   byId('dashboard').hidden = false;
   const bookingTab = byId('show-bookings');
-  byId('booking-label').textContent = admin ? t('จองนัด') : t('นัดจอง');
   bookingTab.disabled = !rights.booking;
   bookingTab.title = rights.booking ? '' : admin ? t('ไม่มีสิทธิ์') : courseAccessHint('booking');
   byId('show-calendar').disabled = !rights.booking;
