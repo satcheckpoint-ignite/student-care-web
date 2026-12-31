@@ -207,18 +207,16 @@ export function createCalendar(db, openExam, onBookingChange) {
     status.textContent = '';
   }
 
-  let recentLateSlot;
   async function book(slot, mode, control) {
     const owner = user;
     const day = selectedDay;
     control.disabled = true;
     const { data, error } = await db.rpc('book_calendar_slot', { p_slot_id: slot.id, p_mode: mode });
     if (owner !== user) return;
-    if (data === 'booked_late') recentLateSlot = slot.id;
     onBookingChange?.();
     const message = {
-      booked: t('จองที่นั่งสำเร็จ') + (bookingWindow(slot.starts_at) === 'late' ? ' · ' + examDeadline() : ''),
-      booked_late: t('จองและยืนยันนัดแล้ว') + ' · ' + examDeadline(),
+      booked: t('จองที่นั่งสำเร็จ'),
+      booked_late: t('จองและยืนยันนัดแล้ว'),
       cutoff: cutoffMessage(),
       already_booked: t('คุณจองรอบเรียนในวันนี้แล้ว'),
       full: t('ที่นั่งของวันนี้เต็มแล้ว'),
@@ -241,6 +239,12 @@ export function createCalendar(db, openExam, onBookingChange) {
           <path pathLength="1" d="M35 51L45 61L65 39" stroke="white" fill="none" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
           <g fill="#f4aa17"><path d="M9 16Q10 25 18 26Q10 27 9 36Q8 27 0 26Q8 25 9 16M81 4Q82 11 88 12Q82 13 81 20Q80 13 74 12Q80 11 81 4M91 66Q92 75 100 76Q92 77 91 86Q90 77 82 76Q90 75 91 66"/></g>
         </svg>`);
+      const reminder = add(status, 'span', '');
+      reminder.className = 'booking-exam-reminder';
+      const { task, due, consequence } = mathDeadline();
+      const instruction = add(reminder, 'strong', '⚠️ ' + task + ' ');
+      add(instruction, 'span', due);
+      add(reminder, 'span', consequence);
       dayDialog.scrollTop = 0;
     }
   }
@@ -513,6 +517,8 @@ export function createCalendar(db, openExam, onBookingChange) {
             label.title = slot.lesson_title + ' · ' + stateText[state];
             label.setAttribute('aria-label', label.title);
           } else if (user.role === 'student') {
+            const hours = localInput(slot.starts_at).slice(11, 16) + '–' + localInput(slot.ends_at).slice(11, 16);
+            add(label, 'span', hours).className = 'calendar-slot-hours';
             const end = Date.parse(slot.ends_at);
             if (end > now) nextChange = Math.min(nextChange, end);
             const limited = advanceBlocked(slot, today);
@@ -521,18 +527,19 @@ export function createCalendar(db, openExam, onBookingChange) {
             const state = slot.cancelled ? 'cancelled' : end <= now ? 'past'
               : slot.booked_by_me ? 'booked' : slot.day_count >= dailySeats() ? 'full' : available ? 'available' : 'closed';
             label.dataset.state = state;
-            const text = state === 'past' ? (document.documentElement.lang === 'en' ? 'Past' : 'ผ่านแล้ว') : limited ? advanceMessage()
-              : slot.lesson_limit_reached && end > now ? limitMessage()
+            const text = state === 'past' ? (document.documentElement.lang === 'en' ? 'Past' : 'ผ่านแล้ว')
+              : state === 'closed' && limited ? advanceMessage()
+              : state === 'closed' && slot.lesson_limit_reached ? limitMessage()
               : state === 'closed' ? t('รอบนี้ปิดรับจองแล้ว') : byId('home-legend-' + state)?.textContent;
-            if (text) label.title = slot.lesson_title + ' · ' + text;
+            label.title = [slot.lesson_title, hours, text].filter(Boolean).join(' · ');
           }
         }
         const labels = Array.from(cell.querySelectorAll('.calendar-cell-title'), label => label.title || label.textContent);
         cell.setAttribute('aria-label', dayLabel().format(date) + ' ' + labels.join(', '));
-        // Keep the student's two-line preview compact. The day dialog lists every session.
+        // The day dialog lists every session when more than two share a date.
         if (user.role === 'student' && slots.length > 2) {
           const featured = cell.querySelector('[data-state=booked]') || cell.querySelector('[data-state=available]')
-            || cell.querySelector('.calendar-cell-title');
+            || cell.querySelector('[data-state=full]') || cell.querySelector('.calendar-cell-title');
           cell.replaceChildren(dayNumber, featured);
           const count = slots.length - 1;
           const more = add(cell, 'span', document.documentElement.lang === 'en' ? `+${count} more` : `อีก ${count} รอบ`);
@@ -544,7 +551,15 @@ export function createCalendar(db, openExam, onBookingChange) {
           for (const name of names) add(cell, 'span', name).className = 'calendar-owner-tag';
           if (names.length) cell.setAttribute('aria-label', cell.getAttribute('aria-label') + ' · ผู้รับผิดชอบ ' + names.join(', '));
         }
-        if (slots.some(slot => slot.booked_by_me)) cell.classList.add('calendar-booked');
+        // Math seats are shared across the day. Show a single stamp unless this student already has a seat.
+        if (slots.some(slot => slot.booked_by_me)) {
+          cell.classList.add('calendar-booked');
+        } else if (user.role === 'student' && cell.querySelector('[data-state=full]')) {
+          cell.classList.add('calendar-full');
+          const stamp = add(dayNumber, 'span', document.documentElement.lang === 'en' ? 'Full' : 'เต็ม');
+          stamp.className = 'calendar-full-stamp';
+          stamp.setAttribute('aria-hidden', 'true');
+        }
       }
       cell.addEventListener('click', () => {
         days.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
@@ -634,8 +649,9 @@ export function createCalendar(db, openExam, onBookingChange) {
       if (admin) lesson.dataset.art = lessonArtwork(slot.lesson_title);
       add(lesson, 'strong', slot.lesson_title);
       const timeLabel = starts.slice(11) + '–' + endLabel;
-      const simple = admin && starts.slice(0, 10) === ends.slice(0, 10) && starts.endsWith(':00') && ends.endsWith(':00');
-      add(lesson, 'span', simple ? starts.slice(11,16) + '–' + ends.slice(11,16) + ' น.' : timeLabel).className = 'calendar-time';
+      const simple = starts.slice(0, 10) === ends.slice(0, 10) && starts.endsWith(':00') && ends.endsWith(':00');
+      const suffix = admin || document.documentElement.lang !== 'en' ? ' น.' : '';
+      add(lesson, 'span', simple ? starts.slice(11,16) + '–' + ends.slice(11,16) + suffix : timeLabel).className = 'calendar-time';
       if (!admin && slot === summary && !slot.cancelled && Date.parse(slot.ends_at) > Date.now()) add(item, 'p', summary.day_count + '/' + dailySeats() + t(' จองแล้ว')).className = 'calendar-quota';
       if (slot.lesson_details) add(item, 'p', slot.lesson_details).className = 'calendar-details';
       if (admin && (slot.cleanup === 'delete' || (slot.cancelled && slot.cleanup === 'hide'))) {
@@ -717,9 +733,6 @@ export function createCalendar(db, openExam, onBookingChange) {
       } else if (slot.booked_by_me) {
         const mode = modeLabels[slot.my_mode];
         add(item, 'p', t('คุณจองรอบนี้แล้ว') + (mode ? ' · ' + mode : '')).className = 'calendar-quota';
-        if (recentLateSlot === slot.id && localInput(Date.now()).slice(11, 16) < '16:00') {
-          add(item, 'strong', examDeadline());
-        }
         if (Date.parse(slot.starts_at) > Date.now()) cancellationControl(item, slot);
       } else if (!admin && Date.parse(slot.ends_at) <= Date.now()) {
         add(item, 'p', document.documentElement.lang === 'en' ? 'Past' : 'ผ่านแล้ว').className = 'muted';
@@ -743,11 +756,13 @@ export function createCalendar(db, openExam, onBookingChange) {
         const control = add(bookingForm, 'button', t('จองที่นั่ง'));
         control.type = 'submit';
         function updateWindow() {
-          const phase = bookingWindow(slot.starts_at);
-          notice.hidden = phase === 'regular';
-          notice.textContent = phase === 'cutoff' ? cutoffMessage() : phase === 'late' ? examDeadline() : '';
-          if (phase === 'cutoff') bookingForm.remove();
-          return phase !== 'cutoff';
+          const closed = bookingWindow(slot.starts_at) === 'cutoff';
+          notice.hidden = !closed;
+          if (closed) {
+            notice.textContent = cutoffMessage();
+            bookingForm.remove();
+          }
+          return !closed;
         }
         updates.push(updateWindow);
         bookingForm.addEventListener('submit', (event) => {
@@ -756,6 +771,8 @@ export function createCalendar(db, openExam, onBookingChange) {
         });
       } else if (slot.day_booked_by_me) {
         add(item, 'p', t('คุณจองอีกช่วงของวันนี้แล้ว'));
+      } else if (!admin && slot.day_count >= dailySeats()) {
+        add(item, 'p', t('ที่นั่งของวันนี้เต็มแล้ว')).className = 'calendar-quota';
       }
       if (user.subject !== 'verbal' && (user.role === 'admin' || slot.booked_by_me)) {
         const exam = add(item, 'button', user.role === 'admin' ? 'จัดการข้อสอบของรอบ' : t('ข้อสอบและข้อมูลเข้าเรียน'));
@@ -856,7 +873,6 @@ export function createCalendar(db, openExam, onBookingChange) {
   return {
     refresh() { return load(); },
     showFor(profile) {
-      recentLateSlot = null;
       clearTimeout(bookingTimer);
       closeAdminPopup();
       if (cancellationChannel) db.removeChannel(cancellationChannel);

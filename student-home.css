@@ -357,10 +357,10 @@ html:has(#learning-history[open]) { overflow: hidden; }
   font-weight: 600;
   color: #645e5c;
 }
-/* At most five Monday–Friday rows. Shorter months share the same space. */
+/* Grow just the week that needs room for multiple sessions or wrapped titles. */
 .student-home #calendar-days {
-  height: calc(5 * 78px + 1px);
-  grid-auto-rows: minmax(0, 1fr);
+  min-height: calc(5 * 88px + 1px);
+  grid-auto-rows: minmax(88px, auto);
   gap: 0;
   border-bottom: 1px solid #efece8;
 }
@@ -394,32 +394,40 @@ html:has(#learning-history[open]) { overflow: hidden; }
 }
 .student-home #dashboard #calendar-days .calendar-cell:enabled:hover { background: #faf7f3; }
 .student-home .calendar-cell > span:first-child { min-width: 26px; line-height: 26px; border-radius: 50%; }
-.student-home .calendar-cell[aria-current=date] > span:first-child { background: var(--navy); color: white; font-weight: 700; }
+.student-home .calendar-cell[aria-current=date] > span:first-child { background: var(--navy); color: white; font-weight: 700; text-shadow: none; }
 .student-home .calendar-cell[aria-pressed=true]:not([aria-current]) > span:first-child { box-shadow: inset 0 0 0 2px var(--gold); }
 .student-home .calendar-cell-title {
   font-size: 12px;
   font-weight: 625;
   line-height: 1.4;
-  padding: 2px 9px;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  padding: 4px 10px;
+  display: block;
   max-width: 100%;
   margin: 0;
   border-radius: 7px;
   background: #f3f2f1;
   color: #645f61;
 }
-.student-home .calendar-cell:has(.calendar-cell-title + .calendar-cell-title) .calendar-cell-title {
-  -webkit-line-clamp: 1;
-  padding-block: 1px;
+.student-home .calendar-cell-title > :first-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.student-home .calendar-slot-hours {
+  display: block;
+  font-size: 11px;
+  line-height: 1.35;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .student-home .calendar-cell-title[data-state=available] { color: #865215; background: #fff1d2; }
-.student-home .calendar-cell-title[data-state=available]::before { content: "+ "; }
+.student-home .calendar-cell-title[data-state=available] > :first-child::before { content: "+ "; }
 .student-home .calendar-cell-title[data-state=booked] { color: var(--green); background: #e2f5ed; }
+.student-home .calendar-cell-title.booked-round::before { content: none; }
+.student-home .calendar-cell-title[data-state=booked] > :first-child::before { content: "✓ "; }
 .student-home .calendar-cell-title[data-state=past] { color: #595959; background: #eee; }
-.student-home .calendar-cell-title[data-state=past]::before { content: none; }
 .student-home .calendar-cell-title[data-state=cancelled] { color: #804844; background: #f7efee; }
 .student-home .calendar-cell-title small { display: none; }
 .home-legend {
@@ -439,8 +447,55 @@ html:has(#learning-history[open]) { overflow: hidden; }
 #home-legend-cancelled::before { background: #cd9998; }
 .student-home .calendar-cell-title[data-state=closed] { background: #e9edf5; color: #455478; }
 #home-legend-full { color: #ba202c; }
-#home-legend-full::before { background: #d22c39; }
-.student-home .calendar-cell-title[data-state=full] { color:#ba202c; background:#ffe7e9; }
+#home-legend-full::before { background: #be3142; }
+.student-home .calendar-full {
+  isolation: isolate;
+  container-type: inline-size;
+}
+.student-home .calendar-full::before {
+  content: "";
+  position: absolute;
+  inset: 2px 0 3px;
+  width: min(98%, 125px);
+  margin-inline: auto;
+  border: 1px solid #f4d7d6;
+  border-radius: 11px;
+  background: repeating-linear-gradient(-45deg, #fff8f6 0 5px, #f8dfdd 5px 7px);
+  z-index: -1;
+  pointer-events: none;
+}
+.student-home .calendar-full > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 16px;
+  padding-inline: 5px;
+}
+.student-home .calendar-full-stamp {
+  color: #a5162c;
+  background: #fffaf9;
+  border: 1.7px solid #b82135;
+  border-radius: 5px;
+  padding: 2px 8px;
+  transform: rotate(-7deg);
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.student-home .calendar-cell-title[data-state=full] {
+  color: #802032;
+  background: #fffefaed;
+  box-shadow: 0 1px 4px #9f1b270d;
+}
+@container (max-width: 100px) {
+  .student-home .calendar-full > span:first-child { gap: 3px; padding-inline: 2px; }
+  .student-home .calendar-full-stamp { font-size: 10px; padding: 3px 4px; transform: none; }
+}
+@container (max-width: 58px) {
+  .student-home .calendar-full > span:first-child { gap: 2px; padding-inline: 1px; }
+  .student-home .calendar-full-stamp { padding-inline: 2px; }
+}
 #home-day {
   width: min(92vw, 480px);
   max-height: 85dvh;
@@ -467,6 +522,19 @@ html:has(#learning-history[open]) { overflow: hidden; }
 #home-day #calendar-day-details article { border: 1px solid var(--line); padding: 16px; border-radius: 14px; }
 #home-day .booking-mode-form > *, #home-day .calendar-exam { width: 100%; }
 #home-day #calendar-status { color: var(--navy); font-weight: 600; }
+#home-day .booking-exam-reminder {
+  display: block;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #fff7e6;
+  color: #704115;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+#home-day .booking-exam-reminder strong span { display: inline-block; }
+#home-day .booking-exam-reminder > span { display: block; text-wrap: balance; }
 @media (max-width: 1020px) {
   body.student-home:has(#dashboard) { --home-width: 94vw; }
   body.student-home:has(#dashboard) > .bar { padding-inline: 3vw; min-height: 68px; }
@@ -524,9 +592,11 @@ html:has(#learning-history[open]) { overflow: hidden; }
   .student-home #calendar-today { padding-inline: 7px; }
   :lang(en) .student-home #calendar-month { font-size: 15px; }
   .student-home .calendar-weekdays { font-size: 12px; margin-top: 13px; }
-  .student-home #calendar-days { height: calc(5 * 70px + 1px); }
+  .student-home #calendar-days { min-height: calc(5 * 78px + 1px); grid-auto-rows: minmax(78px, auto); }
   .student-home #dashboard #calendar-days .calendar-cell { font-size: 13px; padding: 3px 1px; }
   .student-home .calendar-cell-title { font-size: 10px; padding-inline: 1px; letter-spacing: -.03em; width: 98%; }
+  .student-home .calendar-cell-title > :first-child { -webkit-line-clamp: 3; }
+  .student-home .calendar-slot-hours { font-size: clamp(8px, 2.5vw, 10px); letter-spacing: -.035em; }
   .home-legend { font-size: 11px; }
   .home-legend span { gap: 4px; }
   .home-legend span::before { width: 7px; height: 7px; }

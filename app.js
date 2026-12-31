@@ -5,13 +5,13 @@ import { createRWBookings } from './rw-booking.js?v=4';
 import { createPracticeBank } from './verbal-practice.js?v=11';
 import { mountStaff, resetStaff } from './staff.js?v=4';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=9';
-import { createStudentHome } from './student-home.js?v=29';
+import { createStudentHome } from './student-home.js?v=31';
 import { privacy } from './privacy.js?v=4';
 import { createAvatarPicker } from './profile-avatar.js?v=6';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=11';
 import { projectUrl, publishableKey } from './config.js';
 import { addMathDeadline, needsMathNotice } from './math-deadline.js?v=1';
-import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=60';
+import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=62';
 import { createOperations } from './operations.js?v=15';
 import { createExams } from './exams.js?v=119';
 
