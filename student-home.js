@@ -99,6 +99,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
   const historyDialog = byId('learning-history');
   const historyBody = byId('lesson-list');
   let historyVersion = 0;
+  let rwNext, viewRW;
   const restore = [];
   const indicators = [];
   let user, section, appointments, exam, nextTask, count, failed, timer, lastRefresh;
@@ -279,6 +280,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
   }
 
   function reset() {
+    rwNext = viewRW = null;
     subjects.hidden = true;
     resources.hidden = true;
     resources.replaceChildren();
@@ -401,7 +403,26 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     delete action.dataset.stage;
     if (hero.hidden) return;
     if (verbal) {
-      line.textContent = user.course_flags?.includes('verbal_checkpoint') ? text('เลือกรอบติว R&W หรือฝึกโจทย์รายหัวข้อได้เลย', 'Book an R&W class or practice by topic.') : user.course_flags?.includes('verbal_papers') ? text('เปิดข้อสอบเก่าและเอกสารเสริมได้จากเมนูด้านบน', 'Open past papers and extra materials from the menu above.') : text('ดูสิทธิ์ของคุณในเมนูคอร์สที่ซื้อ', 'See your access in My courses.');
+      if (user.course_flags?.includes('verbal_checkpoint')) {
+        action.hidden = false;
+        action.classList.add('exam-action');
+        action.setAttribute('aria-controls','rw-booking');
+        if (rwNext) {
+          line.replaceChildren(text('นัดถัดไป ', 'Next class · '));
+          add(line, 'strong', rwNext.lesson_title);
+          const meta = add(line, 'span', '', 'home-class-meta');
+          add(meta, 'span', classDate().format(new Date(rwNext.starts_at)) + ' · ' + times(rwNext)).prepend(icon('cal'));
+          renderMode(meta, {attendance_mode:rwNext.my_mode});
+          action.replaceChildren(text('ดูนัดหมาย','View booking'), icon('go'));
+          action.onclick = viewRW;
+        } else {
+          line.textContent = text('เลือกรอบติว R&W หรือฝึกโจทย์รายหัวข้อได้เลย', 'Book an R&W class or practice by topic.');
+          action.replaceChildren(text('ดูรอบเรียน R&W', 'R&W classes'), icon('go'));
+          action.onclick = () => byId('rw-booking').scrollIntoView({ block:'start' });
+        }
+        return;
+      }
+      line.textContent = user.course_flags?.includes('verbal_papers') ? text('เปิดข้อสอบเก่าและเอกสารเสริมได้จากเมนูด้านบน', 'Open past papers and extra materials from the menu above.') : text('ดูสิทธิ์ของคุณในเมนูคอร์สที่ซื้อ', 'See your access in My courses.');
       action.hidden = true;
       action.replaceChildren();
       return;
@@ -528,5 +549,11 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
   window.addEventListener('focus', () => {
     if (user?.booking && Date.now() - lastRefresh > 60000 && !document.querySelector('dialog[open]')) refreshVisible();
   });
-  return { mount, reset, select, refresh, localize, practiceCount };
+  function rwBooking(slot, view) {
+    rwNext = slot;
+    viewRW = view;
+    if (document.body.classList.contains('student-verbal')) render();
+  }
+
+  return { mount, reset, select, refresh, localize, practiceCount, rwBooking };
 }

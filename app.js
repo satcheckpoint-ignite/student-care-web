@@ -1,11 +1,11 @@
 import { mathRoom } from './math-room.js?v=5';
 import { openClassroom, closeClassroom } from './live-classroom.js?v=1';
 import { displayTitle } from './seven-name.js?v=1';
-import { createRWBookings } from './rw-booking.js?v=4';
+import { createRWBookings } from './rw-booking.js?v=5';
 import { createPracticeBank } from './verbal-practice.js?v=11';
 import { mountStaff, resetStaff } from './staff.js?v=4';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=9';
-import { createStudentHome } from './student-home.js?v=33';
+import { createStudentHome } from './student-home.js?v=34';
 import { privacy } from './privacy.js?v=4';
 import { createAvatarPicker } from './profile-avatar.js?v=6';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=11';
@@ -793,7 +793,7 @@ async function showSession(authUser, retries = 6) {
   byId('show-courses').hidden = admin;
   byId('show-student-seven').hidden = data.role !== 'student';
   if (!admin) {
-    if (currentUser.role === 'student' && currentUser.course_flags?.includes('verbal_checkpoint')) rwBookings = createRWBookings(db);
+    if (currentUser.role === 'student' && currentUser.course_flags?.includes('verbal_checkpoint')) rwBookings = createRWBookings(db, home.rwBooking);
     home.mount(currentUser);
     showStudentAccess(rights);
   }
