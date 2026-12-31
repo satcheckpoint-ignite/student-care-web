@@ -1,34 +1,63 @@
+export const firstRequired = () => document.documentElement.lang === 'en'
+  ? 'Please submit Set 1 first.' : 'กรุณาส่งคำตอบชุดที่ 1 ก่อน';
+
+export function mathSetTabs(parent, slot, data, add, running = false) {
+  if (!slot?.mathSets) return;
+  const en = document.documentElement.lang === 'en';
+  const tabs = add(parent, 'div');
+  tabs.className = 'math-set-tabs';
+  tabs.setAttribute('role', 'group');
+  tabs.setAttribute('aria-label', en ? 'Exam sets' : 'ชุดข้อสอบ');
+  const states = en
+    ? { early: 'Not open yet', ready: 'Not started', open: 'In progress', submitted: 'Submitted',
+        expired: 'Time is up', closed: 'Closed', removed: 'Removed' }
+    : { early: 'ยังไม่เปิดสอบ', ready: 'ยังไม่เริ่ม', open: 'กำลังทำ', submitted: 'ส่งคำตอบแล้ว',
+        expired: 'หมดเวลา', closed: 'ปิดรับคำตอบแล้ว', removed: 'ข้อสอบถูกลบ' };
+  slot.mathSets.forEach((saved, i) => {
+    const active = slot.setNumber === i + 1;
+    const item = active ? data : saved;
+    const locked = i === 1 && (slot.mathSets[0].status !== 'submitted' || item.status === 'locked');
+    const done = item.status === 'submitted';
+    const pending = !running && item.status === 'open' && !item.deadline;
+    const card = add(tabs, running ? 'div' : 'button');
+    card.className = 'math-set-tab';
+    if (active) card.setAttribute('aria-current', 'step');
+    if (locked) card.classList.add('is-locked');
+    if (done) card.classList.add('is-done');
+    if (!running) {
+      card.type = 'button';
+      card.disabled = locked || active;
+      if (!card.disabled) card.onclick = () => slot.pickSet(i);
+    }
+    add(card, 'span', done ? '✓' : String(i+1)).setAttribute('aria-hidden','true');
+    const text = add(card, 'span');
+    add(text, 'b', item.title || (en ? 'Math exam' : 'ข้อสอบ Math'));
+    const state = locked ? firstRequired() : item.math_timer?.extended_at && !done ? ''
+      : states[pending ? 'ready' : item.status] || '';
+    add(text, 'small', (en ? 'Set ' : 'ชุดที่ ') + (i+1) + (state ? ' ' + state : ''));
+    if (!locked && item.status === 'ready' && item.duration_minutes) {
+      add(card, 'em', item.duration_minutes + (en ? ' min' : ' นาที'));
+    }
+  });
+}
+
 export function instructions(body, data, set, add) {
   const en = document.documentElement.lang === 'en';
   const count = data.question_count ?? data.questions?.length;
+  const name = data.title?.replace(/^Checkpoint(?: Math)?\s*[:·]\s*/i,'');
+  add(body, 'div', 'Checkpoint Math' + (name ? ': ' + name : '')).className = 'math-exam-name';
+  if (set) add(body, 'h3', en ? 'Set ' + set + ' of 2' : 'ชุดที่ ' + set + ' จาก 2 ชุด').className = 'math-set-number';
   const card = add(body, 'section');
   card.className = 'math-intro';
-  const title = en ? 'Before you begin' : 'คำแนะนำก่อนเริ่มสอบ';
-  add(card, 'h3', set ? title + (en ? ' · Set ' : ' · ชุดที่ ') + set : title);
+  add(card, 'h3', en ? 'Before you begin' : 'คำแนะนำก่อนเริ่มสอบ');
   const stats = add(card, 'div');
   if (count) add(stats, 'b', count + (en ? (count === 1 ? ' question' : ' questions') : ' ข้อ'));
   const time = add(stats, 'b');
-  const recommended = data.duration_minutes && data.math_timer;
-  if (data.duration_minutes) time.textContent = (recommended ? (en ? 'Suggested time · ' : 'เวลาแนะนำ ') : '') +
-    data.duration_minutes + (en ? ' minutes' : ' นาที');
-  const list = add(card, 'ul');
-  add(list, 'li', en ? 'Prepare blank scratch paper and a pencil.' : 'เตรียมกระดาษเปล่าและดินสอสำหรับทดเลข');
-  add(list, 'li', en ? 'Use Reference for formulas and Desmos for calculations.' : 'กด Reference เพื่อดูสูตร และกด Desmos เพื่อใช้เครื่องคิดเลข');
-  if (recommended) {
-    const extra = data.duration_minutes / 2;
-    add(stats, 'b', en ? 'Extra time · +' + extra + ' min' : 'ขอเพิ่มได้ ' + extra + ' นาที');
-    add(list, 'li', en ? 'The clock counts up from 00:00, even if you leave. At the suggested time, the exam pauses for up to 30 seconds.'
-      : 'เวลานับขึ้นจาก 00:00 แม้ออกจากหน้าสอบ เมื่อครบเวลาแนะนำ ข้อสอบจะพักให้ตัดสินใจ 30 วินาที');
-    add(list, 'li', en ? 'Submit now or request extra time once. The clock turns red and resumes when you request it.'
-      : 'เลือกส่งทันทีหรือขอเวลาเพิ่มได้ครั้งเดียว เมื่อกดขอ เวลาจะนับต่อเป็นสีแดง');
-    add(list, 'li', en ? 'If you do not choose, extra time ends, or it is 4:00 PM on the class date (Thailand time), saved answers are submitted automatically. Unanswered questions count as Blank.'
-      : 'ถ้าไม่เลือก หมดเวลาเพิ่ม หรือถึง 16:00 น. ของวันเรียน (เวลาไทย) ระบบจะส่งคำตอบที่บันทึกไว้ทันที ข้อที่เว้นนับเป็น Blank');
-  } else {
-    add(list, 'li', en ? 'Answer every question and submit before time runs out.' : 'ตอบให้ครบทุกข้อและกดส่งก่อนหมดเวลา');
-  }
-  if (data.duration_minutes && !recommended) add(list, 'li', en ? 'After you start, the timer keeps running even if you leave.' : 'หลังเริ่มสอบ เวลาจะเดินต่อแม้ออกจากหน้าสอบ');
+  if (data.duration_minutes) time.textContent = (en ? 'Time limit ' : 'เวลาที่กำหนด ') +
+    data.duration_minutes + (en ? ' min' : ' นาที');
+  add(add(card, 'ul'), 'li', en ? 'Prepare blank scratch paper and a pencil.' : 'เตรียมกระดาษเปล่าและดินสอสำหรับทดเลข');
   return left => {
-    if (!data.duration_minutes) time.textContent = (en ? 'Time left · ' : 'เวลาที่เหลือ ') +
+    if (!data.duration_minutes) time.textContent = (en ? 'Time left ' : 'เวลาที่เหลือ ') +
       Math.max(0, Math.ceil(left / 60000)) + (en ? ' min' : ' นาที');
   };
 }

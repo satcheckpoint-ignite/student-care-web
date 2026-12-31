@@ -835,33 +835,59 @@ body:has(#exam-dialog[open] .cp-mode) { overflow:hidden; }
 .cp-head .urgent { color:#b32228; }
 #exam-dialog:has(.cp-time-up, .cp-decision) .exam-dialog-header,
 #exam-dialog:has(.cp-decision) #exam-dialog-status:empty { display:none; }
-#exam-dialog:has(.cp-decision) { width:min(34rem,calc(100% - 1.5rem)); padding:clamp(1rem,4vw,2rem); max-height:94dvh; border:0; border-radius:22px; }
+#exam-dialog:has(.cp-decision) { width:min(31rem,calc(100% - 2rem)); padding:clamp(1.4rem,4vw,2rem); max-height:94dvh; border:0; border-radius:22px; }
 .cp-decision { text-align:center; color:#302729; line-height:1.45; }
-.cp-decision > b { color:#841e2d; font-size:.91rem; overflow-wrap:anywhere; }
-.cp-decision h3 { margin:.25rem 0 .9rem; font-size:clamp(1.28rem,4vw,1.55rem); outline:none; }
-.cp-decision [role=timer] {
-  display:grid; place-items:center; margin:auto; width:6.25rem; aspect-ratio:1; border-radius:50%;
-  background:radial-gradient(closest-side,#fffbef 87%,transparent 89%),
-    conic-gradient(#ffbd20 calc(100% * var(--remaining)),#f3ebe6 0);
-  font-size:1.65rem; font-weight:750; font-variant-numeric:tabular-nums; color:#771726;
-}
-.cp-decision p { margin:1rem auto 1.25rem; max-width:26rem; color:#605455; text-wrap:pretty; }
+.cp-decision > b { color:#841e2d; font-size:.935rem; overflow-wrap:anywhere; }
+.cp-decision h3 { margin:.35rem 0 .65rem; font-size:clamp(1.25rem,4vw,1.55rem); outline:none; }
+.cp-decision [role=timer] { display:flex; align-items:center; justify-content:center; gap:.32rem; color:#776263; font-size:.875rem; font-weight:500; line-height:22px; }
+.cp-decision [role=timer]::before { content:""; width:14px; height:14px; border:1.5px solid; border-radius:50%; background:linear-gradient(currentColor,currentColor) 50% 30%/1.5px 5px no-repeat,linear-gradient(35deg,transparent 36%,currentColor 40% 60%,transparent 64%) 73% 70%/5px 4px no-repeat; }
+.cp-decision [role=timer] strong { min-width:2ch; font-variant-numeric:tabular-nums; color:#831e2d; }
 .cp-decision [role=alert] { margin:.7rem auto 0; color:#811a28; }
 .cp-decision [role=alert]:empty { display:none; }
-.cp-decision-actions { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; }
-.cp-decision-actions button { padding:.85rem .35rem; font-size:1.07rem; border-radius:13px; background:#831e2d; color:#fff; }
+.cp-decision-actions { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; margin-top:1.45rem; }
+.cp-decision-actions button { padding:.8rem .4rem; font-size:1rem; border-radius:13px; background:#831e2d; color:#fff; }
 .cp-decision-actions button.secondary { background:white; color:#801b28; border-color:#dcbdb9; }
-.cp-decision-actions small { display:block; font-size:.8rem; font-weight:500; margin-top:.15rem; }
-@media (max-width:520px) {
-  .cp-decision-actions { grid-template-columns:1fr; gap:.55rem; }
+#exam-dialog:has(.math-intro) #exam-dialog-status:empty { display:none; }
+.math-set-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; margin:1rem auto; }
+.math-set-tabs .math-set-tab { display:flex; gap:.75rem; align-items:center; padding:.8rem 1rem; text-align:left; color:#695b5d; border:1px solid #eadfd9; background:#fffcfa; border-radius:15px; line-height:1.4; }
+.math-set-tabs .math-set-tab:disabled { opacity:1; cursor:default; }
+.math-set-tabs .math-set-tab[aria-current] { color:#831e2d; background:white; border-color:#a64551; box-shadow:0 0 0 1px #a64551; }
+.math-set-tab > span:first-child { display:grid; place-items:center; flex:none; width:2.15rem; height:2.15rem; border-radius:50%; font-weight:750; color:#654d47; background:#f4ebe5; }
+.math-set-tab[aria-current] > span:first-child { color:white; background:#831e2d; }
+.math-set-tab.is-done > span:first-child { color:#146846; background:#e1f5eb; }
+.math-set-tab > span + span { min-width:0; overflow-wrap:anywhere; }
+.math-set-tab b { display:block; font-size:1.05rem; }
+.math-set-tab small { display:block; font-size:.83rem; color:#705e60; font-weight:500; }
+.math-set-tab.is-done small { color:#146846; }
+.math-set-tab em { margin-left:auto; flex:none; font-size:.83rem; font-weight:600; font-style:normal; }
+.math-set-tab.is-locked { background:#f7f4f1; color:#75696a; }
+.math-set-tab.is-locked small { color:#78521e; }
+.cp-mode .math-set-tabs { width:min(94%,54rem); margin:.75rem auto .15rem; }
+.math-exam-name { display:flex; gap:.5rem; align-items:center; color:#851b2b; font-weight:700; overflow-wrap:anywhere; font-size:.93rem; margin-top:1rem; }
+.math-exam-name::before { content:''; width:1.5rem; height:3px; background:#ffbe19; border-radius:3px; flex:none; }
+.math-set-number { font-size:1.4rem; margin:.3rem 0 0; }
+.math-cutoff:not(:empty) { display:block; margin-bottom:.7rem; color:#831e2d; }
+.math-class-info { margin-top:1rem; }
+.math-class-info summary { cursor:pointer; color:#781a28; font-size:.92rem; }
+@media (max-width:600px) {
+  .math-set-tabs { gap:.5rem; }
+  .math-set-tabs .math-set-tab { padding:.65rem .5rem; gap:.4rem; }
+  .math-set-tab > span:first-child { width:1.65rem; height:1.65rem; font-size:.87rem; }
+  .math-set-tab b { font-size:.89rem; }
+  .math-set-tab small { font-size:.76rem; }
+  .math-set-tab em { display:none; }
+  #exam-dialog:has(.math-intro) { padding:1rem; max-height:94dvh; }
+  #exam-dialog .math-intro { font-size:.9rem; padding:.9rem; }
+}
+@media (max-width:500px) {
+  .cp-decision-actions { grid-template-columns:1fr; gap:.6rem; margin-top:1.2rem; }
 }
 @media (max-height:480px) and (min-width:521px) {
-  #exam-dialog:has(.cp-decision) { padding:1rem; }
-  .cp-decision > b { display:none; }
-  .cp-decision h3 { margin:.2rem auto; font-size:1.2rem; }
-  .cp-decision [role=timer] { width:4.25rem; font-size:1.15rem; }
-  .cp-decision p { margin:.55rem auto; font-size:.9rem; }
-  .cp-decision-actions button { padding:.55rem .35rem; }
+  #exam-dialog:has(.cp-decision) { padding-block:1.1rem; }
+  .cp-decision h3 { margin:.25rem 0; font-size:1.25rem; }
+  .cp-decision-actions { margin-top:1rem; }
+  .cp-mode .math-set-tabs { margin:.35rem auto 0; }
+  .cp-mode .math-set-tab { padding:.35rem .65rem; }
 }
 .cp-time-up { padding:1.25rem; margin:1rem auto; background:#fff8e9; border:1px solid #edd6a9; border-radius:18px; }
 .cp-time-up h3 { margin:0; color:#801b28; }

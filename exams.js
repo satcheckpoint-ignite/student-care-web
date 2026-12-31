@@ -1,4 +1,4 @@
-import { instructions, mathTools } from './math-tools.js?v=4';
+import { instructions, mathTools, mathSetTabs, firstRequired } from './math-tools.js?v=5';
 import { mathProgress, finishMathTimer } from './math-progress.js?v=1';
 import { mathHistory } from './math-history.js?v=2';
 import { displayTitle } from './seven-name.js?v=1';
@@ -1059,22 +1059,22 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     status.textContent = '';
     const panel = add(body, 'section');
     panel.className = 'cp-decision';
-    add(panel, 'b', displayTitle(data.title || 'Checkpoint Math'));
-    const title = add(panel, 'h3', en ? 'Suggested time reached' : 'ครบเวลาที่แนะนำแล้ว');
+    const prefix = slot.setNumber ? (en ? 'Set ' : 'ชุดที่ ') + slot.setNumber + ' ' : '';
+    add(panel, 'b', prefix + displayTitle(data.title || 'Checkpoint Math'));
+    const title = add(panel, 'h3', en ? 'Time limit reached' : 'ครบเวลาที่กำหนดแล้ว');
     title.tabIndex = -1;
     title.focus({ preventScroll: true });
     const countdown = add(panel, 'div');
     countdown.setAttribute('role', 'timer');
     countdown.setAttribute('aria-label', en ? 'Time left to choose' : 'เวลาที่เหลือในการเลือก');
-    add(panel, 'p', en ? 'Your exam is paused. If you don’t choose in time, your saved answers will be submitted automatically.'
-      : 'พักการทำข้อสอบชั่วคราว หากไม่เลือกภายในเวลาที่เหลือ ระบบจะส่งคำตอบที่บันทึกไว้ให้อัตโนมัติ');
+    add(countdown, 'span', en ? 'Time to choose' : 'เหลือเวลาเลือก');
+    const counter = add(countdown, 'strong');
+    add(countdown, 'span', en ? 'seconds' : 'วินาที');
     const actions = add(panel, 'div');
     actions.className = 'cp-decision-actions';
     const send = add(actions, 'button', en ? 'Submit now' : 'ส่งทันที');
     send.className = 'secondary';
-    add(send, 'small', en ? 'Unanswered questions count as Blank' : 'ข้อที่ไม่ได้ตอบจะนับเป็น Blank');
-    const extend = add(actions, 'button', en ? 'Get extra time' : 'ขอเวลาเพิ่ม');
-    const detail = add(extend, 'small');
+    const extend = add(actions, 'button');
     const note = add(panel, 'p');
     note.setAttribute('role', 'alert');
     let busy = false;
@@ -1087,11 +1087,11 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         return;
       }
       const seconds = Math.ceil(remaining / 1000);
-      countdown.textContent = '00:' + String(seconds).padStart(2,'0');
-      countdown.style.setProperty('--remaining', Math.min(1, seconds / 30));
-      detail.textContent = current + extra > cutoff
-        ? (en ? 'Only until 4:00 PM (Thailand)' : 'ทำต่อได้ถึง 16:00 น. เท่านั้น')
-        : (en ? '+' + extra / 60000 + ' min from now' : 'เพิ่ม ' + extra / 60000 + ' นาที นับจากที่กด');
+      counter.textContent = String(seconds);
+      const allowed = current + extra > cutoff
+        ? (en ? 'Continue until 4:00 PM (Thailand)' : 'ทำต่อถึง 16:00 น. (เวลาไทย)')
+        : (en ? 'Get ' + extra / 60000 + ' more min' : 'ขอเวลาเพิ่ม ' + extra / 60000 + ' นาที');
+      if (extend.textContent !== allowed) extend.textContent = allowed;
     }
     async function choose(choice) {
       if (busy || !panel.isConnected) return;
@@ -1125,6 +1125,11 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       stopAttempt = () => {};
     };
     update();
+  }
+
+  function nextSetLabel(slot) {
+    const en = document.documentElement.lang === 'en';
+    return slot.setNumber === 1 ? (en ? 'Go to Set 2' : 'ไปชุดที่ 2') : (en ? 'View results' : 'ดูผลสอบ');
   }
 
   function showTimeUp(slot, request, storedKey, chosen = false) {
@@ -1166,8 +1171,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
           : en ? 'Your saved answers were submitted automatically. Unanswered questions count as Blank.'
           : 'ระบบส่งคำตอบที่บันทึกไว้ให้อัตโนมัติแล้ว ข้อที่ไม่ได้ตอบจะนับเป็น Blank';
         if (!slot.chooseAgain) onExamStatus?.(slot.id, { status: 'submitted' });
-        const view = add(panel, 'button', slot.chooseAgain
-          ? (en ? 'Back to exam sets' : 'กลับไปเลือกชุดข้อสอบ') : (en ? 'View results' : 'ดูผลสอบ'));
+        const view = add(panel, 'button', nextSetLabel(slot));
         view.className = 'secondary';
         view.onclick = slot.chooseAgain || (() => {
           view.remove();
@@ -1206,17 +1210,27 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         : t('ส่งคำตอบแล้ว'),
       denied: t('บัญชีนี้ไม่มีสิทธิ์เปิดข้อสอบของรอบนี้'),
     };
-    if (data.title && data.status !== 'open') add(body, 'h3', displayTitle(data.title));
-    if (data.opens_at && data.status !== 'open') add(body, 'p', t('เปิด ') + thaiTime().format(new Date(data.opens_at)) +
-      t(' · ปิด ') + thaiTime().format(new Date(data.closes_at)) + t(' เวลาไทย'));
-    showClassResources(slot, data);
+    if (data.status === 'locked') {
+      status.textContent = firstRequired();
+      if (slot.pickSet) add(body, 'button', document.documentElement.lang === 'en' ? 'Go to Set 1' : 'ไปชุดที่ 1').onclick = () => slot.pickSet(0);
+      return;
+    }
     const untimed = data.status === 'open' && !data.duration_minutes && !data.deadline;
-    if (data.status === 'ready' || untimed) {
+    const intro = data.status === 'ready' || untimed;
+    if (intro || data.status !== 'open') mathSetTabs(body, slot, data, add);
+    if (!intro && data.status !== 'open') {
+      if (data.title && !slot.mathSets) add(body, 'h3', displayTitle(data.title));
+      if (data.opens_at) add(body, 'p', t('เปิด ') + thaiTime().format(new Date(data.opens_at)) +
+        t(' · ปิด ') + thaiTime().format(new Date(data.closes_at)) + t(' เวลาไทย'));
+    }
+    if (!intro) showClassResources(slot, data);
+    if (intro) {
       status.textContent = '';
       const updateInstructions = instructions(body, data, slot.setNumber, add);
       const limit = Date.parse(data.closes_at);
       const offset = Date.parse(data.server_now) - Date.now();
       const notice = add(body, 'strong');
+      notice.className = 'math-cutoff';
       function updateLimit() {
         const left = limit - (Date.now() + offset);
         updateInstructions(left);
@@ -1229,13 +1243,24 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         }
         const en = document.documentElement.lang === 'en';
         const limited = data.math_timer && left < data.duration_minutes * 90000 + 30000;
-        notice.textContent = limited ? (en ? 'All time, including extra time, ends by ' : 'รวมเวลาเพิ่มแล้ว ทำได้ไม่เกิน ') +
+        notice.textContent = limited ? (en ? 'Deadline ' : 'ปิดรับคำตอบ ') +
           thaiTime().format(new Date(limit)) + t(' เวลาไทย') :
           !data.math_timer && left < data.duration_minutes * 60000
             ? t('เหลือเวลาน้อยกว่าเวลาประจำชุด กรุณาส่งก่อน ') + thaiTime().format(new Date(limit)) + t(' เวลาไทย') : '';
       }
       const start = add(body, 'button', document.documentElement.lang === 'en' ? 'Start Exam' : 'เริ่มทำข้อสอบ');
       start.type = 'button';
+      add(start, 'span', ' →').setAttribute('aria-hidden', 'true');
+      if (data.resources) {
+        showClassResources(slot, data);
+        const panel = body.querySelector('.class-resources');
+        if (panel) {
+          const details = add(body, 'details');
+          details.className = 'math-class-info';
+          add(details, 'summary', t('ข้อมูลเข้าเรียน'));
+          details.append(panel);
+        }
+      }
       const readyTimer = window.setInterval(updateLimit, 1000);
       stopAttempt = () => {
         window.clearInterval(readyTimer);
@@ -1378,6 +1403,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     applySize(['Small', 'Large'].includes(preference) ? preference : 'Standard');
     const calc = action(tools, 'Desmos', () => calculator(panel.hidden));
     action(tools, 'Close', () => dialog.close());
+    if (slot?.mathSets) mathSetTabs(form, slot, data, add, true);
     const desk = add(form, 'div');
     desk.className = 'cp-desk';
     const checkpointMath = !practice && !verbal;
@@ -1839,7 +1865,8 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       form.remove();
       dialog.scrollTop = 0;
       status.textContent = t('ส่งคำตอบแล้ว');
-      if (slot.chooseAgain) add(body, 'button', document.documentElement.lang === 'en' ? 'Back to exam sets' : 'กลับไปเลือกชุดข้อสอบ').onclick = slot.chooseAgain;
+      if (slot.setNumber === 1) add(body, 'button', nextSetLabel(slot)).onclick = slot.chooseAgain;
+      else if (slot.chooseAgain) return slot.chooseAgain();
       else onExamStatus?.(slot.id, { status: 'submitted' });
       void showTiming(slot, request);
     });
@@ -2215,49 +2242,29 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       const second = exam.data?.second_slot_id;
       let data = exam.data;
       let active = slot;
-      if (second && (index === 1 || (!admin && index === null))) {
+      if (second && (!admin || index === 1)) {
         const next = await db.rpc('slot_exam', {p_slot_id:second});
         if (request !== dialogRequest) return;
         if (next.error || !next.data || next.data.status === 'denied') {
           status.textContent = t('โหลดข้อสอบไม่สำเร็จ กรุณาลองใหม่');
           return;
         }
-        if (index === null) {
-          const en = document.documentElement.lang === 'en';
-          byId('exam-dialog-title').textContent = en ? 'Choose an exam set' : 'เลือกชุดข้อสอบ';
-          status.textContent = en ? 'Complete both sets. Time and scores are tracked separately.' : 'ทำทั้ง 2 ชุด ระบบจับเวลาและเก็บคะแนนแยกกัน';
-          showClassResources(slot, data);
-          const states = en ? {early:'Not open yet',ready:'Not started',open:'Open',submitted:'Submitted',
-            expired:'Time is up',closed:'Closed',removed:'Exam removed'}
-            : {early:'ยังไม่เปิดสอบ',ready:'ยังไม่เริ่ม',open:'เปิดสอบ',submitted:'ส่งคำตอบแล้ว',
-            expired:'หมดเวลา',closed:'ปิดรับคำตอบแล้ว',removed:'ข้อสอบถูกลบ'};
-          [data,next.data].forEach((item,i) => {
-            const card = add(body, 'article');
-            card.className = 'operation-round';
-            add(card, 'h3', (en ? 'Set ' : 'ชุดที่ ') + (i+1) + ' · ' + (item.title || t('ข้อสอบ')));
-            const label = item.math_timer ? (en ? 'Suggested time ' : 'เวลาแนะนำ ') : '';
-            const duration = item.duration_minutes ? label + item.duration_minutes + (en ? ' min · ' : ' นาที · ') : '';
-            const inProgress = item.deadline && item.status === 'open';
-            add(card, 'p', duration + (inProgress ? (en ? 'In progress' : 'กำลังทำ') : states[item.status] || ''));
-            const pick = add(card, 'button', item.status === 'submitted' ? (en ? 'View results' : 'ดูผลสอบ')
-              : (en ? 'Open set ' : 'เปิดชุดที่ ') + (i+1));
-            pick.type = 'button';
-            pick.onclick = () => reopen(i);
-          });
-          return;
+        if (!admin) {
+          // Never infer completion from a deadline, a local draft or the button clicked.
+          const unlocked = data.status === 'submitted' && next.data.status !== 'locked';
+          index = unlocked && index !== 0 ? 1 : 0;
+          active = {...slot, setNumber:index + 1, pickSet:reopen, chooseAgain:() => openRound(slot, 1),
+            mathSets:[data, next.data].map(({ status, title, duration_minutes, deadline }) =>
+              ({ status, title:displayTitle(title), duration_minutes, deadline }))};
         }
-        active = {...slot,id:second};
-        data = next.data;
+        if (index === 1) {
+          active = {...active,id:second};
+          data = next.data;
+        }
       }
       status.textContent = saved ? 'บันทึกแล้ว' : '';
       if (admin && data.status === 'admin') showAdmin(slot, data, sets.data, request, active, reopen);
-      else {
-        if (second) {
-          active = {...active,setNumber:index + 1,chooseAgain:() => openRound(slot)};
-          if (data.status !== 'open') add(body, 'button', document.documentElement.lang === 'en' ? 'Back to exam sets' : 'กลับไปเลือกชุดข้อสอบ').onclick = active.chooseAgain;
-        }
-        showStudent(active, data, request);
-      }
+      else showStudent(active, data, request);
     },
   };
 }
