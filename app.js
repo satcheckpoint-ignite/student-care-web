@@ -11,8 +11,8 @@ import { createAvatarPicker } from './profile-avatar.js?v=6';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=11';
 import { projectUrl, publishableKey } from './config.js';
 import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=58';
-import { createOperations } from './operations.js?v=14';
-import { createExams } from './exams.js?v=117';
+import { createOperations } from './operations.js?v=15';
+import { createExams } from './exams.js?v=118';
 
 const byId = (id) => document.getElementById(id);
 const lineTools = byId('admin-line-tools');

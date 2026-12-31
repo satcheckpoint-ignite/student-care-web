@@ -1,4 +1,4 @@
-import { instructions, mathTools, mathSetTabs, firstRequired } from './math-tools.js?v=7';
+import { instructions, mathTools, mathSetTabs, firstRequired } from './math-tools.js?v=8';
 import { mathProgress, finishMathTimer } from './math-progress.js?v=1';
 import { mathHistory } from './math-history.js?v=2';
 import { displayTitle } from './seven-name.js?v=1';
@@ -1036,13 +1036,16 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         mathRoom(db, add(panel, 'div'), slot.id, info);
       } else {
         const en = document.documentElement.lang === 'en';
-        const progress = info.required > 0
-          ? (en ? 'Submitted ' : 'ส่งแล้ว ') + info.submitted + '/' + info.required + (en ? ' · ' : ' ชุด · ')
-          : '';
-        add(panel, 'strong', progress + (en ? 'Listen only' : 'เข้าฟังเท่านั้น'));
+        if (info.required === 0) {
+          add(panel, 'div', en ? 'No exam has been assigned. Please contact the instructor.' : 'รอบนี้ยังไม่ได้ผูกข้อสอบ กรุณาติดต่อผู้สอน');
+          return;
+        }
+        if (info.required > 0) add(panel, 'strong',
+          (en ? 'Submitted ' : 'ส่งแล้ว ') + info.submitted + '/' + info.required +
+          (en ? (info.required === 1 ? ' set' : ' sets') : ' ชุด'));
         add(panel, 'div', en
-          ? 'You can attend in person. Handouts, check-in and instructor acknowledgement require all sets to be submitted before 4:00 PM (Thailand time) on the day of class.'
-          : 'มานั่งฟังที่ห้องเรียนได้ การดาวน์โหลดเอกสาร การเช็กชื่อ และการรับทราบผลสอบโดยผู้สอน ต้องส่งข้อสอบครบทุกชุดก่อน 16:00 น. ของวันเรียน');
+          ? 'Submit all sets before 4:00 PM (Thailand time) on the day of class to download handouts and allow your instructor to check you in and acknowledge your results.'
+          : 'กรุณาส่งข้อสอบครบทุกชุดก่อน 16:00 น. ของวันเรียน เพื่อดาวน์โหลดเอกสารและให้ผู้สอนเช็กชื่อและรับทราบผลสอบ');
       }
       return;
     }

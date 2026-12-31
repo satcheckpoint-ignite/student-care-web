@@ -227,13 +227,11 @@ export function createOperations(db) {
     if (round.owners.length) add(section, 'p', 'ผู้รับผิดชอบ · ' + round.owners.join(', '));
     if (document.body.dataset.adminSubject !== 'verbal') zoomPanel(section, round);
     add(section, 'p', round.exam_title ? 'ชุดข้อสอบ · ' + round.exam_title : 'รอบนี้ยังไม่ได้ผูกชุดข้อสอบ');
-    const eligible = round.students.filter(student => !student.listenOnly);
-    const listeners = round.students.length - eligible.length;
+    // A submitted set with zero correct answers still contributes to the summary.
+    const eligible = round.students.filter(student => !student.onsitePending);
     const cohort = eligible.filter(student => student.before_cutoff && student.correct?.length);
     const present = eligible.filter(student => student.checked_in);
-    add(section, 'p', 'จอง ' + round.students.length + ' คน' +
-      (listeners ? ' · Onsite เข้าฟังเท่านั้น ' + listeners + ' คน' : '') +
-      ' · ส่งชุดนี้ทันเวลาและรวมในสรุป ' + cohort.length +
+    add(section, 'p', 'จอง ' + round.students.length + ' คน · ส่งชุดนี้ทันเวลาและรวมในสรุป ' + cohort.length +
       ' คน · เช็คชื่อแล้ว ' + present.length + ' คน').className = 'admin-summary';
     const cancelled = round.cancelled_students || [];
     if (!round.students.length && !cancelled.length) return;
@@ -257,16 +255,12 @@ export function createOperations(db) {
         response.textContent = 'ยืนยันแล้ว · ' + time.format(new Date(student.confirmed_at));
         response.className = 'attendance-confirmed';
       }
-      const { done, required, absent } = student;
+      const { done, required, absent, ready, onsitePending } = student;
       add(row, 'td', required ? done + '/' + required + ' ชุด' : 'ไม่มีชุด');
-      const ready = required > 0 && done === required;
       const access = add(row, 'td');
-      if (student.mode === 'online') {
+      if (student.mode === 'online' || student.mode === 'onsite') {
         add(access, 'span', ready ? 'พร้อมเข้าเรียน' : 'ยังไม่ผ่านเงื่อนไข').className =
           ready ? 'attendance-confirmed' : 'attendance-pending';
-      } else if (student.mode === 'onsite') {
-        add(access, 'span', student.listenOnly ? 'เข้าฟังเท่านั้น' : 'ส่งครบแล้ว').className =
-          student.listenOnly ? 'attendance-pending' : 'attendance-confirmed';
       } else access.textContent = '—';
       const blocked = 'Onsite ต้องส่งข้อสอบครบทุกชุดก่อน 16:00 น. จึงจะเช็กชื่อและรับทราบได้';
       const check = add(add(row, 'td'), 'button', student.checked_in ? 'เช็คชื่อแล้ว' : 'เช็คชื่อ');
@@ -274,8 +268,8 @@ export function createOperations(db) {
       check.className = 'secondary';
       check.setAttribute('aria-pressed', String(!!student.checked_in));
       check.setAttribute('aria-label', (student.checked_in ? 'ยกเลิกการเช็คชื่อ ' : 'เช็คชื่อ ') + student.name);
-      check.disabled = typeof student.checked_in !== 'boolean' || (student.listenOnly && !student.checked_in);
-      if (check.disabled) check.title = student.listenOnly ? blocked : 'รอเปิดใช้ระบบเช็คชื่อ';
+      check.disabled = typeof student.checked_in !== 'boolean' || (onsitePending && !student.checked_in);
+      if (check.disabled) check.title = onsitePending ? blocked : 'รอเปิดใช้ระบบเช็คชื่อ';
       check.addEventListener('click', async () => {
         check.disabled = true;
         const { data, error } = await db.rpc('admin_set_check_in', {
@@ -306,7 +300,7 @@ export function createOperations(db) {
         };
       }
       const action = add(row, 'td');
-      if (student.listenOnly) {
+      if (onsitePending) {
         const acknowledge = add(action, 'button', 'รับทราบ');
         acknowledge.type = 'button';
         acknowledge.disabled = true;
@@ -403,8 +397,8 @@ export function createOperations(db) {
           student.required = units.length;
           student.done = units.filter(unit => unit.students.some(s =>
             s.id === student.id && s.submitted_at && s.before_cutoff)).length;
-          student.listenOnly = student.mode === 'onsite' &&
-            (!student.required || student.done !== student.required);
+          student.ready = student.required > 0 && student.done === student.required;
+          student.onsitePending = student.mode === 'onsite' && !student.ready;
           student.absent = absences?.today.some(a =>
             a.slot === (round.parent_id || round.id) && a.student === student.id);
         }

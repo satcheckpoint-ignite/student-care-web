@@ -78,8 +78,8 @@ export function instructions(body, data, set, add) {
     add(message, 'strong', en ? 'before ' + deadline : 'ก่อน ' + deadline + ' น.');
     if (onsite) {
       message.append(en
-        ? ' (Thailand time) on the day of class for handouts, check-in and instructor acknowledgement. Otherwise, you may still attend in person to listen.'
-        : ' ของวันเรียน เพื่อดาวน์โหลดเอกสารและให้ผู้สอนเช็กชื่อและรับทราบผลสอบ หากส่งไม่ครบยังมานั่งฟังได้');
+        ? ' (Thailand time) on the day of class for handouts, check-in and instructor acknowledgement.'
+        : ' ของวันเรียน เพื่อดาวน์โหลดเอกสารและให้ผู้สอนเช็กชื่อและรับทราบผลสอบ');
     } else {
       message.append(en ? ' (Thailand time) on the day of class to join online.' : ' ของวันเรียน เพื่อรับสิทธิ์เข้าเรียน Online');
     }
