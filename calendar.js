@@ -1,3 +1,4 @@
+import { mountNotebook } from './math-notebook.js?v=1';
 import { mathDeadline } from './math-deadline.js?v=1';
 import { examFields, roundError, confirmMathDocuments } from './round-exams.js?v=4';
 import { t, dateFormatter } from './student-language.js?v=11';
@@ -96,7 +97,7 @@ function add(parent, tag, text) {
   return element;
 }
 
-export function createCalendar(db, openExam, onBookingChange) {
+export function createCalendar(db, openExam, onBookingChange, viewAppointments) {
   const form = byId('calendar-form');
   const editor = byId('calendar-editor');
   const days = byId('calendar-days');
@@ -112,6 +113,7 @@ export function createCalendar(db, openExam, onBookingChange) {
   let user = null;
   const dayDialog = byId('home-day');
   const statusHost = status.parentNode;
+  let notebook;
   function closeDay() {
     if (!dayDialog?.open) return;
     dayDialog.close();
@@ -239,12 +241,20 @@ export function createCalendar(db, openExam, onBookingChange) {
           <path pathLength="1" d="M35 51L45 61L65 39" stroke="white" fill="none" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
           <g fill="#f4aa17"><path d="M9 16Q10 25 18 26Q10 27 9 36Q8 27 0 26Q8 25 9 16M81 4Q82 11 88 12Q82 13 81 20Q80 13 74 12Q80 11 81 4M91 66Q92 75 100 76Q92 77 91 86Q90 77 82 76Q90 75 91 66"/></g>
         </svg>`);
-      const reminder = add(status, 'span', '');
-      reminder.className = 'booking-exam-reminder';
-      const { task, due, consequence } = mathDeadline();
-      const instruction = add(reminder, 'strong', '⚠️ ' + task + ' ');
-      add(instruction, 'span', due);
-      add(reminder, 'span', consequence);
+      notebook?.confirmed(day);
+      const en = document.documentElement.lang === 'en';
+      const actions = add(status, 'span', '');
+      actions.className = 'a2-actions';
+      const back = add(actions, 'button', en ? 'Back to calendar' : 'กลับไปดูปฏิทิน');
+      back.type = 'button';
+      back.className = 'a2-back';
+      back.onclick = closeDay;
+      if (user.appointments && viewAppointments) {
+        const view = add(actions, 'button', en ? 'My appointments' : 'ดูนัดหมายของฉัน');
+        view.type = 'button';
+        view.onclick = () => { closeDay(); viewAppointments(); };
+        view.focus({preventScroll:true});
+      }
       dayDialog.scrollTop = 0;
     }
   }
@@ -375,6 +385,7 @@ export function createCalendar(db, openExam, onBookingChange) {
   async function load(date = selectedDay) {
     clearTimeout(labelTimer);
     const version = ++request;
+    const turn = notebook?.before(month, firstOfMonth(date));
     days.replaceChildren();
     details.replaceChildren();
     if (!user) return;
@@ -470,6 +481,7 @@ export function createCalendar(db, openExam, onBookingChange) {
     }
     renderMonth(monthEnd);
     renderDay();
+    notebook?.after(turn);
   }
 
   function renderMonth(monthEnd) {
@@ -487,6 +499,7 @@ export function createCalendar(db, openExam, onBookingChange) {
       const cell = add(days, 'button', '');
       const dayNumber = add(cell, 'span', String(new Date(date).getUTCDate()));
       cell.className = 'calendar-cell';
+      if (notebook) cell.dataset.slotKey = iso;
       cell.style.gridColumnStart = String(column + 1);
       const slots = slotsByDay.get(date);
       cell.type = 'button';
@@ -504,7 +517,8 @@ export function createCalendar(db, openExam, onBookingChange) {
         for (const slot of slots) {
           const label = add(cell, 'span', '');
           label.className = 'calendar-cell-title';
-          add(label, slot.cancelled ? 'del' : 'span', slot.lesson_title);
+          const name = add(label, slot.cancelled ? 'del' : 'span', slot.lesson_title);
+          if (notebook && /[a-zA-Z]{11,}/.test(slot.lesson_title)) name.className = 'long-lesson-name';
           if (slot.cancelled) add(label, 'small', ' · ' + cancelledLabel);
           if (slot.booked_by_me) label.classList.add('booked-round');
           if (user.role === 'admin') {
@@ -585,6 +599,7 @@ export function createCalendar(db, openExam, onBookingChange) {
         if (slot) updateSessionState(item, slot, adminCutoff(slot, now), now);
       });
     }
+    notebook?.decorate();
     labelTimer = setTimeout(() => {
       // At Bangkok midnight today's reservations stop using the advance allowance.
       if (user.role === 'student' && today !== bangkokDay()) return load();
@@ -878,6 +893,8 @@ export function createCalendar(db, openExam, onBookingChange) {
       if (cancellationChannel) db.removeChannel(cancellationChannel);
       cancellationChannel = null;
       closeDay();
+      notebook?.destroy();
+      notebook = profile?.role === 'student' ? mountNotebook(days, dayDialog) : null;
       user = profile;
       advanceUsed = null;
       retry.hidden = true;

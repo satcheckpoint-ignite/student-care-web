@@ -82,7 +82,7 @@ function questionTags(editor, subjects) {
   return { load, read };
 }
 
-export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish, onRoundChange } = {}) {
+export function createExams(db, { onPracticeCount, onMathHome, onStudentFinish, onRoundChange } = {}) {
   const dialog = byId('exam-dialog');
   const body = byId('exam-dialog-body');
   const status = byId('exam-dialog-status');
@@ -1138,6 +1138,51 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
     update();
   }
 
+  // Keep the short receipt separate from the detailed review and classroom.
+  function showMathReceipt(slot, request, automatic = false) {
+    const en = document.documentElement.lang === 'en';
+    const ids = slot.mathUnitIds || [slot.id];
+    stopAttempt();
+    status.textContent = '';
+    body.replaceChildren();
+    const panel = add(body, 'section');
+    panel.className = 'math-receipt';
+    add(panel, 'div', '✓').setAttribute('aria-hidden', 'true');
+    const count = ids.length + '/' + ids.length + (en ? (ids.length === 1 ? ' set' : ' sets') : ' ชุด');
+    const title = add(panel, 'h2', (en ? 'All exams submitted' : 'ส่งข้อสอบครบแล้ว') + ' (' + count + ')');
+    title.setAttribute('role', 'status');
+    if (automatic) add(panel, 'p', en ? 'Your saved answers were submitted automatically.' : 'ระบบส่งคำตอบที่บันทึกไว้ให้อัตโนมัติแล้ว');
+    const scores = add(panel, 'div');
+    scores.className = 'math-receipt-scores';
+    ids.forEach(async (id, i) => {
+      const card = add(scores, 'div');
+      add(card, 'strong', (en ? 'Set ' : 'ชุดที่ ') + (i + 1));
+      const score = add(card, 'b', t('กำลังโหลด…'));
+      let data;
+      try { ({ data } = await db.rpc('math_checkpoint_results', { p_slot_id:id })); } catch { /* Receipt stays available offline. */ }
+      if (dialogRequest !== request || !card.isConnected) return;
+      if (!data?.review?.length) {
+        score.textContent = t('ส่งคำตอบแล้ว');
+        return;
+      }
+      const correct = data.review.filter(q => q.is_correct).length;
+      score.textContent = correct + ' / ' + data.review.length + (en ? ' points' : ' คะแนน');
+      if (data.own_ms) {
+        const time = [...data.own_ms, ...(data.review_ms || []), data.other_ms].reduce((sum, ms) => sum + (Number(ms) || 0), 0);
+        add(card, 'span', (en ? 'Time ' : 'เวลา ') + formatTime(time));
+      }
+      add(card, 'span', 'Blank ' + data.review.filter(q => q.answer == null || q.answer === '').length);
+    });
+    const back = add(panel, 'button', en ? 'Back to home' : 'กลับหน้าหลัก');
+    back.type = 'button';
+    back.onclick = () => {
+      dialog.close();
+      onMathHome?.();
+    };
+    dialog.scrollTop = 0;
+    back.focus({preventScroll:true});
+  }
+
   function nextSetLabel(slot) {
     const en = document.documentElement.lang === 'en';
     return slot.setNumber === 1 ? (en ? 'Go to Set 2' : 'ไปชุดที่ 2') : (en ? 'View results' : 'ดูผลสอบ');
@@ -1181,7 +1226,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
         message.textContent = chosen ? (en ? 'Unanswered questions count as Blank.' : 'ข้อที่ไม่ได้ตอบจะนับเป็น Blank')
           : en ? 'Your saved answers were submitted automatically. Unanswered questions count as Blank.'
           : 'ระบบส่งคำตอบที่บันทึกไว้ให้อัตโนมัติแล้ว ข้อที่ไม่ได้ตอบจะนับเป็น Blank';
-        if (!slot.chooseAgain) onExamStatus?.(slot.id, { status: 'submitted' });
+        if (slot.setNumber !== 1) return showMathReceipt(slot, request, !chosen);
         void refreshOnsiteResources(slot, request);
         const view = add(panel, 'button', nextSetLabel(slot));
         view.className = 'secondary';
@@ -1211,7 +1256,6 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       showTimeUp(slot, request, 'checkpoint-exam:' + user.id + ':' + slot.id);
       return;
     }
-    if (!slot.chooseAgain) onExamStatus?.(slot.id, data);
     const messages = {
       early: t('ข้อสอบจะเปิดตามเวลาที่แสดงด้านบน'),
       none: t('รอบนี้ยังไม่มีชุดข้อสอบ'),
@@ -1883,8 +1927,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       dialog.scrollTop = 0;
       status.textContent = t('ส่งคำตอบแล้ว');
       if (slot.setNumber === 1) add(body, 'button', nextSetLabel(slot)).onclick = slot.chooseAgain;
-      else if (slot.chooseAgain) return slot.chooseAgain();
-      else onExamStatus?.(slot.id, { status: 'submitted' });
+      else return showMathReceipt(slot, request);
       void refreshOnsiteResources(slot, request);
       void showTiming(slot, request);
     });
@@ -2271,7 +2314,7 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
           // Never infer completion from a deadline, a local draft or the button clicked.
           const unlocked = data.status === 'submitted' && next.data.status !== 'locked';
           index = unlocked && index !== 0 ? 1 : 0;
-          active = {...slot, setNumber:index + 1, pickSet:reopen, chooseAgain:() => openRound(slot, 1),
+          active = {...slot, mathUnitIds:[slot.id, second], setNumber:index + 1, pickSet:reopen, chooseAgain:() => openRound(slot, 1),
             mathSets:[data, next.data].map(({ status, title, duration_minutes, deadline }) =>
               ({ status, title:displayTitle(title), duration_minutes, deadline }))};
         }
@@ -2282,7 +2325,10 @@ export function createExams(db, { onPracticeCount, onExamStatus, onStudentFinish
       }
       status.textContent = saved ? 'บันทึกแล้ว' : '';
       if (admin && data.status === 'admin') showAdmin(slot, data, sets.data, request, active, reopen);
-      else showStudent(active, data, request);
+      else if (!admin && slot.receipt && data.status === 'submitted' &&
+        (!second || active.mathSets.every(set => set.status === 'submitted'))) {
+        showMathReceipt(active, request, data.math_timer?.automatic);
+      } else showStudent(active, data, request);
     },
   };
 }

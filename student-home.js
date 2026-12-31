@@ -1,5 +1,6 @@
+import { setExamAction } from './math-dashboard.js?v=1';
 import { t, dateFormatter } from './student-language.js?v=11';
-import { mathTopic } from './calendar.js?v=62';
+import { mathTopic } from './calendar.js?v=64';
 
 const byId = id => document.getElementById(id);
 function setTabCount(id, value) {
@@ -81,7 +82,7 @@ function trackTab(nav) {
   return { update, remove() { observer.disconnect(); bar.remove(); } };
 }
 
-export function createStudentHome({ db, exams, selectSection, fetchAppointments, refreshCalendar }) {
+export function createStudentHome({ db, exams, selectSection, fetchAppointments, dashboardInfo, refreshAppointments, refreshCalendar }) {
   const account = byId('home-account');
   const menu = byId('home-menu');
   const hero = byId('home-hero');
@@ -101,7 +102,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
   const restore = [];
   const indicators = [];
   let user, section, appointments, exam, nextTask, count, failed, timer, lastRefresh;
-  let version = 0, taskVersion = 0, statusVersion = 0;
+  let version = 0, taskVersion = 0;
 
   account.querySelector('summary').append(icon('down'));
   byId('home-language').prepend(icon('globe'));
@@ -287,7 +288,6 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     historyBody.replaceChildren();
     version++;
     taskVersion++;
-    statusVersion++;
     clearTimeout(timer);
     user = section = appointments = exam = nextTask = count = undefined;
     failed = false;
@@ -295,7 +295,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     account.hidden = hero.hidden = side.hidden = task.hidden = legend.hidden = true;
     while (indicators.length) indicators.pop().remove();
     while (restore.length) restore.pop()();
-    document.body.classList.remove('student-home');
+    document.body.classList.remove('student-home', 'math-notebook');
     setTabCount('appointments-count', 0);
     byId('home-name').textContent = '';
     list.replaceChildren();
@@ -309,9 +309,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     if (!user) return;
     byId('show-courses').replaceChildren(icon('cap'), text('คอร์สที่ซื้อ', 'Courses'), icon('next'));
     byId('calendar-today').firstChild.nodeValue = text('เดือนนี้', 'Today');
-    document.querySelectorAll('.calendar-weekdays span').forEach((el, i) => {
-      el.firstChild.nodeValue = text(['จันทร์','อังคาร','พุธ','พฤหัสฯ','ศุกร์'][i], ['Mon','Tue','Wed','Thu','Fri'][i]);
-    });
+    byId('math-appointment-heading').textContent = text('นัดหมายของฉัน', 'My appointments');
     account.querySelector('summary').ariaLabel = text('โปรไฟล์ ', 'Profile ') + user.display_name;
     for (const label of resources.querySelectorAll('[data-th]')) {
       label.textContent = text(label.dataset.th, label.dataset.en);
@@ -351,9 +349,9 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     if (!first && window.scrollY > 0) window.scrollTo(0, 0);
   }
 
-  function open(row) {
+  function open(row, receipt = false) {
     if (!row?.slot_id) return selectSection('appointments');
-    return exams.open({ ...row, id: row.slot_id, lesson_title: row.title });
+    return exams.open({ ...row, id: row.slot_id, lesson_title: row.title, receipt });
   }
 
   function renderMode(parent, row) {
@@ -383,6 +381,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     const verbal = document.body.classList.contains('student-verbal');
     const papers = section === 'papers' && user.papers;
     const seven = section === 'studentSeven' && user.studentSeven;
+    document.body.classList.toggle('math-notebook', !verbal && user.booking && ['booking','appointments'].includes(section));
     hero.hidden = !(verbal || papers || seven || (section === 'booking' && user.booking));
     const now = Date.now();
     const today = day(now);
@@ -396,6 +395,10 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     note.replaceChildren();
     action.onclick = null;
     action.removeAttribute('aria-controls');
+    action.classList.remove('exam-action');
+    action.disabled = false;
+    action.removeAttribute('title');
+    delete action.dataset.stage;
     if (hero.hidden) return;
     if (verbal) {
       line.textContent = user.course_flags?.includes('verbal_checkpoint') ? text('เลือกรอบติว R&W หรือฝึกโจทย์รายหัวข้อได้เลย', 'Book an R&W class or practice by topic.') : user.course_flags?.includes('verbal_papers') ? text('เปิดข้อสอบเก่าและเอกสารเสริมได้จากเมนูด้านบน', 'Open past papers and extra materials from the menu above.') : text('ดูสิทธิ์ของคุณในเมนูคอร์สที่ซื้อ', 'See your access in My courses.');
@@ -435,49 +438,41 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     const when = sameDay ? '' : classDate().format(date) + ' · ';
     add(meta, 'span', when + times(row)).prepend(icon(sameDay ? 'time' : 'cal'));
     renderMode(meta, row);
-    const status = exam?.status;
-    let label = row.slot_id ? t('ข้อสอบและข้อมูลเข้าเรียน') : t('นัดหมาย');
-    if (exam?.pair) {
-      label = text('เลือกชุดข้อสอบและดูข้อมูลเข้าเรียน', 'Choose exam and view class details');
-    } else if (status === 'ready' || status === 'open') {
-      label = exam.deadline ? text('ทำข้อสอบต่อ', 'Resume exam') : text('ทำข้อสอบก่อนเรียน', 'Take pre-class exam');
-      const end = Math.min(Date.parse(exam.closes_at), Date.parse(exam.deadline || exam.closes_at));
-      if (Number.isFinite(end)) {
-        const prefix = day(end) === today ? '' : dayLabel().format(end) + ' ' + monthLabel().format(end) + ' ';
-        note.append(icon('time'), text('ส่งก่อน ', 'Due by ') + prefix + time(end) + text(' น.', ''));
-      }
-    } else if (status === 'submitted') {
-      label = text('ดูผลสอบและข้อมูลเข้าเรียน', 'Results and class details');
-      note.append(icon('ok'), t('ส่งคำตอบแล้ว'));
-    } else if (['closed','expired','none','removed'].includes(status)) {
-      label = t('ข้อมูลเข้าเรียน');
-    } else if (status === 'early' && exam.opens_at) {
-      const at = new Date(exam.opens_at);
-      note.append(icon('time'), text('เปิดสอบ ', 'Opens ') + dayLabel().format(at) + ' ' + monthLabel().format(at) + ' ' + time(at));
+    if (row.slot_id && exam === undefined) {
+      action.textContent = t('กำลังโหลด…');
+      action.disabled = true;
+    } else if (row.slot_id) setExamAction(action, exam, receipt => open(row, receipt), note);
+    else {
+      action.replaceChildren(t('นัดหมาย'), icon('go'));
+      action.onclick = () => open(row);
     }
-    action.replaceChildren(label, icon('go'));
-    action.onclick = () => open(row);
   }
 
   // Only slot_exam reads status. Starting an attempt stays behind the existing Start Exam action.
-  function schedule() {
+  function schedule(infos = []) {
     clearTimeout(timer);
     if (!user?.booking) return;
     const now = Date.now();
     const row = appointments?.[0];
-    const boundaries = [row?.ends_at || row?.starts_at, exam?.opens_at, exam?.closes_at, exam?.deadline]
-      .map(Date.parse).filter(value => value > now);
+    const boundaries = [Date.parse(row?.ends_at || row?.starts_at)].filter(value => value > now);
+    for (const info of infos) {
+      if (!info) continue;
+      const next = info.sets.find(set => set.status !== 'submitted');
+      if (!next) continue;
+      for (const iso of [info.opens, info.closes, next.deadline, next.decision]) {
+        const at = Date.parse(iso) - info.offset;
+        if (at > now) boundaries.push(at);
+      }
+      // A scheduled submission may be committed shortly after the attempt deadline.
+      if (next.pending) boundaries.push(now + 15000);
+    }
     const midnight = Date.parse(day(now) + 'T00:00:00+07:00') + 86400000;
-    timer = setTimeout(() => refresh(), Math.min(midnight, ...boundaries) - now + 500);
+    timer = setTimeout(refreshVisible, Math.min(midnight, ...boundaries) - now + 500);
   }
 
-  function examStatus(id, data) {
-    if (!user?.booking || appointments?.[0]?.slot_id !== id) return;
-    statusVersion++;
-    const { status, opens_at, closes_at, deadline } = data;
-    exam = { status, opens_at, closes_at, deadline, pair: !!data.second_slot_id };
-    render();
-    schedule();
+  function refreshVisible() {
+    if (section === 'appointments') return refreshAppointments();
+    return refresh();
   }
 
   async function refresh(pending) {
@@ -490,14 +485,16 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     appointments = error ? null : data.filter(r => !r.cancelled && Date.parse(r.ends_at || r.starts_at) > Date.now())
       .sort((a,b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
     setTabCount('appointments-count', appointments?.length);
-    const row = appointments?.[0];
-    exam = null;
+    exam = undefined;
     render();
     schedule();
-    if (!row?.slot_id) return;
-    const read = ++statusVersion;
-    const result = await db.rpc('slot_exam', { p_slot_id: row.slot_id });
-    if (version === id && statusVersion === read && result.data) examStatus(row.slot_id, result.data);
+    if (!appointments?.length) return;
+    const rows = section === 'appointments' ? appointments : appointments.slice(0, 1);
+    const infos = await Promise.all(rows.map(row => row.slot_id ? dashboardInfo(row) : null));
+    if (id !== version) return;
+    exam = infos[0];
+    render();
+    schedule(infos);
   }
 
   function renderPractice() {
@@ -529,7 +526,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
   }
 
   window.addEventListener('focus', () => {
-    if (user?.booking && Date.now() - lastRefresh > 60000 && !document.querySelector('dialog[open]')) refresh();
+    if (user?.booking && Date.now() - lastRefresh > 60000 && !document.querySelector('dialog[open]')) refreshVisible();
   });
-  return { mount, reset, select, refresh, localize, practiceCount, examStatus };
+  return { mount, reset, select, refresh, localize, practiceCount };
 }

@@ -5,15 +5,15 @@ import { createRWBookings } from './rw-booking.js?v=4';
 import { createPracticeBank } from './verbal-practice.js?v=11';
 import { mountStaff, resetStaff } from './staff.js?v=4';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=9';
-import { createStudentHome } from './student-home.js?v=31';
+import { createStudentHome } from './student-home.js?v=33';
 import { privacy } from './privacy.js?v=4';
 import { createAvatarPicker } from './profile-avatar.js?v=6';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=11';
 import { projectUrl, publishableKey } from './config.js';
-import { addMathDeadline, needsMathNotice } from './math-deadline.js?v=1';
-import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=62';
+import { readMathDashboard, setExamAction, describeMathExam } from './math-dashboard.js?v=1';
+import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=64';
 import { createOperations } from './operations.js?v=15';
-import { createExams } from './exams.js?v=119';
+import { createExams } from './exams.js?v=120';
 
 const byId = (id) => document.getElementById(id);
 const lineTools = byId('admin-line-tools');
@@ -163,6 +163,24 @@ function watchCancellationNotices(user) {
 
 let appointmentLoad = 0;
 
+// A list refresh always yields fresh row objects. Share only reads of the
+// same row between the banner and its appointment card during that refresh.
+const bookingDetails = new WeakMap();
+function dashboardInfo(row) {
+  if (!bookingDetails.has(row)) bookingDetails.set(row, readMathDashboard(db, row).catch(() => null));
+  return bookingDetails.get(row);
+}
+
+function showMathRule() {
+  const rule = byId('math-appointment-rule');
+  rule.hidden = false;
+  const en = document.documentElement.lang === 'en';
+  rule.innerHTML = '<svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  const copy = addText(rule, 'span', en ? 'Submit all exam sets ' : 'ต้องส่งข้อสอบให้ครบทุกชุด ');
+  addText(copy, 'strong', en ? 'before 16:00 on the day of class (Thailand time)' : 'ก่อน 16:00 น. ของวันเรียน');
+  copy.append(en ? ' to attend Checkpoint.' : ' จึงจะมีสิทธิ์เข้าติว Checkpoint');
+}
+
 function addAppointmentResponse(item, row) {
   const query = new URLSearchParams(location.search);
   const selected = query.get('slot') === row.slot_id ? query.get('response') : null;
@@ -221,6 +239,7 @@ async function loadAppointments() {
   const request = ++appointmentLoad;
   const state = byId('appointment-status');
   upcoming.replaceChildren();
+  byId('math-appointment-rule').hidden = true;
   history.replaceChildren();
   state.textContent = t('กำลังโหลดนัดหมาย…');
   const pending = fetchAppointments();
@@ -239,6 +258,7 @@ async function loadAppointments() {
       ? 'No upcoming booking found for this exam. Check the account you used to book.'
       : 'ไม่พบนัดหมายที่กำลังจะมาถึงสำหรับข้อสอบนี้ กรุณาตรวจบัญชีที่ใช้จอง';
   }
+  if (data.some(row => isUpcoming(row) && row.slot_id && row.required !== 0 && (row.submitted == null || row.submitted < row.required))) showMathRule();
   const sorted = [...data].sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
   for (const [target, rows, empty] of [
     [upcoming, sorted.filter(isUpcoming), t('ยังไม่มีนัดหมายที่กำลังจะมาถึง')],
@@ -247,19 +267,52 @@ async function loadAppointments() {
     if (!rows.length) addText(target, 'li', empty);
     for (const row of rows) {
       const item = addText(target, 'li', '');
-      addText(item, 'strong', row.title);
+      const card = target === upcoming && !!row.slot_id;
+      const header = card ? addText(item, 'div', '') : item;
+      const title = addText(header, 'strong', row.title);
       const start = new Date(row.starts_at);
       const date = row.ends_at
         ? dateFormat().formatRange(start, new Date(row.ends_at))
         : dateFormat().format(start);
-      addText(item, 'p', date);
       const mode = { onsite: 'Onsite', online: 'Online' }[row.attendance_mode];
-      if (mode || row.location) addText(item, 'p', mode || row.location);
-      if (target === upcoming && row.slot_id) {
-        const open = addText(item, 'button', document.documentElement.lang === 'en' ? 'Exam and class details' : 'ข้อสอบและข้อมูลเข้าเรียน');
+      if (card) {
+        item.className = 'app-item';
+        header.className = 'app-head';
+        title.className = 'app-lesson';
+        if (mode) addText(header, 'span', mode).className = 'app-mode ' + row.attendance_mode;
+        const when = addText(item, 'div', '');
+        when.className = 'app-when';
+        const format = opts => new Intl.DateTimeFormat(document.documentElement.lang === 'en' ? 'en-GB' : 'th-TH',
+          { timeZone: 'Asia/Bangkok', calendar: 'gregory', ...opts });
+        const hours = format({ hour: '2-digit', minute: '2-digit', hourCycle:'h23' });
+        addText(when, 'span', format({ weekday: 'short', day: 'numeric', month: 'short', year:'numeric' }).format(start));
+        addText(when, 'span', hours.format(start) + (row.ends_at ? '–' + hours.format(new Date(row.ends_at)) : ''));
+        if (!mode && row.location) addText(when, 'span', row.location);
+      } else {
+        addText(item, 'p', date);
+        if (mode || row.location) addText(item, 'p', mode || row.location);
+      }
+      if (card) {
+        const panel = addText(item, 'div', '');
+        panel.className = 'app-exam';
+        panel.hidden = true;
+        const open = addText(item, 'button', t('กำลังโหลด…'));
         open.type = 'button';
-        open.className = 'secondary';
-        open.onclick = () => exams.open({ ...row, id: row.slot_id, lesson_title: row.title });
+        open.disabled = true;
+        const launch = (receipt = false) => exams.open({ ...row, id: row.slot_id, lesson_title: row.title, receipt });
+        dashboardInfo(row).then(info => {
+          if (!item.isConnected || request !== appointmentLoad || user !== currentUser) return;
+          describeMathExam(panel, info);
+          setExamAction(open, info, launch);
+          if (open.dataset.stage === 'done') {
+            const review = addText(header, 'button', document.documentElement.lang === 'en'
+              ? 'Review and class details ›' : 'ดูเฉลยและข้อมูลเข้าเรียน ›');
+            review.type = 'button';
+            review.className = 'app-review';
+            review.onclick = () => launch();
+            if (info.onsite) mathRoom(db, addText(item, 'div', ''), row.slot_id, info.onsite);
+          }
+        });
         if (row.attendance_mode === 'online' && !row.cancelled) {
           const room = addText(item, 'div', '');
           room.className = 'actions appointment-actions';
@@ -268,12 +321,10 @@ async function loadAppointments() {
         if (linkedExam === row.slot_id) {
           examUrl.searchParams.delete('exam');
           window.history.replaceState(window.history.state, '', examUrl);
-          open.click();
+          launch();
         }
       }
-      if (target === upcoming && needsMathNotice(row)) {
-        addMathDeadline(item, row.required);
-      } else if (row.required == null && row.can_respond && showDeadline(row.starts_at, row.booked_at, now)) {
+      if (!card && row.required == null && row.can_respond && showDeadline(row.starts_at, row.booked_at, now)) {
         addText(item, 'strong', examDeadline());
       }
       if (row.can_respond) addAppointmentResponse(item, row);
@@ -1018,14 +1069,16 @@ async function start() {
         if (activeSection === 'appointments') void loadAppointments();
       },
       onPracticeCount: count => home?.practiceCount(count),
-      onExamStatus: (id, data) => home.examStatus(id, data),
+      onMathHome: () => selectSection('booking'),
     });
-    home = createStudentHome({ db, exams, selectSection, fetchAppointments, refreshCalendar: () => calendar.refresh() });
+    home = createStudentHome({ db, exams, selectSection, fetchAppointments, dashboardInfo, refreshAppointments: loadAppointments, refreshCalendar: () => calendar.refresh() });
     byId('exam-dialog').addEventListener('close', () => {
-      if (currentUser?.role === 'student' && activeSection === 'appointments') void loadAppointments();
+      if (currentUser?.role !== 'student') return;
+      if (activeSection === 'appointments') void loadAppointments();
+      else if (activeSection === 'booking') void home.refresh();
     });
     operations = createOperations(db);
-    calendar = createCalendar(db, slot => exams.open(slot), () => home.refresh());
+    calendar = createCalendar(db, slot => exams.open(slot), () => home.refresh(), () => selectSection('appointments'));
     db.auth.onAuthStateChange((event, session) => {
       if (event === 'USER_UPDATED' && session?.user.id === currentUser?.id) signedInUser = session.user;
       if (event === 'SIGNED_IN' && signedInUser && session?.user.id !== signedInUser.id) {
