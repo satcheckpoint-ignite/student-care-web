@@ -7,7 +7,7 @@ import { mountStaff, resetStaff } from './staff.js?v=4';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=9';
 import { createStudentHome } from './student-home.js?v=41';
 import { renderPapers } from './math-papers.js?v=4';
-import { privacy } from './privacy.js?v=4';
+import { privacy } from './privacy.js?v=5';
 import { createAvatarPicker } from './profile-avatar.js?v=10';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=11';
 import { projectUrl, publishableKey } from './config.js';

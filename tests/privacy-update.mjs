@@ -1,0 +1,55 @@
+// Isolated test database only. No connection to a Supabase project.
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { PGlite } from '@electric-sql/pglite';
+const file = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
+const sql = file('20270101000200_privacy_update.sql');
+const version = file('privacy.js').match(/const version = '([^']+)'/)[1];
+const old = '2026-12-30.1';
+const db = new PGlite();
+const query = async (s, params) => (await db.query(s, params)).rows;
+const id = '11111111-1111-4111-a111-111111111111';
+const other = '22222222-2222-4222-b222-222222222222';
+const insert = (key, v, language) => query('insert into auth.users values ($1,$2)', [key,{notice_ack:v,notice_lang:language}]);
+const rpc = async (user,v,lang) => (await query('select public.checkpoint_notice($1,$2,$3) as ok',[user,v,lang]))[0].ok;
+const rows = user => query('select notice_version,language,source,acknowledged_at from student_care_private.privacy_acknowledgements where user_id=$1 order by notice_version',[user]);
+try {
+  await db.exec("create schema auth; create schema student_care_private; create role anon; create role authenticated; create table auth.users(id uuid primary key,raw_user_meta_data jsonb); create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;");
+  await db.exec(file('20261214001500_privacy_notice.sql'));
+  const prev = file('20261229000500_retention.sql');
+  await db.exec(prev.slice(prev.indexOf('create or replace function student_care_private.record_signup_notice()'),prev.indexOf('do $test$', prev.indexOf('create or replace function student_care_private.record_signup_notice()'))));
+  const next = file('20261230000100_register_retention.sql');
+  await db.exec(next.slice(next.indexOf('do $notice$'),next.indexOf('notify pgrst', next.indexOf('do $notice$'))));
+  await insert(id,old,'th');
+  const [before] = await rows(id);
+  assert.equal(before.notice_version,old);
+  await db.exec(sql);
+  await db.exec(sql);
+  await db.exec("set role authenticated");
+  await assert.rejects(rpc(id,version,null),/Invalid account/);
+  await query("select set_config('request.jwt.claim.sub',$1,false)",[id]);
+  assert.equal(await rpc(id,old,null),true);
+  assert.equal(await rpc(id,version,null),false);
+  await assert.rejects(rpc(other,version,'en'),/Invalid account/);
+  await assert.rejects(rpc(id,'made-up','en'),/Invalid account/);
+  await assert.rejects(rpc(id,version,'fr'),/violates check constraint/);
+  assert.equal(await rpc(id,version,'en'),true);
+  assert.equal(await rpc(id,version,null),true);
+  assert.equal(await rpc(id,version,'th'),true);
+  await db.exec('reset role');
+  const evidence = await rows(id);
+  assert.equal(evidence.length,2);
+  assert.deepEqual(evidence[0],before);
+  assert.equal(evidence[1].source,'login');
+  assert.equal(evidence[1].language,'en');
+  await insert(other,version,'th');
+  await query("select set_config('request.jwt.claim.sub',$1,false)",[other]);
+  assert.equal(await rpc(other,version,null),true);
+  const signup = await rows(other);
+  assert.equal(signup.length,1);
+  assert.equal(signup[0].source,'signup');
+  assert.equal(signup[0].language,'th');
+  console.log('PASS',version,'old evidence preserved, one acknowledgement per account, cached versions, signup, login, language, invalid and cross-account requests, migration rerun');
+} finally {
+  await db.close();
+}

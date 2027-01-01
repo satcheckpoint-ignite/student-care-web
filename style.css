@@ -804,6 +804,27 @@ body:has(#dashboard:not([hidden])) .brand-icon { color: #2c1716; }
 #privacy-check { flex:none; width:1.15rem; height:1.15rem; margin:.15rem 0; }
 #privacy-dialog footer { flex:none; }
 #privacy-dialog .actions button { padding-inline:.85rem; }
+#privacy-dialog { background:#fffefa; box-shadow:0 16px 60px #34131020; }
+#privacy-dialog header { border-top:4px solid var(--lime); border-bottom:1px solid #eddfcc; }
+#privacy-dialog footer { border-top:1px solid #eddfcc; }
+#privacy-title:focus-visible { outline-color:var(--navy); outline-offset:4px; border-radius:4px; }
+#privacy-body { min-height:0; user-select:text; -webkit-user-select:text; }
+#privacy-body small { color:#705c4a; font-weight:600; }
+#privacy-body .notice-changes { margin:.75rem 0 1.15rem; background:#fff5da; border-left:3px solid #ebaa20; border-radius:0 .6rem .6rem 0; padding:.65rem .9rem; }
+#privacy-body h3:not(:first-of-type) { border-top:1px solid #f0e5d9; padding-top:1rem; }
+#privacy-body p + p { margin-top:.6rem; }
+#privacy-body a { color:var(--navy); text-underline-offset:.16em; }
+#privacy-body strong { display:block; color:#3a2520; }
+#privacy-dialog .actions button { width:auto; margin:0; }
+@media (max-width:520px), (max-height:500px) {
+  #privacy-dialog { max-height:94dvh; }
+  #privacy-dialog header, #privacy-dialog footer { padding:.6rem .8rem; }
+  #privacy-dialog .actions { gap:.4rem; }
+  #privacy-dialog .actions button { padding:.6rem; font-size:.9rem; }
+  #privacy-title { font-size:1.03rem; }
+  #privacy-lang { flex:none; padding:.35rem; margin:0; }
+  #privacy-body { padding:.85rem; font-size:.94rem; }
+}
 #login .code-row { display:flex; align-items:stretch; gap:.5rem; margin-top:.42rem; }
 #login .code-row input { min-width:0; flex:1; margin:0; }
 #signup-code::placeholder { color:#707070; opacity:1; font-size:14px; }
