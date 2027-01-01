@@ -1,5 +1,6 @@
 // One permanent, authenticated entry point per physical Math booking.
 import { tryEmbeddedZoom } from './zoom-adapter.js?v=1';
+import { studentPeople } from './room-people.js?v=1';
 const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 
 export function classroomLink(slot) {
@@ -39,6 +40,7 @@ export function openClassroom(db) {
   dialog.innerHTML=`
     <div class="lc-top"><b><i>✓</i> SAT Checkpoint</b><button type="button" class="lc-back"></button></div>
     <div class="lc-inner">
+      <div class="lc-about"><strong>CHECKPOINT MATH</strong><h2>Live Classroom</h2><span></span></div>
       <div class="lc-stage">
         <button type="button" class="lc-expand"></button>
         <div class="lc-media" hidden></div>
@@ -47,7 +49,7 @@ export function openClassroom(db) {
         <small></small>
       </div>
       <div class="lc-details">
-        <div class="lc-about"><strong>CHECKPOINT MATH</strong><h2>Live Classroom</h2><span></span></div>
+        <section class="lc-people" hidden></section>
         <section class="lc-feed"><h3></h3><div class="lc-log" role="log" aria-live="polite"></div></section>
       </div>
     </div>`;
@@ -59,6 +61,7 @@ export function openClassroom(db) {
   const loading=t('กำลังตรวจสอบสิทธิ์…','Checking access…');
   state.textContent=loading;
   let disposed=false,timer,busy=false,pending=false,unsubscribe,lastURL='',lastPosts='',embedded;
+  let stopPeople;
   function fullscreen(on){
     stage.classList.toggle('lc-wide',on);
     expand.textContent=on?t('ออกจากเต็มจอ','Exit full screen'):t('⛶ เต็มจอ','⛶ Full screen');
@@ -72,7 +75,7 @@ export function openClassroom(db) {
     fullscreen(true);
     try {await stage.requestFullscreen()} catch { /* Keep CSS full-window mode. */ }
   };
-  dialog.oncancel=e=>{if(stage.classList.contains('lc-wide')){e.preventDefault();fullscreen(false)}};
+  dialog.oncancel=e=>{if(e.target===dialog && stage.classList.contains('lc-wide')){e.preventDefault();fullscreen(false)}};
   document.addEventListener('fullscreenchange',fullscreenChanged);
   function clearMeeting(){
     embedded?.leave?.();embedded=null;lastURL='';
@@ -81,12 +84,14 @@ export function openClassroom(db) {
   const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'});
   function render(data){
     if(!data){
+      stopPeople?.();stopPeople=null;
       clearMeeting();log.replaceChildren();lastPosts='';
       state.textContent=t('ยังเข้าเรียนไม่ได้ หรือรอบนี้สิ้นสุดแล้ว','Class unavailable or already ended');
       note.textContent=t('ตรวจบัญชีที่จอง โหมด Online และการส่งข้อสอบครบก่อน 16:00 น.','Check the booking account, online mode and submission deadline.');
       return;
     }
     el('h2').textContent=data.title;
+    if(!stopPeople) stopPeople=studentPeople(db,slot,el('.lc-people'),t);
     el('.lc-about span').textContent=fmt.format(new Date(data.opens_at))+'–'+fmt.format(new Date(data.ends_at))+' · Online';
     const posts=data.posts||[];
     const ids=posts.map(p=>p.id).join(',')+'#';
@@ -164,7 +169,7 @@ export function openClassroom(db) {
   function visibility(){if(!document.hidden)refresh()}
   function cleanup(){
     if(disposed)return;
-    disposed=true;clearTimeout(timer);unsubscribe?.();clearMeeting();
+    disposed=true;clearTimeout(timer);unsubscribe?.();stopPeople?.();clearMeeting();
     document.removeEventListener('fullscreenchange',fullscreenChanged);
     document.removeEventListener('visibilitychange',visibility);
     window.removeEventListener('online',refresh);

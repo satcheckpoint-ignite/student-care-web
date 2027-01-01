@@ -1,4 +1,5 @@
-import { meetingProvider } from './live-classroom.js?v=1';
+import { meetingProvider } from './live-classroom.js?v=2';
+import { staffPeople } from './room-people.js?v=1';
 
 export function createOperations(db) {
   const root = document.getElementById('operations');
@@ -9,6 +10,11 @@ export function createOperations(db) {
   });
   const percent = new Intl.NumberFormat('th-TH', { style: 'percent', maximumFractionDigits: 1 });
   let version = 0;
+  const viewers = new Map();
+  function stopViewers() {
+    for (const stop of viewers.values()) stop();
+    viewers.clear();
+  }
 
   function add(parent, tag, text = '') {
     const element = document.createElement(tag);
@@ -221,6 +227,9 @@ export function createOperations(db) {
   }
 
   function renderRound(round, host = content) {
+    const slot = round.parent_id || round.id;
+    viewers.get(slot)?.();
+    viewers.delete(slot);
     const section = add(host, 'section');
     section.className = 'operation-round';
     add(section, 'h3', round.title + ' · ' + time.formatRange(new Date(round.starts_at), new Date(round.ends_at)));
@@ -236,14 +245,18 @@ export function createOperations(db) {
     const cancelled = round.cancelled_students || [];
     if (!round.students.length && !cancelled.length) return;
 
+    const live = round.students.length && document.body.dataset.adminSubject !== 'verbal'
+      ? add(section,'div') : null;
+    const entries = new Map();
     const roster = table(section, 'รายชื่อนักเรียนที่จอง', ['นักเรียน', 'รูปแบบ', 'ส่งชุดนี้', 'คะแนน', 'ยืนยันนัด', 'ส่งทันเวลา', 'สิทธิ์เข้าเรียน', 'เช็คชื่อ', 'No-show', 'รับทราบ']);
     roster.className = 'operation-roster';
     for (const student of round.students) {
       const row = add(roster, 'tr');
       const wrong = student.correct?.flatMap((correct, i) => correct ? [] : [i + 1]);
-      const studentName = add(row, 'th', student.name);
+      const studentName = add(row, 'th', /[@＠﹫]/.test(student.name) ? 'นักเรียน' : student.name);
+      entries.set(student.id,{cell:studentName,row});
       studentName.scope = 'row';
-      studentName.dataset.initial = Array.from(student.name || '–')[0];
+      studentName.dataset.initial = Array.from(studentName.textContent || '–')[0];
       add(row, 'td', { onsite: 'Onsite', online: 'Online' }[student.mode] || '—');
       add(row, 'td', student.submitted_at
         ? time.format(new Date(student.submitted_at)) + (student.before_cutoff ? '' : ' · หลังเวลาสรุป')
@@ -341,9 +354,11 @@ export function createOperations(db) {
         });
       }
     }
+    const cancelledRows = [];
     for (const student of cancelled) {
       const row = add(roster, 'tr');
-      add(row, 'th', student.name).scope = 'row';
+      cancelledRows.push(row);
+      add(row, 'th', /[@＠﹫]/.test(student.name) ? 'นักเรียน' : student.name).scope = 'row';
       add(row, 'td', { onsite: 'Onsite', online: 'Online' }[student.mode] || '—');
       add(row, 'td', '—');
       add(row, 'td', '—');
@@ -351,6 +366,7 @@ export function createOperations(db) {
       add(row, 'td', '—');
       add(row, 'td', '—');
     }
+    if (live) viewers.set(slot,staffPeople(db,round,live,entries,cancelledRows));
     add(section, 'h4', 'นักเรียนที่เช็คชื่อแล้ว · ' + present.length + ' คน');
     if (present.length) {
       add(section, 'p', present.map(student => student.name + (student.submitted_at ? '' : ' (ยังไม่ส่งข้อสอบ)')).join(', '));
@@ -370,6 +386,7 @@ export function createOperations(db) {
 
   async function load() {
     const request = ++version;
+    stopViewers();
     content.replaceChildren();
     status.textContent = 'กำลังโหลดข้อมูลวันนี้…';
     const [{ data, error }, { data: absences }] = await Promise.all([
@@ -421,5 +438,5 @@ export function createOperations(db) {
   }
 
   root.querySelector('button').addEventListener('click', load);
-  return { load, clear() { version++; content.replaceChildren(); status.textContent = ''; } };
+  return { load, clear() { version++; stopViewers(); content.replaceChildren(); status.textContent = ''; } };
 }

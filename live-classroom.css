@@ -14,7 +14,7 @@ dialog.lc-room{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0
 .lc-stage small{font-size:14px;color:#d9d9e4}
 .lc-room .lc-links a,.math-materials a.live-entry{display:inline-block;padding:12px 21px;background:#ffc82e;color:#431e15;border-radius:12px;text-decoration:none;font-size:16px;font-weight:700}
 .lc-room .lc-links a:hover,.math-materials a.live-entry:hover{background:#ffb817}
-.lc-details{display:grid;grid-template-columns:1fr minmax(390px,46%);gap:20px;align-items:start;margin-top:20px}
+.lc-details{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start;margin-top:18px}
 .lc-about{padding:12px 0}
 .lc-about strong{color:#861f32;font-size:13px;letter-spacing:1px}
 .lc-room .lc-about h2{margin:6px 0;font-size:26px;line-height:1.4;color:#28232b;overflow-wrap:anywhere}
@@ -43,4 +43,87 @@ dialog.lc-room{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0
  .lc-inner{margin:14px auto}.lc-stage{min-height:246px;aspect-ratio:auto;gap:10px;padding:59px 12px 21px}
  .lc-room button.lc-expand{top:9px;right:9px}.lc-stage small{font-size:12px}.lc-details{display:block;margin-top:4px}
  .lc-room .lc-about h2{font-size:21px}.lc-about span{font-size:14px}.lc-wide .lc-details{margin:0}
+}
+
+/* The viewer list stays outside the video and never covers announcements. */
+dialog.lc-room { background:radial-gradient(ellipse at top,#fffaf1,transparent 65%),#faf4e9; color:#2d2020 }
+.lc-room .lc-top { background:#fffaf1; border-color:#eadfce; padding-inline:max(4%,(100vw - 1180px)/2) }
+.lc-inner:not(.lc-wide) { width:min(1180px,92%); margin:12px auto 26px }
+.lc-inner:not(.lc-wide) .lc-stage { background:#2d2223; aspect-ratio:16/10 }
+.lc-inner:not(.lc-wide) .lc-feed,.lc-people {
+  background:#fffefa; border:1px solid #e5d5c0; border-radius:19px; box-shadow:0 9px 26px #57250407;
+}
+.lc-room .lc-people { padding:18px 20px; min-width:0 }
+.lc-people-heading,.lc-staff-bar,.lc-filters { display:flex; gap:10px; align-items:center; flex-wrap:wrap }
+.lc-people-heading { justify-content:space-between }
+.lc-faces > .lc-hint { grid-column:1/-1 }
+.lc-people-heading h3 { font-size:18px; color:#301f1e; margin:0 }
+.lc-room .lc-count,.admin-view .lc-count {
+  background:#fff0ce; color:#794418; padding:4px 12px; border-radius:22px; font-size:14px; font-weight:680
+}
+.lc-faces {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px 6px;
+  padding:16px 2px 12px; max-height:310px; overflow-y:auto; overscroll-behavior:contain;
+}
+.lc-room .lc-faces button {
+  display:flex; align-items:center; flex-direction:column; gap:6px; border:none; background:transparent;
+  min-width:0; padding:4px 0; font-size:14px; font-weight:600; line-height:1.4; color:#372321;
+}
+.lc-faces img { width:min(94%,64px); aspect-ratio:1; border-radius:50% }
+.lc-faces span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; width:100% }
+.lc-room .lc-faces .lc-self { color:#77171b }
+.lc-faces .lc-self img { outline:2px solid #9e2723; outline-offset:2px }
+.lc-room .lc-hint,.admin-view #operations .lc-hint {
+  color:#765e53; font-size:13px; line-height:1.6; margin:0; padding-top:10px;
+}
+.lc-room .lc-hint { border-top:1px solid #eadfce; text-align:center }
+.lc-pet-detail {
+  padding:30px 22px; width:min(94vw,420px); border-radius:22px; border:1px solid #e8d9c8;
+  background:#fffaf2; color:#321f1f; text-align:center;
+}
+.lc-pet-detail::backdrop { background:#2d151591 }
+.lc-pet-detail img { display:block; width:min(80%,52dvh); margin:12px auto 20px }
+.lc-pet-detail strong { display:block; font-size:22px; overflow-wrap:anywhere }
+.lc-pet-detail span { color:#785f54 }
+.lc-room .lc-pet-detail button { position:absolute; top:6px; right:6px; background:transparent; color:#77171b; font-size:23px; padding:0; width:44px }
+.lc-wide .lc-people { display:none }
+@media(min-width:960px) {
+  .lc-inner:not(.lc-wide) {
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(316px,31%); gap:10px 20px; align-items:start;
+  }
+  .lc-about { grid-column:1/-1 }
+  .lc-inner:not(.lc-wide) .lc-details { grid-template-columns:1fr; margin-top:0 }
+  .lc-room .lc-about h2 { font-size:32px; line-height:1.22; margin-block:5px }
+}
+@media(max-width:760px) {
+  .lc-inner:not(.lc-wide) .lc-stage { aspect-ratio:auto }
+  .lc-room .lc-people { margin:14px 0; padding:13px 15px }
+  .lc-faces img { width:52px }
+  .lc-faces { gap:6px; max-height:246px }
+}
+.admin-view .lc-staff { margin:16px var(--pad,16px) 0; padding:16px; border:1px solid #eadfce; background:#fffaf2; border-radius:16px }
+.admin-view .lc-staff-bar progress { width:120px; height:9px; accent-color:#1e7358 }
+.admin-view .lc-filters { gap:5px; margin-left:auto }
+.admin-view #operations .lc-filters button {
+  background:white; color:#765e53; border:1px solid #e8d9c8; margin:0; padding:6px 11px; font-size:14px;
+}
+.admin-view #operations .lc-filters button[aria-pressed=true] { background:#77171b; border-color:#77171b; color:white }
+.admin-view #operations .operation-roster .lc-staff-person {
+  display:flex; align-items:center; gap:9px; min-width:132px; max-width:190px; white-space:normal; line-height:1.4;
+}
+.lc-staff-person img { width:44px; height:44px; flex:none; border-radius:50% }
+.lc-breed { display:block; font-size:12px; font-weight:500; color:#82603e }
+.lc-staff-person strong { overflow-wrap:anywhere }
+.lc-presence { display:block; font-weight:550; font-size:12px; color:#75635a }
+.lc-presence::before { content:""; display:inline-block; margin-right:6px; background:currentColor; width:7px; height:7px; border-radius:50% }
+.lc-presence.here { color:#176450 }
+@media(max-width:760px) {
+  .admin-view .lc-staff { margin-inline:8px; padding:12px }
+  .admin-view .lc-staff-bar progress { width:100% }
+  .admin-view .lc-filters { margin:0 }
+  .admin-view #operations .lc-filters button { font-size:13px; padding-inline:8px }
+  .admin-view #operations .operation-table:has(.lc-staff-person) { scroll-padding-left:9.5rem }
+  .admin-view #operations .operation-table .operation-roster tr > :first-child { min-width:9.5rem; max-width:9.5rem }
+  .lc-staff-person { min-width:0; max-width:100%; gap:6px }
+  .lc-staff-person img { width:36px; height:36px }
 }

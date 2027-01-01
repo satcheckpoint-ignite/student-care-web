@@ -1,5 +1,5 @@
 import { mathRoom } from './math-room.js?v=5';
-import { openClassroom, closeClassroom } from './live-classroom.js?v=1';
+import { openClassroom, closeClassroom } from './live-classroom.js?v=2';
 import { displayTitle } from './seven-name.js?v=1';
 import { createRWBookings } from './rw-booking.js?v=6';
 import { createPracticeBank } from './verbal-practice.js?v=11';
@@ -13,7 +13,7 @@ import { t, dateFormatter, setLanguage } from './student-language.js?v=11';
 import { projectUrl, publishableKey } from './config.js';
 import { readMathDashboard, setExamAction, describeMathExam } from './math-dashboard.js?v=1';
 import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=65';
-import { createOperations } from './operations.js?v=15';
+import { createOperations } from './operations.js?v=16';
 import { createExams } from './exams.js?v=121';
 
 const byId = (id) => document.getElementById(id);
@@ -974,7 +974,15 @@ async function start() {
   try {
     const callback = new URLSearchParams(location.hash.slice(1));
     const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
-    db = createClient(projectUrl, publishableKey);
+    db = createClient(projectUrl, publishableKey, {
+      global: { fetch: (url, options) => {
+        // Let a final room leave finish while the tab is closing.
+        if (String(url).includes('/rpc/live_math_people') && options?.body?.includes?.('"p_leave":true')) {
+          return fetch(url, { ...options, keepalive:true });
+        }
+        return fetch(url, options);
+      } },
+    });
     const rpc = db.rpc.bind(db);
     const sharedCalls = new Set(['slot_exam','slot_exam_timing','calendar_booking_modes','calendar_booking_week','checkpoint_past_papers','seven_exam']);
     db.rpc = (name,...args) => {
