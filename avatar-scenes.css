@@ -151,7 +151,7 @@ body:has(dialog[open]) #home-scene .world * { animation-play-state:paused !impor
 .avatar-scene .world.enter{animation:study-fade .43s ease-out backwards}
 @keyframes study-fade{from{opacity:0}to{opacity:1}}
 .avatar-scene .head{transform-origin:100px 145px;animation:study-nod 4.7s ease-in-out infinite}
-.avatar-scene .world0 .head{animation-name:study-hi}
+.avatar-scene .world0 .head{animation-name:study-hi;animation-duration:3.6s}
 .avatar-scene .world1 .head,.avatar-scene .world2 .head{animation-name:study-read}
 .avatar-scene .world3 .head,.avatar-scene .world4 .head{animation-name:study-focus;animation-duration:3.2s}
 .avatar-scene .world4 .head{animation-duration:4.1s}
@@ -160,7 +160,8 @@ body:has(dialog[open]) #home-scene .world * { animation-play-state:paused !impor
 .avatar-scene .look{animation:study-gaze 5s ease-in-out infinite}
 .avatar-scene .world0 .look{animation:none}
 .avatar-scene .world3 .look,.avatar-scene .world4 .look{animation:study-follow 2.5s ease-in-out infinite}
-.avatar-scene .wave{animation:study-wave 3.6s ease-in-out infinite}
+.avatar-scene .greeting{animation:study-elbow 3.6s ease-in-out infinite}
+.avatar-scene .wave{transform-origin:0 15px;animation:study-wave 3.6s ease-in-out infinite}
 .avatar-scene .wiggle{animation:study-wiggle 3.6s ease-in-out infinite}
 .avatar-scene .sway{animation:study-sway 5.7s ease-in-out infinite alternate}
 .avatar-scene .plant{animation:study-sway 6s ease-in-out infinite alternate-reverse;transform-origin:0 -54px}
@@ -176,14 +177,23 @@ body:has(dialog[open]) #home-scene .world * { animation-play-state:paused !impor
 .avatar-scene .scrawl{stroke-dasharray:69;animation:study-mark 2.5s linear infinite}
 .avatar-scene .world4 .write,.avatar-scene .world4 .scrawl,.avatar-scene .world4 .look{animation-duration:3.1s}
 @keyframes study-nod{50%{transform:translateY(2px) rotate(3deg)}}
-@keyframes study-hi{0%,100%{transform:rotate(0)}22%,42%{transform:rotate(-7deg) translateY(-3px)}62%{transform:rotate(0)}80%{transform:rotate(3deg) translateY(1px)}}
+@keyframes study-hi{0%,100%{transform:rotate(0)}22%,42%{transform:rotate(-5deg) translateY(-2px)}62%{transform:rotate(0)}80%{transform:rotate(2deg) translateY(1px)}}
 @keyframes study-read{0%,100%{transform:translateY(2px) rotate(-3deg)}44%{transform:translateY(5px) rotate(3deg)}75%{transform:translateY(-1px) rotate(1deg)}}
 @keyframes study-focus{0%,100%{transform:translateY(3px) rotate(4deg)}38%{transform:translateY(5px) rotate(6deg)}63%,74%{transform:translateY(-3px) rotate(-2deg)}}
 @keyframes study-gaze{0%,32%,57%,86%,100%{transform:translate(-2px,3px)}27%,52%,81%{transform:translate(2px,3px)}}
 @keyframes study-follow{0%,100%{transform:translate(1px,3px)}58%,72%{transform:translate(3px,4px)}83%{transform:translate(-2px,1px)}}
 @keyframes study-blink{0%,14%,17%,69%,73%,100%{transform:scaleY(1)}15.5%,71%{transform:scaleY(.07)}}
 @keyframes study-twitch{0%,12%,17%,22%,77%,82%,100%{transform:none}14.5%,19%,79.5%{transform:scaleX(1.05) scaleY(.9)}}
-@keyframes study-wave{0%,54%,100%{transform:rotate(27deg)}12%,32%{transform:rotate(-6deg) translateY(-6px)}21%,43%{transform:rotate(20deg) translateY(-4px)}}
+@keyframes study-elbow{
+  0%,57%,100%{transform:rotate(4deg)}
+  15%,35%{transform:rotate(-4deg)}
+  26%,47%{transform:rotate(2deg)}
+}
+@keyframes study-wave{
+  0%,55%,100%{transform:rotate(4deg)}
+  12%,34%{transform:rotate(-20deg)}
+  23%,45%{transform:rotate(19deg)}
+}
 @keyframes study-wiggle{0%,56%,100%{opacity:0}12%,36%{opacity:1}}
 @keyframes study-sway{0%{transform:rotate(-3.2deg)}100%{transform:rotate(3.4deg)}}
 @keyframes study-steam{0%{transform:translate(0,9px);opacity:0}32%{opacity:.85}100%{opacity:0;transform:translate(9px,-24px)}}

@@ -10,8 +10,8 @@
   <link rel="stylesheet" href="style.css?v=117">
   <link rel="stylesheet" href="verbal-practice.css?v=7">
   <link rel="stylesheet" href="student-home.css?v=28">
-  <link rel="stylesheet" href="student-motion.css?v=4">
-  <link rel="stylesheet" href="avatar-scenes.css?v=3">
+  <link rel="stylesheet" href="student-motion.css?v=5">
+  <link rel="stylesheet" href="avatar-scenes.css?v=4">
   <link rel="stylesheet" href="math-notebook.css?v=1">
   <link rel="stylesheet" href="math-papers.css?v=3">
   <link rel="stylesheet" href="admin.css?v=13">
@@ -161,11 +161,8 @@
         <div id="lesson-list"></div>
       </dialog>
       <dialog id="avatar-dialog" aria-labelledby="avatar-title">
-        <div class="avatar-bar">
-          <div id="avatar-rooms" role="group"></div>
-          <button type="button" id="avatar-close" class="avatar-round">×</button>
-        </div>
         <div class="avatar-studio">
+          <button type="button" id="avatar-close" class="avatar-round">×</button>
           <div class="avatar-stage">
             <div class="avatar-window">
               <div id="preview-scene" class="avatar-scene" aria-hidden="true"></div>
@@ -181,7 +178,6 @@
               <button type="button" class="avatar-round" id="avatar-next">›</button>
             </div>
             <div class="avatar-buttons">
-              <button type="button" id="avatar-random"></button>
               <button type="button" id="avatar-save"></button>
             </div>
             <p id="avatar-notice" role="status"></p>
@@ -489,6 +485,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=218"></script>
+  <script type="module" src="app.js?v=219"></script>
 </body>
 </html>

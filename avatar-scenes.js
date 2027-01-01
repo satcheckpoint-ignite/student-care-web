@@ -104,18 +104,38 @@ if(k===4){
 }
 let light=rep(8,i=>ani('mote',C((i%2?478:46)+(i*41)%109,165+37*i%144,2+i%3,'#fffae3ce'),'animation-delay:-'+i*.63+'s'));
 const edge='#4a3030',fur=pet.fur,sleeve=pet.sleeve;
-const petArt=at(160,60,pet.top+ani('head',pet.face.replaceAll('furXX',id+'fur')),1.5);
+// The head and collar share a pivot. Leave extra room beside the raised paw.
+const longEars = ['spaniel', 'poodle', 'dachshund'].includes(item.coat);
+const center = k === 0 ? (longEars ? 284 : 294) : 310;
+const torso = at(center - 145,51,pet.top,1.45);
+const head = at(center - 145,51,ani('head',pet.face.replaceAll('furXX',id+'fur')),1.45);
 const desk=R(0,337,620,111,ref('wood'))+R(0,337,620,5,'#ffeab7')+rep(7,i=>R((137*i+15)%562,348+(i*23)%92,74+i*9,2.5,i%2?'#ffeaaf69':'#b76a383d',2))+E(310,362,158,18,'#893b2430');
 const paw=(x,y,s=1,r=0)=>at(x,y,P('M-28 4C-29-31 28-32 29 3C30 22 15 20 12 18Q0 23-11 18C-20 21-28 16-28 4Z',fur,edge,3.8)+L('M-11 18q-3-7 1-11M12 18q2-8-1-11',edge,2.5)+P('M-18-9Q-9-21 6-16Q-9-14-18-9','#fff7de85'),s,r);
-const arm=(x,y,r)=>at(x,y,P('M-36-6Q-40-84 0-83Q38-87 35-6Q35 8 0 8T-36-6Z',sleeve,edge,4),1,r);
-let action='';
+// Low, bent sleeves sit behind the face. Only the paws and forearms reach over the desk.
+const shade='#61232930';
+const cuff=(x,y,r)=>at(x,y,R(-23,-6,46,14,sleeve,6,edge,3.7)+L('M-14 1H14','#ffe5a4',3),1,r);
+const restSleeve=P('M-43 0C-50-19-56-52-79-49C-103-46-110-18-101 2Z',sleeve,edge,4)
+  +P('M-101-2Q-91-21-55-15L-47 1Z',shade);
+const restingPaw=(x,y)=>E(x,y+16,33,6,'#83372a38')+cuff(x-2,y-22,-5)+paw(x,y,.94,-3);
+let sleeves='', action='';
 if(k===0){
- action+=arm(231,331,-10)+paw(225,341,1.18)+at(395,322,ani('wave',P('M-32-3Q-34-69 7-70Q43-55 34-2Q30 34 0 32Q-33 31-32-3Z',sleeve,edge,4)+at(10,-57,R(-27,-8,55,24,sleeve,8,edge,4)+R(-19,2,38,6,'#ffeba6',3)+P('M-20-8C-58-25-17-87-7-63Q5-82 17-60C32-64 48-29 23-9Z',fur,edge,4)+E(-15,-43,6,9,'#ed827d')+E(3,-51,6,9,'#ed827d')+E(20,-42,6,9,'#ed827d')+P('M-11-24Q-7-43 4-38Q26-27 15-20Q9-17 2-21Q-8-16-11-24','#ee7777'),1,6)+ani('wiggle',L('M48-122q12 5 17 19m-10-33q19 6 25 25','#fff9db',5))));
+ sleeves=at(center,340,restSleeve+P('M49 0Q51-40 69-48Q92-58 117-26L125 0Z',sleeve,edge,4));
+ const palm=P('M-16 16C-31 10-32-9-22-13Q-20-25-11-22Q-4-35 6-25Q19-30 20-16C35-13 30 9 16 16Z',fur,edge,3.8)
+   +E(-16,-5,4.5,6,'#ed827d')+E(-6,-14,4.5,6,'#ed827d')+E(7,-14,4.5,6,'#ed827d')+E(17,-4,4.5,6,'#ed827d')
+   +P('M-11 6Q-14 2-6-4Q0-12 7-4Q19 7 9 8Q4 7 0 7Q-7 10-11 6','#ed7779');
+ const raised=P('M-29-2Q-20-24 5-34L40-16Q38 9 21 21C-7 40-39 20-29-2Z',sleeve,edge,4)
+   +P('M-28 7Q-11 27 14 15Q27 9 37-6Q29 18 15 23Q-19 35-28 7',shade);
+ const wave=ani('wave',palm+cuff(0,15,0)+ani('wiggle',L('M31-22q8 3 11 12m-6-25q13 4 19 18','#fff9db',4)));
+ const elbowY = longEars ? 332 : 324;
+ action+=restingPaw(center-72,342)+E(409,elbowY+27,36,6,'#83372a38')
+   +at(407,elbowY,ani('greeting',raised+at(32,-42,wave,1,30)));
  action+=ani('twinkle',flash(163,166,1.12)+flash(486,235,.72))+ani('twinkle',flash(146,191,.57)+flash(457,159,1.06),'animation-delay:-1.1s')+at(120,395,R(-28,-25,92,49,'#fff6dd',3)+R(-24,-21,84,37,'#ffb49b',1)+flower(18,-2,.99)+R(-2,-31,42,12,'#f8de6ca8',1),.8,-9);
 }
 if(k===1||k===2){
  const lib=k===2,hue=lib?'#206365':maroon;
- action+=E(310,399,147,15,'#7e342f4a')+arm(230,337,-23)+arm(387,337,23);
+ const sleeveSide=P('M-66 7C-71-59-106-56-120-27Q-126-14-123 7Z',sleeve,edge,4);
+ sleeves=at(center,338,sleeveSide+group('scale(-1 1)',sleeveSide));
+ action+=E(310,399,147,15,'#7e342f4a');
  const book=P('M-128-17Q-75-42 0-6Q76-42 128-17L117 75H-117Z',ref('page'),'#ad663e',2.8)+L('M-119-15Q-70-32 0-1Q69-32 120-15','#edba7f',2);
  const cover=P('M-7 10L-129-17Q-136-18-136-11L-121 85L-10 99H10L121 85L136-10Q137-17 129-17L8 10Z',hue,'#4e2931',4)+P('M7 11L132-15L118 83L10 96Z','#fff8bf15')+R(-11,8,22,92,lib?'#2b4f50':'#65162d',4)+L('M-9 18H9M-9 87H9M-120-4L-21 17M22 17L121-4M-105 75L-21 86M22 86L104 75','#ffc762',3)+P('M61 89L58 110L71 100L81 105L84 86Z','#ffb42e')+(lib?E(68,42,24,26,'none','#ffde99',2)+flash(68,42,1.12,'#ffd96d')+flash(-64,43,1.1,'#ffd96d'):at(-68,40,R(-20,-17,40,34,'#ffbd29',9)+L('M-10-1l7 7 13-14',ink,5),1,9));
  const turning=lib?ani('flip',P('M0-3Q60-67 123-43L111 50Q49 41 0 76Z',ref('page'),'#c57b47',2)+L('M18-8Q52-36 102-33M18 1Q52-25 100-23','#e9b67b',3)):'';
@@ -126,9 +146,11 @@ if(k===3||k===4){
  const cafe=k===4;
  const sheet=P('M186 340L433 340L475 416L146 416Z','#782b3345')+P('M183 336H436L468 409L456 414H160L149 409Z',cafe?'#b5534e':'#75434d',ink,2)+P('M187 331Q275 321 309 337Q346 320 433 331L462 400Q357 392 309 407Q257 393 157 400Z',ref('page'),'#c47751',2)+L('M309 337V404','#dca76f',3);
  const rules=cafe?rep(7,i=>L('M'+(198-4*i)+' '+(339+8*i)+'q72-4 '+(99+4*i)+' 4M320 '+(343+8*i)+'q18-7 '+(92+4*i)+'-4','#e4b997',1.6)+E(308,340+i*9,5,2,'#8c4345'))+L('M236 353q6 3 14-3t11 2q7-2 20 0M232 363l47-3M221 370l64-1M216 379l41-2M329 351q7-7 30-4','#806a66',2.6)+P('M213 332L201 352L219 345L229 351L235 331Z','#e98f71'):L('M225 382L272 347L279 381ZM270 381v-6h8M242 362h-13M235 356v13M245 388h15M252 386l4 8M329 346h35m-33 6h26','#7b6780',2.2)+C(251,366,27,'none','#d67270',2.1);
- const pen=at(0,0,P('M-7-22L0 0L7-22Z','#f6c67a',edge,2)+P('M-3-8L0 0L3-8Z',edge)+R(-7,-118,14,97,cafe?'#56ac97':'#ffbe27',2,edge,2.6)+R(-6,-127,12,13,'#f28871',4,edge,2.8)+R(-8,-118,16,8,cream,1,edge,2)+L('M-3-109v80','#fffabc',2.6),1,37);
- const hand=at(344,366,ani('write',L('M75-50Q83-33 60-25',edge,43)+L('M75-50Q83-33 60-25',sleeve,35)+pen+paw(35,-34,.97,-27)));
- action+=arm(229,337,-33)+arm(386,337,35)+sheet+rules+ani('scrawl',L('M326 368l8-6q-2 8 6 3l5-5q-1 7 6 3l6-5q-1 9 5 5l10-3',cafe?'#856464':'#69537c',2.7))+paw(208,343,.96,12)+hand+at(119,412,R(-22,-9,48,19,'#d76457',5)+R(-26,-10,31,20,'#ffede3',5),.91,7);
+ const pen=at(0,0,P('M-7-22L0 0L7-22Z','#f6c67a',edge,2)+P('M-3-8L0 0L3-8Z',edge)+R(-7,-118,14,97,cafe?'#56ac97':'#ffbe27',2,edge,2.6)+R(-6,-127,12,13,'#f28871',4,edge,2.8)+R(-8,-118,16,8,cream,1,edge,2)+L('M-3-109v80','#fffabc',2.6),.85,44);
+ sleeves=at(center,340,restSleeve+P('M48 1Q52-44 81-49C107-52 118-23 107 3Z',sleeve,edge,4));
+ const hand=at(344,366,ani('write',P('M39-49Q57-71 76-59Q93-48 76-32Q69-24 45-23Z',sleeve,edge,4)
+   +cuff(51,-41,58)+pen+paw(31,-30,.92,-31)));
+ action+=sheet+rules+ani('scrawl',L('M326 368l8-6q-2 8 6 3l5-5q-1 7 6 3l6-5q-1 9 5 5l10-3',cafe?'#856464':'#69537c',2.7))+restingPaw(238,344)+hand+at(119,412,R(-22,-9,48,19,'#d76457',5)+R(-26,-10,31,20,'#ffede3',5),.91,7);
 }
 // Extend only the scenery on wide dashboard banners so the animal keeps its proportions.
 let wings = '';
@@ -148,5 +170,5 @@ if (wide) {
   }
 }
 
-return '<svg aria-hidden="true" viewBox="0 0 620 440" class="world world'+k+'" stroke-linejoin="round" stroke-linecap="round"><defs>'+defs+'</defs>'+wings+back+light+petArt+desk+front+action+'</svg>';
+return '<svg aria-hidden="true" viewBox="0 0 620 440" class="world world'+k+'" stroke-linejoin="round" stroke-linecap="round"><defs>'+defs+'</defs>'+wings+back+light+torso+sleeves+head+desk+front+action+'</svg>';
 }

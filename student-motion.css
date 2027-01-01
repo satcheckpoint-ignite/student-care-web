@@ -54,27 +54,18 @@ html:has(#avatar-dialog[open]) { overflow:hidden; }
 }
 #avatar-dialog button:focus-visible { outline:3px solid #217782; outline-offset:-1px; }
 #avatar-dialog button svg { flex:none; }
-.avatar-bar,#avatar-rooms,.avatar-heading,#avatar-groups,.avatar-caption,.avatar-buttons {
+.avatar-heading,#avatar-groups,.avatar-caption,.avatar-buttons {
   display:flex; align-items:center; gap:12px;
 }
-.avatar-bar {
-  background:white; padding:0 18px; border-bottom:1px solid var(--paper-line); color:#716469;
-  position:sticky; top:0; z-index:3;
-}
-#avatar-rooms { justify-content:space-evenly; flex:1; }
-#avatar-rooms button { height:66px; position:relative; white-space:nowrap; font-size:clamp(13px,1.35vw,17px); }
-#avatar-rooms button[aria-pressed=true],#avatar-rooms button:hover { color:var(--navy); }
-#avatar-rooms button[aria-pressed=true]::after {
-  content:""; position:absolute; bottom:0; left:0; right:0; height:5px;
-  background:var(--gold); border-radius:5px 5px 0 0;
-}
-#avatar-rooms small { display:none; }
 #avatar-dialog .avatar-round {
   border-radius:50%; width:42px; height:42px; color:var(--navy); font-size:27px; flex:none;
   border:1px solid var(--paper-line); background:#fffaf5;
 }
+#avatar-dialog #avatar-close {
+  position:absolute; top:53px; right:45px; z-index:2;
+}
 .avatar-studio {
-  display:grid; grid-template-columns:41% 1fr; gap:20px; padding:28px 22px 23px;
+  position:relative; display:grid; grid-template-columns:41% 1fr; gap:20px; padding:28px 22px 23px;
 }
 .avatar-stage,.avatar-catalog {
   min-width:0; border:1px solid #eadbd0; background:white; border-radius:24px;
@@ -97,13 +88,12 @@ html:has(#avatar-dialog[open]) { overflow:hidden; }
 #avatar-activity { color:#75666a; font-weight:500; }
 .avatar-buttons { padding:0 5px 6px; }
 .avatar-buttons button { flex:1; height:51px; border-radius:14px; }
-#avatar-dialog #avatar-save { background:var(--navy); color:white; box-shadow:0 3px #581120; flex:1.12; }
+#avatar-dialog #avatar-save { background:var(--navy); color:white; box-shadow:0 3px #581120; }
 #avatar-dialog #avatar-save:disabled { cursor:default; }
-#avatar-dialog #avatar-random { color:#633816; background:#fff3cf; border:1px solid #ffd25b; box-shadow:0 3px #fbd478; }
 #avatar-notice { margin:4px 0 0; color:var(--navy); text-align:center; }
 #avatar-notice:empty { display:none; }
 .avatar-catalog { padding:20px 18px 13px; gap:8px; }
-.avatar-heading { padding:0 4px 13px; border-bottom:2px dashed #efe5d9; justify-content:space-between; }
+.avatar-heading { padding:0 59px 13px 4px; border-bottom:2px dashed #efe5d9; justify-content:space-between; }
 #avatar-title { margin:0; font-size:clamp(22px,2.1vw,29px); font-weight:790; white-space:nowrap; }
 #avatar-title::after { content:""; display:inline-block; width:1.2em; height:1.2em; margin-left:8px; vertical-align:middle; background:url(home-spark.svg) center / contain no-repeat; }
 #avatar-groups { padding:5px; background:#f6f1ec; border-radius:16px; gap:4px; }
@@ -137,45 +127,41 @@ html[lang=en] .pet-name { font-size:min(1em,17cqi); letter-spacing:-.2px; }
   #avatar-options .avatar-face { transition:transform .18s; }
   #avatar-options button:hover .avatar-face { transform:translateY(-3px) rotate(-4deg) scale(1.04); }
 }
+@media (min-width:1001px) and (max-width:1160px) {
+  #avatar-groups button { min-width:108px; font-size:14px; gap:4px; }
+  #avatar-title::after { display:none; }
+}
 @media (max-width:1000px) {
+  #avatar-dialog #avatar-close { top:33px; right:27px; }
+  .avatar-heading { padding-right:4px; }
   .avatar-studio { grid-template-columns:100%; padding:21px 13px 13px; gap:14px; }
   .avatar-stage { display:grid; grid-template-columns:55% 1fr; grid-template-rows:1fr auto; gap:0 15px; align-items:center; }
   .avatar-stage::before { left:19%; width:17%; height:23px; }
   .avatar-window { grid-row:1/4; }
   .avatar-caption { padding-inline:0; gap:3px; }
-  .avatar-buttons { display:grid; gap:10px; }
+  .avatar-buttons { display:grid; }
   .avatar-buttons button { height:44px; }
   .avatar-catalog { padding:14px; }
   #avatar-options button { font-size:14px; }
-  #avatar-options { max-height:clamp(210px,calc(94dvh - 37vw - 219px),510px); }
-  #avatar-rooms { gap:6px; justify-content:space-between; }
-  #avatar-rooms button { gap:4px; height:56px; }
-  #avatar-rooms button svg { width:17px; }
+  #avatar-options { max-height:clamp(210px,calc(94dvh - 37vw - 162px),510px); }
 }
 @media (max-width:815px) {
-  #avatar-rooms span { display:none; }
-  #avatar-rooms small { display:block; font-size:13px; }
-  #avatar-rooms button { padding-inline:5px; }
   #avatar-dialog .avatar-round { width:35px; height:35px; font-size:23px; }
   #avatar-activity { font-size:13px; }
   #avatar-options button { font-size:12px; }
 }
 @media (max-width:620px) {
   #avatar-dialog { width:min(100vw,485px); max-height:100dvh; border-radius:16px; }
-  .avatar-bar { padding:0 7px; gap:5px; }
-  #avatar-rooms { gap:0; }
-  #avatar-rooms button { flex-direction:column; gap:3px; padding:0 4px; }
-  #avatar-rooms small { font-size:clamp(10px,2.8vw,12px); }
-  #avatar-rooms button[aria-pressed=true]::after { height:3px; }
+  #avatar-dialog #avatar-close { top:34px; right:26px; background:#fffdf4f2; }
   .avatar-studio { padding:17px 9px 9px; gap:10px; }
   .avatar-stage { display:flex; align-items:stretch; padding:8px 8px 12px; }
   .avatar-stage::before { left:39%; width:22%; top:-6px; height:17px; }
   .avatar-window { border-radius:13px; }
   #avatar-room { top:8px; left:8px; font-size:12px; padding:5px 9px; }
-  #avatar-dialog #avatar-pause { top:8px; right:8px; width:33px; height:33px; }
+  #avatar-dialog #avatar-pause { top:8px; right:50px; width:35px; height:35px; }
   .avatar-caption { padding:8px 5px; }
   #avatar-preview-name { font-size:20px; }
-  .avatar-buttons { display:flex; padding:0 4px; gap:9px; }
+  .avatar-buttons { display:flex; padding:0 4px; }
   .avatar-buttons button { height:42px; }
   .avatar-catalog { padding:9px 8px 6px; gap:4px; }
   .avatar-heading { padding:0 2px 9px; gap:3px; }
@@ -187,7 +173,7 @@ html[lang=en] .pet-name { font-size:min(1em,17cqi); letter-spacing:-.2px; }
   #avatar-groups svg { width:16px; }
   #avatar-options {
     grid-template-columns:repeat(4,minmax(0,1fr)); gap:1px 3px;
-    max-height:clamp(175px,calc(99dvh - min(71vw,344px) - 274px),390px);
+    max-height:clamp(175px,calc(99dvh - min(71vw,344px) - 212px),390px);
   }
   #avatar-options button { font-size:13px; padding:8px 0 6px; }
   #avatar-options .avatar-face { width:76%; max-width:71px; }
@@ -202,22 +188,20 @@ html[lang=en] .pet-name { font-size:min(1em,17cqi); letter-spacing:-.2px; }
 }
 @media (max-height:600px) and (min-width:541px) and (orientation:landscape) {
   #avatar-dialog { width:99vw; max-height:100dvh; }
-  .avatar-bar { padding:0 6px; }
-  #avatar-rooms button { height:42px; flex-direction:row; font-size:12px; gap:4px; padding-inline:1px; }
-  #avatar-rooms small { font-size:11px; }
+  #avatar-dialog #avatar-close { width:30px; height:30px; top:23px; right:15px; font-size:22px; }
   .avatar-studio { grid-template-columns:40% 1fr; padding:12px 7px 6px; gap:8px; }
   .avatar-stage { display:flex; padding:7px 7px 10px; align-items:stretch; }
   .avatar-stage::before { top:-5px; height:14px; left:38%; width:24%; }
-  .avatar-window { width:100%; max-width:calc((100dvh - 165px)*1.41); min-width:180px; margin:auto; aspect-ratio:620/440; }
+  .avatar-window { width:100%; max-width:calc((100dvh - 126px)*1.41); min-width:180px; margin:auto; aspect-ratio:620/440; }
   #avatar-room { font-size:11px; padding:4px 7px; top:7px; left:7px; }
   #avatar-dialog #avatar-pause { top:6px; right:6px; width:30px; height:30px; }
   .avatar-caption { padding:5px 0; }
   #avatar-preview-name { font-size:17px; }
   #avatar-activity { font-size:11px; }
-  .avatar-buttons { display:flex; gap:6px; padding:0; }
+  .avatar-buttons { display:flex; padding:0; }
   #avatar-dialog .avatar-buttons button { height:34px; font-size:12px; gap:3px; }
   .avatar-catalog { contain:size; min-height:0; padding:7px; gap:3px; }
-  .avatar-heading { padding-bottom:5px; gap:3px; }
+  .avatar-heading { padding:0 38px 5px 0; gap:3px; }
   #avatar-title { font-size:16px; }
   #avatar-title::after { display:none; }
   #avatar-groups { padding:3px; }
@@ -228,5 +212,7 @@ html[lang=en] .pet-name { font-size:min(1em,17cqi); letter-spacing:-.2px; }
 }
 @media (max-height:600px) and (min-width:541px) and (max-width:680px) {
   #avatar-groups svg,.avatar-buttons svg { display:none; }
+  #avatar-groups button { padding:0 4px; gap:3px; }
+  #avatar-title { font-size:14px; }
   #avatar-options { grid-template-columns:repeat(5,minmax(0,1fr)); }
 }
