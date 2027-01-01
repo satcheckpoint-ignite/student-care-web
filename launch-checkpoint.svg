@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 205" fill="none" aria-hidden="true">
+<defs>
+<linearGradient id="gold-checkpoint" x2=".5" y2="1">
+<stop stop-color="#ffe29a"/>
+<stop offset=".6" stop-color="#ffca43"/>
+<stop offset="1" stop-color="#efa224"/>
+</linearGradient>
+<linearGradient id="red-checkpoint" x2=".8" y2="1">
+<stop stop-color="#af362b"/>
+<stop offset="1" stop-color="#68101a"/>
+</linearGradient>
+</defs>
+<circle cx="130" cy="103" r="88" fill="#fff0d0"/>
+<g stroke="#d7a460" stroke-width=".9" opacity=".65">
+<ellipse cx="130" cy="102" rx="116" ry="42" transform="rotate(-22 130 102)" stroke-dasharray="4 6"/>
+<circle cx="130" cy="103" r="96" stroke-dasharray="170 75 85 78"/>
+<path d="M23 166h213M79 175h126"/>
+</g>
+<ellipse cx="133" cy="167" rx="72" ry="7" fill="#cf8730" fill-opacity=".14"/>
+<g transform="rotate(-7 130 99)">
+<rect x="66" y="54" width="127" height="113" rx="17" fill="#bd7028"/>
+<rect x="65" y="50" width="127" height="112" rx="16" fill="#fff9e9" stroke="#d49852" stroke-width="2"/>
+<path d="M65 84V65q0-16 16-16h95q16 0 16 16v19" fill="url(#red-checkpoint)"/>
+<path d="M73 85h111" stroke="#edaf4f" stroke-width="3"/>
+<path d="M79 104h97M79 124h97m-97 20h97" stroke="#e5c198" stroke-width="8" stroke-dasharray="11 11"/>
+<path d="M102 104h9m13 0h9m13 20h9" stroke="#a43a2e" stroke-width="8"/>
+<g fill="#5c1313">
+<circle cx="92" cy="62" r="7"/>
+<circle cx="164" cy="62" r="7"/>
+</g>
+<path d="M92 40v22m72-22v22" stroke="#ffcc5b" stroke-width="8" stroke-linecap="round"/>
+</g>
+<circle cx="185" cy="137" r="35" fill="#e19228" stroke="#fff7e6" stroke-width="4"/>
+<circle cx="185" cy="134" r="31" fill="url(#gold-checkpoint)"/>
+<path d="m171 134 10 10 18-21" stroke="#661519" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<g fill="#eaaa31">
+<path d="M41 54q0 11 11 11-11 0-11 11 0-11-11-11 11 0 11-11M211 32q0 11 11 11-11 0-11 11 0-11-11-11 11 0 11-11"/>
+<circle cx="224" cy="114" r="3"/>
+<circle cx="59" cy="33" r="2.5"/>
+<circle cx="31" cy="145" r="3.3" fill="#993024"/>
+</g>
+</svg>

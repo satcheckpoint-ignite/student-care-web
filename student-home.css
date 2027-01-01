@@ -82,6 +82,8 @@ body.student-home:has(#dashboard) > .bar {
 .student-home .checkpoint-tabs button:is(:enabled:hover, [aria-pressed=true]),
 .student-home #booking-subnav button:is(:enabled:hover, [aria-pressed=true]) { color: var(--navy); }
 .student-home :is(.checkpoint-tabs, #booking-subnav) { position: relative; }
+/* Keep a moving underline inside its row when the viewport shrinks. */
+.student-home :is(.checkpoint-tabs, #booking-subnav) { overflow:clip; overflow-clip-margin:4px; }
 .student-home .student-tab-line {
   position: absolute;
   left: 0;
@@ -685,7 +687,7 @@ html:has(.seven-next[open]) { overflow: hidden; }
   background:#801b28; color:white; box-shadow:0 2px 5px #50121e20;
 }
 #subject-switch button:focus-visible { outline: 2px solid #b88008; outline-offset:2px; }
-.student-verbal #dashboard > :not(#home-hero,#rw-booking,#rw-papers,#verbal-practice,dialog),
+.student-verbal #dashboard > :not(#student-landing,#home-hero,#rw-booking,#rw-papers,#verbal-practice,dialog),
 .student-verbal .checkpoint-tabs, .student-verbal #access-expiry,
 .student-verbal #show-learning-history,
 .student-verbal #home-hero .home-actions > :not(#avatar-change,.exam-action),

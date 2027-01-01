@@ -22,6 +22,8 @@ const lessonTopics = ['Algebra', 'Coordinates & Graphs', 'Function', 'Problem So
 const historyDotCount = 2;
 
 const paths = {
+  house: 'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',
+  lock: 'M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3',
   cal: 'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2zM7 3v4m10-4v4M3 10h18M7 14h1m3 0h1m4 0h1M7 17h1m3 0h1',
   book: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14',
   folder: 'M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18',
@@ -188,13 +190,80 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
 
   const subjects = byId('subject-switch');
   const resources = byId('rw-resources');
-  function createMenu(key, th, en) {
-    const menu = add(resources, 'details');
-    const trigger = add(menu, 'summary');
-    trigger.append(icon(key));
-    addLabel(trigger, th, en);
-    trigger.append(icon('down'));
-    return add(menu, 'div', '', 'resource-links');
+  const landing = byId('student-landing');
+  const rwLibrary = byId('rw-papers');
+  const routes = {
+    home: '#math/home', booking: '#math/checkpoint', appointments: '#appointments',
+    practice: '#math/practice', papers: '#math/papers', studentSeven: '#math/seven',
+    rwHome: '#rw/home', rwBooking: '#rw/checkpoint', rwPapers: '#rw/papers', rwResources: '#rw/resources'
+  };
+  function canSelect(name) {
+    if (!user || !Object.hasOwn(routes, name)) return false;
+    if (name === 'home' || name === 'rwHome') {
+      return !subjects.querySelector(name === 'home' ? '[data-subject="math"]' : '[data-subject="verbal"]').disabled;
+    }
+    if (name.startsWith('rw')) return !!resources.querySelector('[data-view="' + name + '"]');
+    return !!user[name];
+  }
+  function route() {
+    const name = Object.keys(routes).find(key => routes[key] === location.hash);
+    return canSelect(name) ? name : canSelect('home') ? 'home' : 'rwHome';
+  }
+  function homeTab(parent, name) {
+    const button = add(parent, 'button', '', 'return-home');
+    button.type = 'button';
+    button.setAttribute('aria-controls', landing.id);
+    button.append(icon('house'));
+    addLabel(button, 'หน้าหลัก', 'Home');
+    button.onclick = () => selectSection(name);
+    parent.prepend(button);
+    return button;
+  }
+  function renderLanding() {
+    const verbal = section === 'rwHome';
+    const intro = document.createElement('div');
+    intro.className = 'intro';
+    add(intro, 'small', verbal ? 'SAT READING & WRITING' : 'SAT MATH');
+    const heading = add(intro, 'h1', text('สวัสดี ', 'Welcome, '));
+    heading.id = 'landing-heading';
+    add(heading, 'span', user.display_name);
+    add(intro, 'p', text('วันนี้อยากเริ่มจากอะไรดี', 'What would you like to do today?'));
+    landing.replaceChildren(intro);
+    const grid = add(landing, 'div', '', 'launcher');
+    const papers = text('ข้อสอบเก่า', 'Past papers');
+    const browse = text('เลือกข้อสอบ', 'Browse papers');
+    const cards = verbal ? [
+      ['rwBooking', 'checkpoint', 'Checkpoint', text('จองรอบติวและฝึกโจทย์แยกตามหัวข้อ', 'Book a session and practice by topic.'), text('ดูรอบติว', 'View sessions')],
+      ['rwPapers', 'papers', papers, text('เปิดข้อสอบเปล่าและเฉลยสำหรับฝึกทำ', 'Browse blank tests and answer keys.'), browse],
+      ['rwResources', 'resources', text('เอกสารเสริม', 'Resources'), text('ทบทวนบทเรียนและฝึกคำศัพท์ด้วย Quizlet', 'Review class materials and study with Quizlet.'), text('ดูเอกสาร', 'View resources')]
+    ] : [
+      ['booking', 'checkpoint', 'Checkpoint', text('จองรอบติว ดูนัดหมาย\nและทำแบบฝึกหัดเสริม', 'Book a session, check appointments and practice.'), text('ดูปฏิทิน', 'View calendar')],
+      ['papers', 'papers', papers, text('ฝึกทำข้อสอบแยกตามปี\nพร้อมเฉลย Bluebook', 'Browse papers by year and find Bluebook solutions.'), browse],
+      ['studentSeven', 'seven', '7Days11Tests Pro Max', text('ทำข้อสอบแบบจับเวลา\nแล้วดูผลสอบรายชุด', 'Take timed tests and view your reports.'), text('ดูตารางสอบ', 'View schedule')]
+    ];
+    for (const [name, art, title, description, cta] of cards) {
+      const card = add(grid, 'button', '', 'choice');
+      card.type = 'button';
+      card.dataset.section = name;
+      card.disabled = !canSelect(name);
+      card.onclick = () => selectSection(name);
+      const image = add(card, 'img', '', 'illustration');
+      image.alt = '';
+      image.width = 260;
+      image.height = 205;
+      image.src = 'launch-' + art + '.svg';
+      const copy = add(card, 'span', '', 'copy');
+      add(copy, 'strong', title);
+      add(copy, 'span', card.disabled ? text('สำหรับนักเรียนที่มีสิทธิ์คอร์สนี้', 'Available with course access.') : description, 'desc');
+      const launch = add(card, 'span', '', 'launch');
+      if (card.disabled) launch.append(icon('lock'), text('ยังไม่มีสิทธิ์', 'No access'));
+      else launch.append(cta, icon('go'));
+    }
+    if (!grid.querySelector('button:enabled')) {
+      const courses = add(landing, 'button', text('ดูคอร์สที่ซื้อ', 'View my courses'), 'landing-courses');
+      courses.type = 'button';
+      courses.onclick = () => byId('show-courses').click();
+    }
   }
   function addLabel(parent, th, en) {
     const label = add(parent, 'span', text(th, en));
@@ -205,57 +274,39 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
   const quizlet = 'https://quizlet.com/join/7rKQHyw5C?i=5mk7mv&x=1bqt';
   function addResource(parent, key, url, th, en = th) {
     if (url !== quizlet && !isFolder(url)) return;
-    const paper = parent.classList.contains('pp-page');
-    const line = paper ? add(parent, 'div', '', 'pp-row') : parent;
-    if (paper) {
-      add(line, 'span', '', 'pp-file').append(icon(key));
-      addLabel(line, th, en);
-    }
-    const link = add(line, 'a');
-    if (paper) {
-      link.className = 'pp-open';
-      addLabel(link, 'เปิดโฟลเดอร์', 'Open folder');
-    } else addLabel(link, th, en);
+    const line = add(parent, 'div', '', 'pp-row');
+    add(line, 'span', '', 'pp-file').append(icon(key));
+    addLabel(line, th, en);
+    const link = add(line, 'a', '', 'pp-open');
+    if (url === quizlet) addLabel(link, 'เปิด Quizlet', 'Open Quizlet');
+    else addLabel(link, 'เปิดโฟลเดอร์', 'Open folder');
     link.href = url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    if (!paper) link.prepend(icon(key));
     link.append(icon('external'));
   }
   // R&W materials are existing course folders, independent of the Math papers RPC.
-  const rwLibrary = byId('rw-papers');
-  let rwPage = 'booking';
   function rwTab(page, key, th, en) {
     const tab = add(resources, 'button');
     tab.type = 'button';
     tab.dataset.view = page;
-    tab.setAttribute('aria-controls', page === 'papers' ? 'rw-papers' : 'rw-booking');
+    tab.setAttribute('aria-controls', page === 'rwBooking' ? 'rw-booking' : 'rw-papers');
     tab.append(icon(key));
     addLabel(tab, th, en);
-    tab.onclick = () => {
-      rwPage = page;
-      render();
-      window.scrollTo(0, 0);
-    };
+    tab.onclick = () => selectSection(page);
   }
 
   function setSubject(verbal) {
     document.body.classList.toggle('student-verbal', verbal);
-    for (const menu of resources.querySelectorAll('details[open]')) menu.open = false;
-    resources.hidden = !verbal || !resources.childElementCount;
-    document.dispatchEvent(new Event('student-subject'));
     for (const button of subjects.children) {
       button.setAttribute('aria-pressed', String((button.dataset.subject === 'verbal') === verbal));
     }
-    render();
     account.open = false;
-    indicators.forEach(indicator => indicator.update());
   }
   for (const button of subjects.children) {
     button.onclick = () => {
       if (!user || button.getAttribute('aria-pressed') === 'true') return;
-      setSubject(button.dataset.subject === 'verbal');
-      window.scrollTo(0, 0);
+      selectSection(button.dataset.subject === 'verbal' ? 'rwHome' : 'home');
     };
   }
 
@@ -268,32 +319,37 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
       !profile.course_flags?.includes('verbal_checkpoint') && !profile.course_flags?.includes('marathon');
     resources.replaceChildren();
     rwLibrary.replaceChildren();
-    rwPage = 'booking';
+    const back = homeTab(nav, 'home');
+    restore.push(() => back.remove());
+    homeTab(resources, 'rwHome');
     const hasClasses = profile.course_flags?.includes('verbal_checkpoint');
-    if (hasClasses) rwTab('booking', 'cal', 'Checkpoint', 'Checkpoint');
+    if (hasClasses) rwTab('rwBooking', 'cal', 'Checkpoint', 'Checkpoint');
     if (rwPapers) {
       const item = profile.course_items?.find(i => i.end >= profile.today && i.rw_papers && i.rw_materials);
+      add(rwLibrary, 'h2').id = 'rw-papers-heading';
       if (isFolder(item?.rw_papers)) {
-        if (!hasClasses) rwPage = 'papers';
-        rwTab('papers', 'book', 'ข้อสอบเก่า', 'Past papers');
-        const heading = add(rwLibrary, 'h2');
-        heading.id = 'rw-papers-heading';
-        addLabel(heading, 'เลือกเอกสาร', 'Choose materials');
+        rwTab('rwPapers', 'book', 'ข้อสอบเก่า', 'Past papers');
         const papers = add(rwLibrary, 'div', '', 'pp-page');
+        papers.dataset.view = 'rwPapers';
         addResource(papers, 'book', 'https://drive.google.com/drive/folders/1hCHN3cJc3F7eFOfgjL5WWTeh7WpdMUVx?usp=drive_link', 'ข้อสอบเปล่า', 'Blank tests');
         addResource(papers, 'ok', 'https://drive.google.com/drive/folders/1sYJa2Wyq8JYCsKbICrw7ONEZQ7Xg1uR4?usp=drive_link', 'เฉลย', 'Answer keys');
       }
       if (isFolder(item?.rw_materials)) {
-        const choices = createMenu('folder', 'Resources', 'Resources');
+        rwTab('rwResources', 'folder', 'เอกสารเสริม', 'Resources');
+        const choices = add(rwLibrary, 'div', '', 'pp-page');
+        choices.dataset.view = 'rwResources';
         addResource(choices, 'folder', item.rw_materials, 'Extra Material');
         addResource(choices, 'cap', quizlet, 'Quizlet');
       }
     }
-    setSubject(!math);
     user = profile;
     const brand = document.querySelector('.wordmark-app');
     const originalBrand = brand.textContent;
     brand.textContent = 'SAT Checkpoint';
+    const brandHome = add(brand.parentElement, 'button', '', 'brand-home');
+    brandHome.type = 'button';
+    brandHome.onclick = () => selectSection(section?.startsWith('rw') ? 'rwHome' : 'home');
+    restore.push(() => brandHome.remove());
     restore.push(() => { brand.textContent = originalBrand; });
     document.body.classList.add('student-home', 'student-classic');
     move(nav, account.parentNode, byId('home-language'));
@@ -319,7 +375,10 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     resources.hidden = true;
     rwLibrary.hidden = true;
     rwLibrary.replaceChildren();
-    document.body.classList.remove('student-classic', 'view-rw-papers');
+    document.body.classList.remove('student-classic', 'view-rw-papers', 'view-landing');
+    landing.hidden = true;
+    landing.replaceChildren();
+    nav.hidden = false;
     resources.replaceChildren();
     document.body.classList.remove('student-verbal');
     historyVersion++;
@@ -352,9 +411,11 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     byId('show-appointments').firstChild.nodeValue = text('นัดหมายของฉัน ', 'My appointments ');
     byId('math-appointment-heading').textContent = text('นัดหมายของฉัน', 'My appointments');
     account.querySelector('summary').ariaLabel = text('โปรไฟล์ ', 'Profile ') + user.display_name;
-    for (const label of document.querySelectorAll('#rw-resources [data-th], #rw-papers [data-th]')) {
+    document.querySelector('.brand-home').ariaLabel = text('SAT Checkpoint หน้าหลัก', 'SAT Checkpoint Home');
+    for (const label of document.querySelectorAll('.return-home [data-th], #rw-resources [data-th], #rw-papers [data-th]')) {
       label.textContent = text(label.dataset.th, label.dataset.en);
     }
+    for (const button of document.querySelectorAll('.return-home')) button.ariaLabel = text('หน้าหลัก', 'Home');
     for (const link of document.querySelectorAll('#rw-resources a, #rw-papers a')) {
       link.title = text('เปิดในแท็บใหม่', 'Open in a new tab');
       if (link.classList.contains('pp-open')) link.ariaLabel = [link.textContent, link.previousElementSibling.textContent, link.title].join(' · ');
@@ -375,13 +436,24 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
 
   function updateSidebar() {
     appointmentCard.hidden = section === 'appointments' || !list.childElementCount;
-    side.hidden = !user?.booking || section === 'papers' || section === 'studentSeven' || (appointmentCard.hidden && task.hidden);
+    side.hidden = !user?.booking || !['booking', 'appointments', 'practice'].includes(section) || (appointmentCard.hidden && task.hidden);
   }
 
   function select(name) {
     if (!user) return;
     const first = !section;
+    if (!first && section !== name && route() !== name) {
+      window.history.pushState(null, '', routes[name]);
+    }
     section = name;
+    const verbal = name.startsWith('rw');
+    setSubject(verbal);
+    const atHome = name === 'home' || name === 'rwHome';
+    landing.hidden = !atHome;
+    nav.hidden = atHome || verbal;
+    resources.hidden = atHome || !verbal;
+    document.body.classList.toggle('view-landing', atHome);
+    if (atHome) renderLanding();
     render();
     updateSidebar();
     indicators.forEach(indicator => indicator.update());
@@ -417,25 +489,31 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
   }
 
   function render() {
-    if (!user) return;
+    if (!user || !section) return;
     const verbal = document.body.classList.contains('student-verbal');
     const papers = section === 'papers' && user.papers;
     const seven = section === 'studentSeven' && user.studentSeven;
     document.body.classList.toggle('math-notebook', !verbal && user.booking && ['booking','appointments'].includes(section));
-    const rwPapers = verbal && rwPage === 'papers' && rwLibrary.childElementCount > 0;
+    const rwPapers = section === 'rwPapers' || section === 'rwResources';
+    const materials = section === 'rwResources';
     const showPapers = verbal ? rwPapers : Boolean(papers);
     rwLibrary.hidden = !rwPapers;
+    if (rwPapers) {
+      byId('rw-papers-heading').textContent = materials ? text('เอกสารเสริม', 'Resources') : text('เลือกเอกสาร', 'Choose materials');
+      for (const page of rwLibrary.querySelectorAll('[data-view]')) page.hidden = page.dataset.view !== section;
+    }
     document.body.classList.toggle('view-rw-papers', rwPapers);
     for (const tab of resources.querySelectorAll('button[data-view]')) {
-      tab.setAttribute('aria-pressed', String(tab.dataset.view === rwPage));
+      tab.setAttribute('aria-pressed', String(tab.dataset.view === section));
     }
     const showSeven = !verbal && seven;
     hero.classList.toggle('paper-hero', showPapers);
     hero.classList.toggle('seven-hero', showSeven);
     const subject = verbal ? 'R&W' : 'Math';
-    hero.querySelector('h1 span').textContent = showSeven ? '7Days11Tests Pro Max'
+    hero.querySelector('h1 span').textContent = materials ? text('เอกสารเสริม R&W', 'Resources · R&W')
+      : showSeven ? '7Days11Tests Pro Max'
       : (showPapers ? text('ข้อสอบเก่า ', 'Past papers · ') : 'Checkpoint ') + subject;
-    hero.hidden = !(verbal || papers || seven || (section === 'booking' && user.booking));
+    hero.hidden = !(rwPapers || section === 'rwBooking' || papers || seven || (section === 'booking' && user.booking));
     const now = Date.now();
     const today = day(now);
     const row = appointments?.[0];
@@ -455,8 +533,9 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     if (hero.hidden) return;
     if (showPapers) {
       action.hidden = true;
-      line.textContent = verbal ? text('เลือกเปิดข้อสอบเปล่าหรือเฉลย', 'Choose blank tests or answer keys.')
-        : text('เลือกปีและเดือนที่ต้องการฝึกทำข้อสอบ', 'Choose a year and month to find a paper.');
+      line.textContent = materials ? text('ทบทวนบทเรียนและฝึกคำศัพท์ด้วย Quizlet', 'Review class materials and study with Quizlet.')
+        : verbal ? text('เลือกเปิดข้อสอบเปล่าหรือเฉลย', 'Choose blank tests or answer keys.')
+        : text('เลือกข้อสอบตามปี หรือเปิดเฉลย Bluebook', 'Choose a year or open Bluebook solutions.');
       return;
     }
     if (verbal) {
@@ -597,5 +676,5 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     if (document.body.classList.contains('student-verbal')) render();
   }
 
-  return { mount, reset, select, refresh, localize, practiceCount, rwBooking };
+  return { mount, reset, select, refresh, localize, practiceCount, rwBooking, route, canSelect };
 }

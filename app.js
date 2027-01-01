@@ -5,8 +5,8 @@ import { createRWBookings } from './rw-booking.js?v=6';
 import { createPracticeBank } from './verbal-practice.js?v=11';
 import { mountStaff, resetStaff } from './staff.js?v=4';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=9';
-import { createStudentHome } from './student-home.js?v=38';
-import { renderPapers } from './math-papers.js?v=3';
+import { createStudentHome } from './student-home.js?v=39';
+import { renderPapers } from './math-papers.js?v=4';
 import { privacy } from './privacy.js?v=4';
 import { createAvatarPicker } from './profile-avatar.js?v=9';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=11';
@@ -336,15 +336,12 @@ async function loadAppointments() {
 }
 
 let bank, practiceHistory, rwBookings;
-document.addEventListener('student-subject', () => {
-  rwBookings?.show(document.body.classList.contains('student-verbal'));
-  if (currentUser?.role === 'student') bank?.show(document.body.classList.contains('student-verbal') && currentUser.course_flags?.includes('verbal_checkpoint'));
-});
 async function selectSection(section, practiceSlot) {
   const user = currentUser;
-  if (!user?.[section]) return;
+  if (!user || (user.role === 'student' ? !home.canSelect(section) : !user[section])) return;
   const examSection = section === 'exams' || section === 'seven';
   if (examSection && !exams.selectCollection(section)) return;
+  const toggleRW = (activeSection === 'rwBooking') !== (section === 'rwBooking');
   activeSection = section;
   if (user.role === 'admin') bank?.show(section === 'bank');
 
@@ -376,6 +373,10 @@ async function selectSection(section, practiceSlot) {
   byId('show-exams').setAttribute('aria-pressed', String(section === 'exams' || section === 'bank'));
   byId('show-reports').setAttribute('aria-pressed', String(section === 'reports'));
   home.select(section);
+  if (user.role === 'student' && toggleRW) {
+    rwBookings?.show(section === 'rwBooking');
+    bank?.show(section === 'rwBooking');
+  }
   if (section === 'appointments') return loadAppointments();
   if (section === 'studentSeven') return exams.showSeven();
   if (section === 'practice') return practiceSlot ? exams.startPractice(practiceSlot) : exams.showPractice();
@@ -385,6 +386,8 @@ async function selectSection(section, practiceSlot) {
   if (!papers) return;
   const target = byId('paper-links');
   const state = byId('paper-status');
+  const selected = target.querySelector('[aria-pressed=true]')?.id;
+  const guideOpen = target.querySelector('.paper-guide')?.open;
   target.replaceChildren();
   state.textContent = t('กำลังโหลดข้อสอบเก่า…');
   const request = ++paperRequest;
@@ -394,7 +397,7 @@ async function selectSection(section, practiceSlot) {
     state.textContent = t('โหลดข้อสอบเก่าไม่สำเร็จ กรุณาลองใหม่');
     return;
   }
-  const hasPapers = renderPapers(target, data, user.role === 'student');
+  const hasPapers = renderPapers(target, data, user.role === 'student', { selected, guideOpen });
   state.textContent = hasPapers ? '' : t('ยังไม่มีข้อสอบเผยแพร่');
 }
 
@@ -539,6 +542,9 @@ let viewVersion = 0;
 
 let syncRetry;
 async function showSession(authUser, retries = 6) {
+  if (!authUser && currentUser?.role === 'student') {
+    window.history.replaceState(null, '', location.pathname);
+  }
   closeClassroom();
   clearTimeout(syncRetry);
   if (!byId('registered').hidden) showAccessMode(false);
@@ -556,6 +562,7 @@ async function showSession(authUser, retries = 6) {
   lineOptions.open = false;
   lineTools.hidden = true;
   home.reset();
+  activeSection = 'booking';
   privacy.reset();
   stopCancellationNotices();
   stopCancellationNotices = () => {};
@@ -717,8 +724,7 @@ async function showSession(authUser, retries = 6) {
   byId('show-operations').hidden = !currentUser.operations;
   byId('show-reports').hidden = !admin;
   notify('');
-  const appointmentLink = location.hash === '#appointments' && currentUser.appointments;
-  selectSection(appointmentLink ? 'appointments' : rights.booking ? 'booking' : rights.papers ? 'papers' : 'studentSeven');
+  selectSection(admin ? 'booking' : home.route());
   if (!admin) avatar.greet();
   if (rights.booking) calendar.showFor(currentUser);
   if (!admin && currentUser.appointments) openClassroom(db);
@@ -972,7 +978,7 @@ async function start() {
         if (activeSection === 'appointments') void loadAppointments();
       },
       onPracticeCount: count => home?.practiceCount(count),
-      onMathHome: () => selectSection('booking'),
+      onMathHome: () => selectSection('home'),
     });
     home = createStudentHome({ db, exams, selectSection, fetchAppointments, dashboardInfo, refreshAppointments: loadAppointments, refreshCalendar: () => calendar.refresh() });
     byId('exam-dialog').addEventListener('close', () => {
@@ -1035,5 +1041,5 @@ async function start() {
 start();
 
 window.addEventListener('hashchange', () => {
-  if (location.hash === '#appointments') void selectSection('appointments');
+  if (currentUser?.role === 'student') void selectSection(home.route());
 });

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 205" fill="none" aria-hidden="true">
+<defs>
+<linearGradient id="gold-resources" x2=".5" y2="1">
+<stop stop-color="#ffe29a"/>
+<stop offset=".6" stop-color="#ffca43"/>
+<stop offset="1" stop-color="#efa224"/>
+</linearGradient>
+<linearGradient id="red-resources" x2=".8" y2="1">
+<stop stop-color="#af362b"/>
+<stop offset="1" stop-color="#68101a"/>
+</linearGradient>
+</defs>
+<circle cx="130" cy="103" r="88" fill="#fff0d0"/>
+<g stroke="#d7a460" stroke-width=".9" opacity=".65">
+<ellipse cx="130" cy="102" rx="116" ry="42" transform="rotate(-22 130 102)" stroke-dasharray="4 6"/>
+<circle cx="130" cy="103" r="96" stroke-dasharray="170 75 85 78"/>
+<path d="M23 166h213M79 175h126"/>
+</g>
+<ellipse cx="133" cy="167" rx="72" ry="7" fill="#cf8730" fill-opacity=".14"/>
+<path d="M57 153V56q0-11 11-11h48l14 17h58q12 0 12 12v79" fill="url(#red-resources)"/>
+<rect x="74" y="73" width="111" height="75" rx="5" fill="#fffaf0"/>
+<path d="M54 90h151q8 0 7 8l-8 53q-1 11-14 11H68q-10 0-12-10l-9-54q-1-8 7-8" fill="url(#gold-resources)"/>
+<path d="M111 125h38" stroke="#853927" stroke-width="6" stroke-linecap="round"/>
+<g fill="#eaaa31">
+<path d="M41 54q0 11 11 11-11 0-11 11 0-11-11-11 11 0 11-11M211 32q0 11 11 11-11 0-11 11 0-11-11-11 11 0 11-11"/>
+<circle cx="224" cy="114" r="3"/>
+<circle cx="59" cy="33" r="2.5"/>
+<circle cx="31" cy="145" r="3.3" fill="#993024"/>
+</g>
+</svg>
