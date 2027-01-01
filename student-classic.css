@@ -1,4 +1,4 @@
-/* Auth palette for student Checkpoint and past papers. Exam Mode and Admin keep their own layouts. */
+/* Auth palette for the student dashboard. Exam Mode and Admin keep their own layouts. */
 .classic-art { display:none }
 body.student-home.student-classic:has(#dashboard) {
   --home-width:min(1180px,92vw);
@@ -63,7 +63,8 @@ body.student-home.student-classic:has(#dashboard) > .bar {
 .student-classic #home-hero :is(.home-art,#avatar-change,.home-date svg),
 .student-classic #home-hero::after,.student-classic #home-hero h1::after,
 .student-classic #home-hero .home-actions:not(:has(button:first-child:not([hidden]))),
-.student-classic #home-hero.paper-hero .art-check,
+.student-classic #home-hero:is(.paper-hero,.seven-hero) .art-check,
+.student-classic #home-hero:not(.seven-hero) .art-watch,
 .student-classic #home-hero:not(.paper-hero) .art-book { display:none }
 .student-classic #home-hero .classic-art {
   display:block; position:absolute; right:0; top:50%; transform:translateY(-50%);
@@ -115,8 +116,8 @@ body.student-home.student-classic:has(#dashboard) > .bar {
   .student-classic .wordmark .brand-icon { display:grid; width:27px; border-radius:8px }
   .student-classic :is(.checkpoint-tabs,#rw-resources) { justify-content:space-between; gap:6px; margin-top:10px }
   .student-classic .checkpoint-tabs button,.student-classic #rw-resources :is(button,summary) { font-size:13px; min-height:46px; gap:4px }
-  .student-classic .checkpoint-tabs #show-student-seven { max-width:9em; font-size:12px }
-  .student-classic .checkpoint-tabs #show-student-seven svg { display:none }
+  .student-classic .checkpoint-tabs #show-student-seven { max-width:9em; font-size:12px; flex-direction:row; text-wrap:balance }
+  .student-classic .checkpoint-tabs #show-student-seven svg { display:block; width:16px; height:16px }
   .student-classic main { padding-top:15px }
   .student-classic #dashboard,.student-classic #dashboard:has(#home-side:not([hidden])) { gap:14px }
   .student-classic #dashboard > .card,.student-classic #dashboard #home-hero { border-radius:14px }
@@ -139,4 +140,135 @@ body.student-home.student-classic:has(#dashboard) > .bar {
   .student-classic .wordmark .wordmark-app { font-size:14px }
   .student-classic #rw-resources button svg,.student-classic .checkpoint-tabs button svg { display:none }
   .student-classic #booking-subnav { padding-inline:7px }
+}
+
+
+/* 7Days11Tests student schedule. The exam and report keep their own styles. */
+.student-classic #dashboard #student-seven {
+  grid-column:1 / -1; min-width:0; padding:23px 30px 28px;
+  color:#352522; font-variant-numeric:tabular-nums;
+}
+#student-seven .seven-list-head,
+#student-seven .seven-summary,
+#student-seven .seven-date,
+#student-seven .seven-modules,
+#student-seven .seven-modules div,
+#student-seven .seven-state,
+#student-seven .seven-refresh {
+  display:flex; align-items:center; gap:12px;
+}
+#student-seven .seven-list-head { justify-content:space-between }
+#student-seven .seven-list-head h2 { font-size:24px; font-weight:685; margin:0 }
+#student-seven .seven-refresh {
+  font-size:14px; gap:8px; min-height:39px; padding:6px 14px;
+  border:1px solid #dfcbbc; border-radius:9px; font-weight:620;
+}
+#student-seven .seven-refresh::before {
+  content:''; width:17px; height:17px; background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M20 10a8.2 8.2 0 1 0-1 6M20 4v6h-6'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+#student-seven .seven-info { margin:2px 0 0; font-size:15px; color:#70584f }
+#student-seven .seven-card {
+  margin:16px 0 0; padding:19px 22px;
+  border:1px solid #e8dccc; border-radius:14px; background:#fff;
+  overflow-wrap:anywhere;
+}
+#student-seven .seven-card:is([data-state=open],[data-state=next],[data-state=resume]) {
+  border-color:#ddb976; background:linear-gradient(110deg,#fff9ee,white 57%);
+}
+#student-seven .seven-summary { flex-wrap:wrap; gap:10px 18px }
+#student-seven .seven-date { flex-wrap:wrap; margin:0; font-size:20px; line-height:1.45; gap:4px 15px }
+#student-seven .seven-date time { color:#77171b; font-weight:690 }
+#student-seven .seven-date span { color:#604842; font-size:16px; font-weight:560 }
+#student-seven .seven-state {
+  margin-left:auto; color:#775327; background:#faf1df;
+  font-weight:640; font-size:13px; line-height:1.5; padding:5px 12px;
+  border-radius:30px; white-space:nowrap; gap:7px;
+}
+#student-seven .seven-state::before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor }
+#student-seven [data-state=closed] .seven-state { color:#70615d; background:#f4f1ee }
+#student-seven [data-state=done] .seven-state { color:#5b4247; background:#f6ebeb }
+#student-seven :is([data-state=open],[data-state=next],[data-state=resume]) .seven-state { color:#17604c; background:#e4f4ec }
+#student-seven .seven-modules { width:100%; gap:6px 26px; flex-wrap:wrap }
+#student-seven .seven-modules div { gap:8px; min-width:0; align-items:baseline }
+#student-seven .seven-modules span { flex:none; font-size:14px; color:#805d48 }
+#student-seven .seven-modules strong { font-weight:610; font-size:15px }
+#student-seven .seven-first-score {
+  margin:13px 0 0; max-width:max-content; gap:12px; font-size:14px;
+  padding:6px 12px; background:#fbefda; border-radius:8px;
+}
+#student-seven .seven-first-score strong { font-size:16px }
+#student-seven .seven-card > :is(.seven-note,.seven-warning) { font-size:14px; margin:10px 0 0; color:#6a554d }
+#student-seven .seven-card > .seven-warning { color:var(--navy); font-weight:620; border-left:3px solid var(--gold); padding-left:12px }
+#student-seven .seven-note p { margin:2px 0 0 }
+#student-seven .seven-entry { margin-top:16px }
+#student-seven .seven-entry:empty { display:none }
+#student-seven .seven-entry:has(input) {
+  border-top:1px solid var(--line); padding-top:16px;
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(245px,30%); gap:12px 32px;
+  align-items:center;
+}
+#student-seven .seven-entry .math-intro {
+  grid-row:span 2; margin:0; padding:0; border:none; background:none;
+  color:#5a443c; font-size:14px; line-height:1.55;
+}
+#student-seven .seven-entry .math-intro h3 { margin:0 0 6px; font-size:16px; color:#4f2b23 }
+#student-seven .seven-entry .math-intro div { display:none }
+#student-seven .seven-entry .math-intro ul { margin:0; padding-left:18px }
+#student-seven .seven-entry .math-intro li { margin:3px 0 }
+#student-seven .seven-entry .math-intro li::marker { color:#b88028 }
+#student-seven .seven-entry label { display:grid; gap:7px; min-width:0; align-self:end }
+#student-seven input[type=password] { background:white; border-color:#d5c0b3; border-radius:9px; font-size:16px }
+#student-seven .seven-entry button { margin:0; align-self:start; font-weight:650; border-radius:9px; font-size:15px; padding:10px 22px }
+#student-seven .seven-entry button::after { content:"→"; margin-left:14px }
+#student-seven .seven-entry button:hover { background:#591116 }
+#student-seven [data-state=done] .seven-entry button { color:#77171b; border-color:#dcbdb4; background:#fffaf4 }
+#student-seven [data-state=done] .seven-entry button:hover,#student-seven .seven-refresh:hover { background:#f9eddf }
+#student-seven :is(button,input):focus-visible { outline:3px solid #b88008; outline-offset:3px }
+#student-seven .seven-next { background:#fffdf9; border-top:4px solid var(--gold) }
+#student-seven .seven-next-step { background:#f8efe3 }
+#student-seven .seven-next .math-intro { font-size:14px }
+@media(min-width:951px) {
+  #student-seven .seven-card[data-state=done] { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:32px }
+  #student-seven [data-state=done] .seven-summary { grid-column:1 / -1 }
+  #student-seven [data-state=done] :is(.seven-first-score,.seven-note) { grid-column:1 }
+  #student-seven [data-state=done] .seven-entry { grid-column:2; grid-row:2 / span 2; align-self:center; margin-top:10px }
+}
+@media(max-width:950px) {
+  .student-classic #dashboard #student-seven { padding:19px 20px }
+  #student-seven .seven-entry:has(input) { grid-template-columns:minmax(0,1fr) minmax(212px,31%); column-gap:20px }
+  #student-seven .seven-modules { column-gap:16px }
+  #student-seven .seven-card { padding:16px }
+}
+@media(max-width:740px) {
+  #student-seven .seven-entry:has(input) { display:flex; flex-direction:column; align-items:stretch; gap:12px }
+  #student-seven .seven-entry :is(button,label) { width:100% }
+}
+@media(max-width:660px) {
+  .student-classic #dashboard #student-seven { padding:14px 12px }
+  .student-classic #home-hero.seven-hero h1 { font-size:clamp(18px,5.35vw,26px); max-width:79% }
+  .student-classic #home-hero.seven-hero p { font-size:clamp(11px,3.2vw,13px); max-width:82% }
+  #student-seven .seven-list-head h2 { font-size:19px }
+  #student-seven .seven-refresh { min-height:36px; padding:5px 10px; font-size:12px; gap:5px }
+  #student-seven .seven-card { padding:14px 12px; margin-top:12px; border-radius:11px }
+  #student-seven .seven-info { margin-top:6px; font-size:13px; text-wrap:pretty }
+  #student-seven .seven-date { display:block; font-size:17px }
+  #student-seven .seven-date span { display:block; font-size:14px; margin-top:2px }
+  #student-seven .seven-summary { gap:8px 5px; align-items:flex-start }
+  #student-seven .seven-state { font-size:12px; padding:4px 9px; gap:5px }
+  #student-seven .seven-modules { display:grid; grid-template-columns:minmax(0,1fr); gap:3px }
+  #student-seven .seven-modules span { font-size:13px }
+  #student-seven .seven-modules strong { font-size:14px }
+  #student-seven .seven-entry:has(input) { padding-top:12px }
+  #student-seven .seven-entry { margin-top:12px }
+  #student-seven .seven-entry .math-intro h3 { font-size:15px }
+  #student-seven .seven-entry .math-intro,#student-seven .seven-card > :is(.seven-note,.seven-warning) { font-size:13px }
+  #student-seven .seven-first-score { max-width:100%; font-size:13px }
+  #student-seven .seven-next { padding:16px; max-height:94dvh }
+  #student-seven .seven-next > p { margin:5px 0 10px; font-size:14px }
+  #student-seven .seven-next-step { padding:12px; margin:10px 0 }
+  #student-seven .seven-next-step .math-intro { padding:0; margin:8px 0 12px; background:none; border:0; font-size:13px }
+  #student-seven .seven-next-step .math-intro :is(h3,div) { display:none }
+  #student-seven .seven-next-step .math-intro ul { margin:0 }
+  #student-seven .seven-next-actions { gap:7px }
 }

@@ -11,7 +11,6 @@ function setTabCount(id, value) {
 
 const text = (th, en) => document.documentElement.lang === 'en' ? en : th;
 const format = options => dateFormatter({ timeZone: 'Asia/Bangkok', ...options });
-const dateLabel = format({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const classDate = format({ day: 'numeric', month: 'short', year: 'numeric' });
 const monthLabel = format({ month: 'short' });
 const dayLabel = format({ day: 'numeric' });
@@ -29,7 +28,7 @@ const paths = {
   external: 'M5 19 19 5M6 5h13v13',
   globe: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M2 12h20M12 2Q4 12 12 22Q20 12 12 2Z',
   cap: 'M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6m4-2v7',
-  bolt: 'M13 2 4 14h7l-1 8 10-13h-8z',
+  stopwatch: 'M20 14a8 8 0 1 1-16 0 8 8 0 1 1 16 0M10 2h4m-2 0v4m6 2 2-2m-8 8 3-3',
   down: 'm6 9 6 6 6-6', next: 'm9 6 6 6-6 6', go: 'M4 12h16m-6-6 6 6-6 6',
   ok: 'm5 12 5 5 10-11', time: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
   video: 'M4 6h10q2 0 2 2v8q0 2-2 2H4q-2 0-2-2V8q0-2 2-2zm12 4 6-3v10l-6-3',
@@ -82,7 +81,7 @@ function trackTab(nav) {
   return { update, remove() { observer.disconnect(); bar.remove(); } };
 }
 
-export function createStudentHome({ db, exams, setAvatarScene, selectSection, fetchAppointments, dashboardInfo, refreshAppointments, refreshCalendar }) {
+export function createStudentHome({ db, exams, selectSection, fetchAppointments, dashboardInfo, refreshAppointments, refreshCalendar }) {
   const account = byId('home-account');
   const menu = byId('home-menu');
   const hero = byId('home-hero');
@@ -294,14 +293,15 @@ export function createStudentHome({ db, exams, setAvatarScene, selectSection, fe
     user = profile;
     const brand = document.querySelector('.wordmark-app');
     const originalBrand = brand.textContent;
+    brand.textContent = 'SAT Checkpoint';
     restore.push(() => { brand.textContent = originalBrand; });
-    document.body.classList.add('student-home');
+    document.body.classList.add('student-home', 'student-classic');
     move(nav, account.parentNode, byId('home-language'));
     move(document.querySelector('.profile-identity'), menu, byId('show-courses'));
     for (const node of [byId('access-expiry'), byId('privacy-profile'), byId('logout')]) move(node, menu);
     const heading = document.querySelector('.calendar-heading');
     move(byId('calendar-month'), heading, heading.firstChild);
-    for (const [id, key] of [['bookings','cal'], ['papers','book'], ['student-seven','bolt']]) {
+    for (const [id, key] of [['bookings','cal'], ['papers','book'], ['student-seven','stopwatch']]) {
       const symbol = icon(key);
       byId('show-' + id).prepend(symbol);
       restore.push(() => symbol.remove());
@@ -328,7 +328,7 @@ export function createStudentHome({ db, exams, setAvatarScene, selectSection, fe
     version++;
     taskVersion++;
     clearTimeout(timer);
-    hero.classList.remove('paper-hero');
+    hero.classList.remove('paper-hero', 'seven-hero');
     user = section = appointments = exam = nextTask = count = undefined;
     failed = false;
     account.open = false;
@@ -429,20 +429,18 @@ export function createStudentHome({ db, exams, setAvatarScene, selectSection, fe
     for (const tab of resources.querySelectorAll('button[data-view]')) {
       tab.setAttribute('aria-pressed', String(tab.dataset.view === rwPage));
     }
-    const classic = verbal || !seven;
-    document.querySelector('.wordmark-app').textContent = classic ? 'SAT Checkpoint' : 'ติวสรุปโจทย์โคตรสำคัญ';
-    document.body.classList.toggle('student-classic', classic);
+    const showSeven = !verbal && seven;
     hero.classList.toggle('paper-hero', showPapers);
+    hero.classList.toggle('seven-hero', showSeven);
     const subject = verbal ? 'R&W' : 'Math';
-    hero.querySelector('h1 span').textContent = classic
-      ? (showPapers ? text('ข้อสอบเก่า ', 'Past papers · ') : 'Checkpoint ') + subject
-      : text('สวัสดี ', 'Hello ') + user.display_name + '!';
+    hero.querySelector('h1 span').textContent = showSeven ? '7Days11Tests Pro Max'
+      : (showPapers ? text('ข้อสอบเก่า ', 'Past papers · ') : 'Checkpoint ') + subject;
     hero.hidden = !(verbal || papers || seven || (section === 'booking' && user.booking));
     const now = Date.now();
     const today = day(now);
     const row = appointments?.[0];
     const date = row && new Date(row.starts_at);
-    hero.querySelector('.home-date span').textContent = seven && !verbal ? dateLabel().format(now) : verbal ? 'SAT READING & WRITING' : 'SAT MATH';
+    hero.querySelector('.home-date span').textContent = verbal ? 'SAT READING & WRITING' : 'SAT MATH';
     const line = hero.querySelector('p');
     list.replaceChildren();
     appointments?.slice(1, 3).forEach(renderAppointment);
@@ -486,19 +484,8 @@ export function createStudentHome({ db, exams, setAvatarScene, selectSection, fe
       return;
     }
     if (seven) {
-      setAvatarScene('seven');
-      const target = byId('student-seven');
-      line.textContent = text('เลือกชุดข้อสอบ 7Days11Tests Pro Max ที่อยากทำได้เลย', 'Choose a 7Days11Tests Pro Max exam to get started.');
-      action.hidden = false;
-      action.replaceChildren(text('เข้าทำข้อสอบ', 'Choose a test'), icon('go'));
-      action.setAttribute('aria-controls', target.id);
-      action.onclick = () => {
-        if (target.hidden) return;
-        target.tabIndex = -1;
-        target.focus({preventScroll:true});
-        const header = document.querySelector('body > .bar');
-        window.scrollBy(0, target.getBoundingClientRect().top - header.offsetHeight - 12);
-      };
+      action.hidden = true;
+      line.textContent = text('2 Modules · Module ละ 22 ข้อ สูงสุด 35 นาที', '2 modules · 22 questions and up to 35 minutes each');
       return;
     }
     action.hidden = !row;

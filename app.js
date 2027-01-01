@@ -5,7 +5,7 @@ import { createRWBookings } from './rw-booking.js?v=6';
 import { createPracticeBank } from './verbal-practice.js?v=11';
 import { mountStaff, resetStaff } from './staff.js?v=4';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=9';
-import { createStudentHome } from './student-home.js?v=37';
+import { createStudentHome } from './student-home.js?v=38';
 import { renderPapers } from './math-papers.js?v=3';
 import { privacy } from './privacy.js?v=4';
 import { createAvatarPicker } from './profile-avatar.js?v=9';
@@ -14,7 +14,7 @@ import { projectUrl, publishableKey } from './config.js';
 import { readMathDashboard, setExamAction, describeMathExam } from './math-dashboard.js?v=1';
 import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=65';
 import { createOperations } from './operations.js?v=15';
-import { createExams } from './exams.js?v=120';
+import { createExams } from './exams.js?v=121';
 
 const byId = (id) => document.getElementById(id);
 const lineTools = byId('admin-line-tools');
@@ -974,7 +974,7 @@ async function start() {
       onPracticeCount: count => home?.practiceCount(count),
       onMathHome: () => selectSection('booking'),
     });
-    home = createStudentHome({ db, exams, setAvatarScene: avatar.setScene, selectSection, fetchAppointments, dashboardInfo, refreshAppointments: loadAppointments, refreshCalendar: () => calendar.refresh() });
+    home = createStudentHome({ db, exams, selectSection, fetchAppointments, dashboardInfo, refreshAppointments: loadAppointments, refreshCalendar: () => calendar.refresh() });
     byId('exam-dialog').addEventListener('close', () => {
       if (currentUser?.role !== 'student') return;
       if (activeSection === 'appointments') void loadAppointments();
