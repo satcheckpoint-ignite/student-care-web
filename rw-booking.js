@@ -1,5 +1,3 @@
-import { stickers } from './math-stickers.js?v=1';
-
 const text = (th, en) => document.documentElement.lang === 'en' ? en : th;
 const format = (date, options) => new Intl.DateTimeFormat(text('th-TH-u-ca-gregory','en-GB'),
   { timeZone:'Asia/Bangkok', ...options }).format(new Date(date));
@@ -35,13 +33,12 @@ function resource(parent, label, url) {
 }
 
 const checkIcon = '<svg class="a2-tick" aria-hidden="true" viewBox="0 0 21 19"><path d="M2 10 C4 11 5 14 7 16 Q12 8 19 2" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg>';
-const todayCircle = '<span class="pen-run"><svg class="a2-today" aria-hidden="true" viewBox="0 0 38 32" preserveAspectRatio="none"><path d="M27.7 3.8 C17.3 -.6 2 7.4 2.5 17.7 S17.6 31 27 27.1 C38.8 22.2 37.8 8.3 28.5 5.2 C23.7 3.8 18.8 4.5 15.5 6.3" pathLength="1" stroke="#c73a4d" stroke-linecap="round" stroke-width="2.35" fill="none"/></svg></span>';
 const clockIcon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 const arrowIcon = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>';
 
 export function createRWBookings(db, updateBanner) {
   const root = document.getElementById('rw-booking');
-  let version = 0, artId = 0;
+  let version = 0;
   let slots = [];
   let timer;
   let dialog;
@@ -109,7 +106,6 @@ export function createRWBookings(db, updateBanner) {
     const number = add(start,'span',format(slot.starts_at,{day:'numeric'}),'rw-number');
     if (bangkokDate.format(new Date(slot.starts_at)) === bangkokDate.format(Date.now())) {
       number.setAttribute('aria-current','date');
-      number.insertAdjacentHTML('afterbegin', todayCircle);
     }
     start.append(' ' + format(slot.starts_at,{month:'long'}) + ' ');
     add(start,'span',weekday, 'rw-weekday');
@@ -143,19 +139,6 @@ export function createRWBookings(db, updateBanner) {
     const label = add(tab,'span');
     if (index === 0 || index === 1) add(label, 'small', 'Checkpoint ');
     add(label, 'strong', name.replace(/^Checkpoint /, ''));
-    const art = add(tab, 'span', '', 'rw-pet');
-    const pet = index < 0 ? 4 : index;
-    // The Math calendar can remain mounted, and each month has its own tabs on mobile.
-    const prefix = 'rw-' + (++artId) + '-';
-    art.innerHTML = stickers[pet].replaceAll('fur' + pet, prefix + 'fur');
-    art.setAttribute('aria-hidden','true');
-    tab.append(art.querySelector('.tape'));
-    tab.onpointerdown = () => {
-      tab.classList.remove('rw-wave');
-      void tab.offsetWidth;
-      tab.classList.add('rw-wave');
-    };
-    tab.onanimationend = () => tab.classList.remove('rw-wave');
   }
 
   function schedule(savedId, targetId) {
@@ -211,10 +194,9 @@ export function createRWBookings(db, updateBanner) {
   function render(message = '', busy = false, targetId, saved = false) {
     if (unavailable) message = text('ระบบจองติว R&W ยังไม่พร้อมใช้งาน กรุณากดอัปเดตรอบเพื่อลองอีกครั้ง', 'R&W booking is unavailable. Select Refresh to try again.');
     root.replaceChildren();
-    artId = 0;
     root.setAttribute('aria-busy', String(busy));
     const top = add(root,'div','','topline');
-    add(top,'h2',text('จองคลาส Checkpoint กับ P’ Kao','Book a Checkpoint Class by P’ Kao')).id = 'rw-heading';
+    add(top,'h2',text('จองคลาสกับ P’\u00a0Kao','Book a class with P’\u00a0Kao')).id = 'rw-heading';
     button(top,text('อัปเดตรอบ','Refresh'),() => request(),'secondary').disabled = busy;
     const status = add(root,'div',message);
     status.setAttribute('role','status');

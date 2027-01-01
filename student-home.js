@@ -1,12 +1,12 @@
 import { setExamAction } from './math-dashboard.js?v=1';
 import { t, dateFormatter } from './student-language.js?v=11';
-import { mathTopic } from './calendar.js?v=64';
+import { mathTopic } from './calendar.js?v=65';
 
 const byId = id => document.getElementById(id);
 function setTabCount(id, value) {
   const badge = byId(id);
   badge.classList.toggle('practice-badge', value > 0);
-  badge.textContent = value == null ? '(–)' : '(' + value + ')';
+  badge.textContent = value == null ? '–' : String(value);
 }
 
 const text = (th, en) => document.documentElement.lang === 'en' ? en : th;
@@ -109,7 +109,6 @@ export function createStudentHome({ db, exams, setAvatarScene, selectSection, fe
   byId('home-language').prepend(icon('globe'));
   hero.querySelector('.home-date').prepend(icon('cal'));
   viewAll.onclick = () => selectSection('appointments');
-  byId('paper-tips').onclick = () => byId('paper-guide').showModal();
   task.querySelector('button').onclick = () => selectSection('practice', nextTask?.slot_id);
   historyButton.onclick = () => {
     account.open = false;
@@ -207,14 +206,40 @@ export function createStudentHome({ db, exams, setAvatarScene, selectSection, fe
   const quizlet = 'https://quizlet.com/join/7rKQHyw5C?i=5mk7mv&x=1bqt';
   function addResource(parent, key, url, th, en = th) {
     if (url !== quizlet && !isFolder(url)) return;
-    const link = add(parent, 'a');
-    addLabel(link, th, en);
+    const paper = parent.classList.contains('pp-page');
+    const line = paper ? add(parent, 'div', '', 'pp-row') : parent;
+    if (paper) {
+      add(line, 'span', '', 'pp-file').append(icon(key));
+      addLabel(line, th, en);
+    }
+    const link = add(line, 'a');
+    if (paper) {
+      link.className = 'pp-open';
+      addLabel(link, 'เปิดโฟลเดอร์', 'Open folder');
+    } else addLabel(link, th, en);
     link.href = url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    link.prepend(icon(key));
+    if (!paper) link.prepend(icon(key));
     link.append(icon('external'));
   }
+  // R&W materials are existing course folders, independent of the Math papers RPC.
+  const rwLibrary = byId('rw-papers');
+  let rwPage = 'booking';
+  function rwTab(page, key, th, en) {
+    const tab = add(resources, 'button');
+    tab.type = 'button';
+    tab.dataset.view = page;
+    tab.setAttribute('aria-controls', page === 'papers' ? 'rw-papers' : 'rw-booking');
+    tab.append(icon(key));
+    addLabel(tab, th, en);
+    tab.onclick = () => {
+      rwPage = page;
+      render();
+      window.scrollTo(0, 0);
+    };
+  }
+
   function setSubject(verbal) {
     document.body.classList.toggle('student-verbal', verbal);
     for (const menu of resources.querySelectorAll('details[open]')) menu.open = false;
@@ -243,10 +268,19 @@ export function createStudentHome({ db, exams, setAvatarScene, selectSection, fe
     subjects.querySelector('[data-subject="verbal"]').disabled = !rwPapers &&
       !profile.course_flags?.includes('verbal_checkpoint') && !profile.course_flags?.includes('marathon');
     resources.replaceChildren();
+    rwLibrary.replaceChildren();
+    rwPage = 'booking';
+    const hasClasses = profile.course_flags?.includes('verbal_checkpoint');
+    if (hasClasses) rwTab('booking', 'cal', 'Checkpoint', 'Checkpoint');
     if (rwPapers) {
       const item = profile.course_items?.find(i => i.end >= profile.today && i.rw_papers && i.rw_materials);
       if (isFolder(item?.rw_papers)) {
-        const papers = createMenu('book', 'ข้อสอบเก่า', 'Past paper');
+        if (!hasClasses) rwPage = 'papers';
+        rwTab('papers', 'book', 'ข้อสอบเก่า', 'Past papers');
+        const heading = add(rwLibrary, 'h2');
+        heading.id = 'rw-papers-heading';
+        addLabel(heading, 'เลือกเอกสาร', 'Choose materials');
+        const papers = add(rwLibrary, 'div', '', 'pp-page');
         addResource(papers, 'book', 'https://drive.google.com/drive/folders/1hCHN3cJc3F7eFOfgjL5WWTeh7WpdMUVx?usp=drive_link', 'ข้อสอบเปล่า', 'Blank tests');
         addResource(papers, 'ok', 'https://drive.google.com/drive/folders/1sYJa2Wyq8JYCsKbICrw7ONEZQ7Xg1uR4?usp=drive_link', 'เฉลย', 'Answer keys');
       }
@@ -260,7 +294,6 @@ export function createStudentHome({ db, exams, setAvatarScene, selectSection, fe
     user = profile;
     const brand = document.querySelector('.wordmark-app');
     const originalBrand = brand.textContent;
-    brand.textContent = 'ติวสรุปโจทย์โคตรสำคัญ';
     restore.push(() => { brand.textContent = originalBrand; });
     document.body.classList.add('student-home');
     move(nav, account.parentNode, byId('home-language'));
@@ -284,6 +317,9 @@ export function createStudentHome({ db, exams, setAvatarScene, selectSection, fe
     rwNext = viewRW = null;
     subjects.hidden = true;
     resources.hidden = true;
+    rwLibrary.hidden = true;
+    rwLibrary.replaceChildren();
+    document.body.classList.remove('student-classic', 'view-rw-papers');
     resources.replaceChildren();
     document.body.classList.remove('student-verbal');
     historyVersion++;
@@ -313,26 +349,25 @@ export function createStudentHome({ db, exams, setAvatarScene, selectSection, fe
     if (!user) return;
     byId('show-courses').replaceChildren(icon('cap'), text('คอร์สที่ซื้อ', 'Courses'), icon('next'));
     byId('calendar-today').firstChild.nodeValue = text('เดือนนี้', 'Today');
+    byId('show-appointments').firstChild.nodeValue = text('นัดหมายของฉัน ', 'My appointments ');
     byId('math-appointment-heading').textContent = text('นัดหมายของฉัน', 'My appointments');
     account.querySelector('summary').ariaLabel = text('โปรไฟล์ ', 'Profile ') + user.display_name;
-    for (const label of resources.querySelectorAll('[data-th]')) {
+    for (const label of document.querySelectorAll('#rw-resources [data-th], #rw-papers [data-th]')) {
       label.textContent = text(label.dataset.th, label.dataset.en);
     }
-    for (const link of resources.querySelectorAll('a')) {
+    for (const link of document.querySelectorAll('#rw-resources a, #rw-papers a')) {
       link.title = text('เปิดในแท็บใหม่', 'Open in a new tab');
+      if (link.classList.contains('pp-open')) link.ariaLabel = [link.textContent, link.previousElementSibling.textContent, link.title].join(' · ');
     }
-    byId('paper-tips').querySelector('span').textContent = byId('paper-guide-title').textContent = text('แนะนำวิธีฝึก', 'Practice tips');
-    byId('paper-guide').querySelector('.pp-back').textContent = text('กลับไปเลือกชุดข้อสอบ', 'Back to papers');
     historyButton.replaceChildren(icon('book'), text('ประวัติการเรียน', 'Learning history'), icon('next'));
     byId('lesson-heading').textContent = text('ประวัติการเรียน', 'Learning history');
     historyDialog.querySelector('button').ariaLabel = text('ปิด', 'Close');
-    hero.querySelector('h1 span').textContent = text('สวัสดี ', 'Hello ') + user.display_name + '!';
     appointmentCard.querySelector('h2').textContent = text('นัดหมายอื่น ๆ', 'Other appointments');
     viewAll.replaceChildren(text('ดูทั้งหมด', 'View all'), icon('next'));
     legend.replaceChildren();
     for (const [state, th, en] of [
       ['available','เปิดจอง','Available'], ['booked','จองแล้ว','Booked'],
-      ['full','ที่นั่งเต็มแล้ว','Fully booked'], ['cancelled','ถูกยกเลิก','Cancelled']
+      ['full','ที่นั่งเต็ม','Fully booked'], ['cancelled','ยกเลิกแล้ว','Cancelled']
     ]) add(legend, 'span', text(th, en)).id = 'home-legend-' + state;
     render();
     renderPractice();
@@ -387,13 +422,27 @@ export function createStudentHome({ db, exams, setAvatarScene, selectSection, fe
     const papers = section === 'papers' && user.papers;
     const seven = section === 'studentSeven' && user.studentSeven;
     document.body.classList.toggle('math-notebook', !verbal && user.booking && ['booking','appointments'].includes(section));
-    hero.classList.toggle('paper-hero', Boolean(!verbal && papers));
+    const rwPapers = verbal && rwPage === 'papers' && rwLibrary.childElementCount > 0;
+    const showPapers = verbal ? rwPapers : Boolean(papers);
+    rwLibrary.hidden = !rwPapers;
+    document.body.classList.toggle('view-rw-papers', rwPapers);
+    for (const tab of resources.querySelectorAll('button[data-view]')) {
+      tab.setAttribute('aria-pressed', String(tab.dataset.view === rwPage));
+    }
+    const classic = verbal || !seven;
+    document.querySelector('.wordmark-app').textContent = classic ? 'SAT Checkpoint' : 'ติวสรุปโจทย์โคตรสำคัญ';
+    document.body.classList.toggle('student-classic', classic);
+    hero.classList.toggle('paper-hero', showPapers);
+    const subject = verbal ? 'R&W' : 'Math';
+    hero.querySelector('h1 span').textContent = classic
+      ? (showPapers ? text('ข้อสอบเก่า ', 'Past papers · ') : 'Checkpoint ') + subject
+      : text('สวัสดี ', 'Hello ') + user.display_name + '!';
     hero.hidden = !(verbal || papers || seven || (section === 'booking' && user.booking));
     const now = Date.now();
     const today = day(now);
     const row = appointments?.[0];
     const date = row && new Date(row.starts_at);
-    hero.querySelector('.home-date span').textContent = dateLabel().format(now);
+    hero.querySelector('.home-date span').textContent = seven && !verbal ? dateLabel().format(now) : verbal ? 'SAT READING & WRITING' : 'SAT MATH';
     const line = hero.querySelector('p');
     list.replaceChildren();
     appointments?.slice(1, 3).forEach(renderAppointment);
@@ -406,7 +455,12 @@ export function createStudentHome({ db, exams, setAvatarScene, selectSection, fe
     action.removeAttribute('title');
     delete action.dataset.stage;
     if (hero.hidden) return;
-    setAvatarScene(verbal ? 'verbal' : papers ? 'papers' : seven ? 'seven' : 'math');
+    if (showPapers) {
+      action.hidden = true;
+      line.textContent = verbal ? text('เลือกเปิดข้อสอบเปล่าหรือเฉลย', 'Choose blank tests or answer keys.')
+        : text('เลือกปีและเดือนที่ต้องการฝึกทำข้อสอบ', 'Choose a year and month to find a paper.');
+      return;
+    }
     if (verbal) {
       if (user.course_flags?.includes('verbal_checkpoint')) {
         action.hidden = false;
@@ -421,9 +475,8 @@ export function createStudentHome({ db, exams, setAvatarScene, selectSection, fe
           action.replaceChildren(text('ดูนัดหมาย','View booking'), icon('go'));
           action.onclick = viewRW;
         } else {
+          action.hidden = true;
           line.textContent = text('เลือกรอบติว R&W หรือฝึกโจทย์รายหัวข้อได้เลย', 'Book an R&W class or practice by topic.');
-          action.replaceChildren(text('ดูรอบเรียน R&W', 'R&W classes'), icon('go'));
-          action.onclick = () => byId('rw-booking').scrollIntoView({ block:'start' });
         }
         return;
       }
@@ -432,8 +485,8 @@ export function createStudentHome({ db, exams, setAvatarScene, selectSection, fe
       action.replaceChildren();
       return;
     }
-    if (papers) return;
     if (seven) {
+      setAvatarScene('seven');
       const target = byId('student-seven');
       line.textContent = text('เลือกชุดข้อสอบ 7Days11Tests Pro Max ที่อยากทำได้เลย', 'Choose a 7Days11Tests Pro Max exam to get started.');
       action.hidden = false;
@@ -448,12 +501,10 @@ export function createStudentHome({ db, exams, setAvatarScene, selectSection, fe
       };
       return;
     }
-    action.hidden = !appointments;
+    action.hidden = !row;
     if (!row) {
       line.textContent = failed ? t('โหลดนัดหมายไม่สำเร็จ กรุณาเปิดแท็บนี้อีกครั้ง')
-        : !appointments ? t('กำลังโหลดนัดหมาย…') : text('เลือกรอบเรียนถัดไปจากปฏิทินได้เลย', 'Choose your next class on the calendar.');
-      action.replaceChildren(t('ปฏิทิน'), icon('go'));
-      action.onclick = () => byId('calendar').scrollIntoView({ block: 'start' });
+        : !appointments ? t('กำลังโหลดนัดหมาย…') : text('เลือกวันและบทเรียนในปฏิทินเพื่อจองที่นั่ง', 'Choose a date and lesson on the calendar to book a seat.');
       return;
     }
     const sameDay = day(date) === today;

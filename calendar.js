@@ -1,4 +1,4 @@
-import { mountNotebook } from './math-notebook.js?v=1';
+import { mountNotebook } from './math-notebook.js?v=2';
 import { mathDeadline } from './math-deadline.js?v=1';
 import { examFields, roundError, confirmMathDocuments } from './round-exams.js?v=4';
 import { t, dateFormatter } from './student-language.js?v=11';

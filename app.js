@@ -1,18 +1,18 @@
 import { mathRoom } from './math-room.js?v=5';
 import { openClassroom, closeClassroom } from './live-classroom.js?v=1';
 import { displayTitle } from './seven-name.js?v=1';
-import { createRWBookings } from './rw-booking.js?v=5';
+import { createRWBookings } from './rw-booking.js?v=6';
 import { createPracticeBank } from './verbal-practice.js?v=11';
 import { mountStaff, resetStaff } from './staff.js?v=4';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=9';
-import { createStudentHome } from './student-home.js?v=36';
-import { renderPapers } from './math-papers.js?v=2';
+import { createStudentHome } from './student-home.js?v=37';
+import { renderPapers } from './math-papers.js?v=3';
 import { privacy } from './privacy.js?v=4';
 import { createAvatarPicker } from './profile-avatar.js?v=9';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=11';
 import { projectUrl, publishableKey } from './config.js';
 import { readMathDashboard, setExamAction, describeMathExam } from './math-dashboard.js?v=1';
-import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=64';
+import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=65';
 import { createOperations } from './operations.js?v=15';
 import { createExams } from './exams.js?v=120';
 
@@ -385,8 +385,6 @@ async function selectSection(section, practiceSlot) {
   if (!papers) return;
   const target = byId('paper-links');
   const state = byId('paper-status');
-  const tips = byId('paper-tips');
-  tips.disabled = true;
   target.replaceChildren();
   state.textContent = t('กำลังโหลดข้อสอบเก่า…');
   const request = ++paperRequest;
@@ -398,7 +396,6 @@ async function selectSection(section, practiceSlot) {
   }
   const hasPapers = renderPapers(target, data, user.role === 'student');
   state.textContent = hasPapers ? '' : t('ยังไม่มีข้อสอบเผยแพร่');
-  tips.disabled = false;
 }
 
 let paperRequest = 0;
@@ -572,8 +569,6 @@ async function showSession(authUser, retries = 6) {
   operations.clear();
   upcoming.replaceChildren();
   history.replaceChildren();
-  byId('paper-guide').close();
-  byId('paper-advice').replaceChildren();
   byId('paper-links').replaceChildren();
   byId('student-appointments').hidden = true;
   byId('dashboard').hidden = true;

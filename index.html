@@ -9,14 +9,15 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="style.css?v=117">
   <link rel="stylesheet" href="verbal-practice.css?v=7">
-  <link rel="stylesheet" href="student-home.css?v=28">
+  <link rel="stylesheet" href="student-home.css?v=29">
   <link rel="stylesheet" href="student-motion.css?v=5">
   <link rel="stylesheet" href="avatar-scenes.css?v=5">
-  <link rel="stylesheet" href="math-notebook.css?v=2">
-  <link rel="stylesheet" href="math-papers.css?v=4">
+  <link rel="stylesheet" href="math-notebook.css?v=3">
+  <link rel="stylesheet" href="math-papers.css?v=5">
   <link rel="stylesheet" href="admin.css?v=13">
   <link rel="stylesheet" href="live-classroom.css?v=1">
   <link rel="stylesheet" href="math-history.css?v=1">
+  <link rel="stylesheet" href="student-classic.css?v=1">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
 </head>
@@ -222,15 +223,12 @@
           <p></p>
           <div class="home-actions"><button type="button"></button><button type="button" id="avatar-change" class="secondary"></button><span></span></div>
         </div>
-        <div class="pp-intro">
-          <div class="pp-kicker">SAT MATH</div>
-          <h1 data-student-label>ข้อสอบเก่า</h1>
-          <button type="button" id="paper-tips" aria-haspopup="dialog" aria-controls="paper-guide" disabled>
-            <svg class="home-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8.5 15c0-2-3.1-3.4-3.1-7.1a6.6 6.6 0 0 1 13.2 0c0 3.7-3.1 5.1-3.1 7.1Zm.8 3h5.4m-4.2 3h3M12 15v-4m-2-2 2 2 2-2"/></svg>
-            <span>แนะนำวิธีฝึก</span>
-            <svg class="home-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
-          </button>
-        </div>
+        <svg class="classic-art" viewBox="0 0 520 168" fill="none" stroke="currentColor" aria-hidden="true">
+          <g opacity=".19"><circle cx="330" cy="84" r="185"/><circle cx="330" cy="84" r="157"/><circle cx="330" cy="84" r="129"/><circle cx="330" cy="84" r="101"/><circle cx="330" cy="84" r="74"/><path d="M30 119H500M88 50H468M180 -27L454 183M180 195L454 -15"/></g>
+          <path d="M20 137 Q165 7 339 63T557 36" stroke-dasharray="4 6" opacity=".46"/><path d="M102 161Q188 71 286 120T490 72" opacity=".34"/>
+          <g fill="#ffd374" stroke="none"><circle cx="177" cy="119" r="3"/><circle cx="458" cy="50" r="3"/><path d="M0 -9 Q1 0 8 0 Q1 0 0 9 Q-1 0 -8 0 Q-1 0 0 -9" transform="translate(226 33)"/><path d="M432 117l2 7 6 2-6 2-2 7-2-7-6-2 6-2z"/></g>
+          <g class="art-check" transform="translate(330 83) rotate(-9)" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><rect x="-43" y="-43" width="86" height="86" rx="21" fill="#ffc629" stroke="#ffda72"/><path d="M-18 0L-5 13 19-13" stroke="#481a17" stroke-width="8"/></g>
+          <g class="art-book" transform="translate(330 85) rotate(-8)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M-52 -30Q-24 -39 0 -23Q25 -39 52 -30V36Q26 26 0 40Q-24 27 -52 36Z" fill="#d99337"/><path d="M-46 -37Q-22 -43 0 -29Q22 -43 46 -37V28Q19 21 0 35Q-22 21 -46 28Z" fill="#ffcf62"/><path stroke="#863224" d="M0-27V33M-36-20Q-24-22-12-17M-36-6Q-24-8-12-3M-36 8Q-24 6-12 11M11-17Q25-22 35-20M11-3Q25-8 35-6M11 11Q25 6 35 8"/></g></svg>
         <div class="home-art">
           <div id="home-scene" class="avatar-scene" aria-hidden="true"></div>
           <button type="button" id="home-reader" class="avatar-reader"></button>
@@ -242,6 +240,7 @@
           </button>
         </div>
       </section>
+      <section id="rw-papers" class="card" hidden aria-labelledby="rw-papers-heading"></section>
       <section id="rw-booking" aria-labelledby="rw-heading" hidden></section>
       <section id="verbal-practice" class="card" hidden></section>
       <section id="student-seven" class="card" aria-labelledby="show-student-seven" hidden></section>
@@ -328,15 +327,6 @@
         <h2 data-student-label>ข้อสอบเก่า</h2>
         <p id="paper-status" class="muted" role="status"></p>
         <div id="paper-links"></div>
-        <dialog id="paper-guide" aria-labelledby="paper-guide-title">
-          <div class="pp-kicker">SAT MATH</div>
-          <h2 id="paper-guide-title">แนะนำวิธีฝึก</h2>
-          <ol id="paper-advice"></ol>
-          <form method="dialog">
-            <button class="pp-close" type="submit" aria-label="ปิด" data-en-label="Close">×</button>
-            <button class="pp-back" type="submit">กลับไปเลือกชุดข้อสอบ</button>
-          </form>
-        </dialog>
       </section>
       <aside id="home-side" hidden>
         <section class="card">
@@ -485,6 +475,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=220"></script>
+  <script type="module" src="app.js?v=221"></script>
 </body>
 </html>

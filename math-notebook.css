@@ -1,468 +1,100 @@
-/* Checkpoint Math — sticker notebook */
-.student-home.math-notebook :is(#calendar-days,.old-leaf) {
-  min-height: 0;
-  --week-height: 120px;
-  grid-template-rows: repeat(5, var(--week-height));
-  grid-auto-rows: var(--week-height);
-}
-.student-home.math-notebook #dashboard :is(#calendar-days,.old-leaf) .calendar-cell {
-  font-size:16px;
-  font-weight:610;
-  padding: 7px 4px 10px;
-  gap:5px;
-  min-height:58px;
-  container-type:inline-size;
-}
-.student-home.math-notebook #dashboard :is(#calendar-days,.old-leaf) .calendar-cell:has(.calendar-cell-title) {min-height:104px}
-.student-home.math-notebook .calendar-cell > span:first-child {line-height:27px;min-width:27px}
-.student-home.math-notebook .calendar-cell-title {
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-  align-items:center;
-  gap:2px;
-  padding:8px 10px;
-  width:min(100%,166px);
-  border-radius:13px;
-  font-size:15px;
-  line-height:1.32;
-  font-weight:710;
-  letter-spacing:-.012em;
-}
-.student-home.math-notebook .calendar-cell-title > :first-child {width:100%;text-wrap:balance}
-.student-home.math-notebook .calendar-slot-hours {
-  font-size:13px;
-  line-height:1.35;
-  font-weight:540;
-  letter-spacing:0;
-}
-.student-home.math-notebook .calendar-cell-title[data-state=available] {
-  color:#5c3509;
-  background:#ffe38b;
-  box-shadow:inset 0 0 0 1px #ffc443,0 2px 3px #ae650a0a;
-}
-.student-home.math-notebook .calendar-cell-title[data-state=available] > :first-child::before {
-  color:#824100;
-  font-weight:790;
-  content:"+ ";
-}
-.student-home.math-notebook .calendar-cell-title[data-state=booked] {
-  color:#106449;
-  background:#def4ea;
-  box-shadow:inset 0 0 0 1px #bfe9d7;
-}
-.student-home.math-notebook .calendar-cell-title[data-state=cancelled] {color:#88645d;background:#f8f1ee;font-weight:590}
-.student-home.math-notebook .calendar-cell-title[data-state=past] {background:#f6f6f5;color:#737270;font-weight:580}
-.student-home.math-notebook .calendar-cell-title[data-state=past] .calendar-slot-hours {font-weight:470}
-.student-home.math-notebook #dashboard :is(#calendar-days,.old-leaf) .calendar-cell.calendar-past {color:#817c7b;font-weight:510}
-.student-home.math-notebook .calendar-full::before {
-  inset-block:4px 5px;
-  width:min(98%,176px);
-  background:repeating-linear-gradient(-45deg,#fff9f8 0 6px,#fae7e5 6px 8px);
-  border-color:#f3dddb;
-  border-radius:15px;
-}
-.student-home.math-notebook .calendar-cell-title[data-state=full] {
-  width:min(92%,148px);
-  background:#fffdfcee;
-  color:#77323f;
-  box-shadow:none;
-  font-weight:650;
-}
-.student-home.math-notebook .calendar-full-stamp {font-size:12px; color:#9e1d30; border-color:#bd3848}
-.student-home.math-notebook .calendar-weekdays {font-size:14px}
-.student-home.math-notebook .home-legend {font-size:13px}
-.student-home.math-notebook #home-legend-available::before {background:#ffbd23}
-@media (hover:hover) {
-  .student-home.math-notebook .calendar-cell:enabled:hover [data-state=available] {background:#ffd35b;box-shadow:inset 0 0 0 1px #f4ae12,0 3px 7px #7757190c;}
-}
-@container (max-width:158px) {
-  .student-home.math-notebook .calendar-cell-title {font-size:14px; padding:8px 4px;border-radius:12px}
-  .student-home.math-notebook .calendar-slot-hours {font-size:12.5px}
-}
-@container (max-width:126px) {
-  .student-home.math-notebook .calendar-cell-title {font-size:13px; padding:7px 3px;min-height:64px;justify-content:space-between}
-  .student-home.math-notebook .calendar-cell-title > :first-child {margin-block:auto}
-  .student-home.math-notebook .calendar-slot-hours {font-size:12px}
-}
-@container (max-width:100px) {
-  .student-home.math-notebook .calendar-cell-title {font-size:12px; padding-inline:2px;border-radius:10px;min-height:63px;gap:2px}
-  .student-home.math-notebook .calendar-cell-title[data-state=full] {width:97%}
-  .student-home.math-notebook .calendar-slot-hours {font-size:11.5px;letter-spacing:-.025em}
-  .student-home.math-notebook .calendar-full-stamp {font-size:10.5px;padding:3px 4px}
-}
-@container (max-width:73px) {
-  .student-home.math-notebook .calendar-cell-title {font-size:clamp(10px,17.1cqi,12px);letter-spacing:-.023em;min-height:60px;padding-inline:1px}
-  .student-home.math-notebook .calendar-slot-hours {font-size:clamp(9.25px,16.8cqi,11.5px);letter-spacing:-.031em}
-  .student-home.math-notebook .calendar-cell-title[data-state=full] {width:100%}
-}
-@container (max-width:59px) {
-  .student-home.math-notebook .calendar-full-stamp {font-size:10px;padding-inline:2px}
-  .student-home.math-notebook .calendar-cell-title {letter-spacing:-.03em}
-  .student-home.math-notebook .calendar-slot-hours {letter-spacing:-.04em}
-}
-@media (max-width:640px) {
-  .student-home.math-notebook #booking-subnav ~ #calendar {padding:14px 7px}
-  .student-home.math-notebook .calendar-heading {margin-inline:4px}
-  .student-home.math-notebook .calendar-weekdays {font-size:12px}
-  .student-home.math-notebook #dashboard :is(#calendar-days,.old-leaf) .calendar-cell {font-size:14px;padding:5px 2px 7px;gap:3px;min-height:45px}
-  .student-home.math-notebook #dashboard :is(#calendar-days,.old-leaf) .calendar-cell:has(.calendar-cell-title) {min-height:99px}
-  .student-home.math-notebook .calendar-cell > span:first-child {min-width:25px;line-height:25px}
-  .student-home.math-notebook .calendar-full::before {inset-block:2px 3px;border-radius:11px}
-  .student-home.math-notebook .home-legend {font-size:11.5px;column-gap:12px}
-}
-@media (max-width:365px) {
-  .student-home.math-notebook #dashboard :is(#calendar-days,.old-leaf) .calendar-cell {padding-inline:1px}
-  .student-home.math-notebook .home-legend {font-size:11px;column-gap:8px}
-}
-@container (min-width:127px) and (max-width:158px) {
-  .student-home.math-notebook .calendar-cell-title {line-height:1.42}
-}
-@container (max-width:78px) {
-  .student-home.math-notebook .calendar-cell-title[data-state=available] > :first-child::before {content:none}
-  .student-home.math-notebook .calendar-cell:has([data-state=available]) > span:first-child {position:relative}
-  .student-home.math-notebook .calendar-cell:has([data-state=available]) > span:first-child::after {
-    content:"+";
-    position:absolute;
-    width:14px;
-    height:14px;
-    top:50%;
-    left:calc(100% + 1px);
-    transform:translateY(-50%);
-    color:#6c3b00;
-    background:#ffda71;
-    border-radius:50%;
-    font:760 12px/14px Student,system-ui,sans-serif;
-    text-align:center;
-  }
-  .student-home.math-notebook .calendar-cell-title {font-size:clamp(10px,17.75cqi,12px);line-height:1.37}
-}
-@container (max-width:58px) {
-  .student-home.math-notebook .calendar-cell:has([data-state=available]) > span:first-child::after {width:12px;height:12px;left:100%;font-size:11px;line-height:12px}
-  .student-home.math-notebook .calendar-cell-title[data-state=booked]>:first-child::before {font-size:9px}
-}
-/* Keep times aligned across one- and two-line lesson titles. */
-@container (min-width:127px) and (max-width:135px) {
-  .student-home.math-notebook .calendar-cell-title {font-size:13px;padding-inline:3px}
-}
-@container (min-width:79px) and (max-width:126px) {
-  .student-home.math-notebook .calendar-cell-title {min-height:67px}
-}
-@container (max-width:78px) {
-  .student-home.math-notebook .calendar-cell-title {min-height:65px}
-  .student-home.math-notebook .calendar-cell-title .long-lesson-name {font-size:clamp(9px,15.65cqi,11.5px);letter-spacing:-.035em;}
-}
-@container (max-width:59px) {
-  .student-home.math-notebook .calendar-cell-title {min-height:60px}
-  .student-home.math-notebook .calendar-cell-title .long-lesson-name {font-size:clamp(8.8px,15.6cqi,10px)}
-}
-
-.student-home.math-notebook #dashboard .booking-panel.card,.student-home.math-notebook #dashboard .booking-panel #calendar{
-  background:var(--paper);color:var(--ink);border-color:var(--rule);--navy:var(--key);--gold:#ffca35;
-}
-.student-home.math-notebook #dashboard .booking-panel.card {border-radius:24px;box-shadow:0 5px 22px #22184607;overflow:hidden}
-.student-home.math-notebook #booking-subnav {border-color:var(--rule);gap:26px;padding-inline:28px}
-.student-home.math-notebook #booking-subnav button {color:var(--sub);min-height:62px;gap:7px;}
-.student-home.math-notebook #booking-subnav button svg {width:19px;height:19px}
-.student-home.math-notebook #booking-subnav button[aria-pressed=true]{color:var(--key);font-weight:740}
-.student-home.math-notebook #booking-subnav .practice-badge {background:var(--wash);color:var(--key)}
-.student-home.math-notebook #booking-subnav .student-tab-line {display:none}
-.student-home.math-notebook #booking-subnav button[aria-pressed=true]::after {content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--key);border-radius:4px 4px 0 0}
-.student-home.math-notebook #booking-subnav ~ #calendar {padding:20px 24px 19px}
-.student-home.math-notebook #calendar #calendar-month {font-size:25px;font-weight:750;color:var(--ink);display:flex;align-items:center;gap:10px}
-.student-home.math-notebook #calendar-month::before {content:"";font-size:0;display:block;width:25px;height:25px;background:var(--key);mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='black' stroke-linecap='round' stroke-width='1.9' viewBox='0 0 24 24'%3E%3Crect x='2.8' y='4.5' width='18.4' height='16.8' rx='3.1'/%3E%3Cpath d='M7.5 2v5M16.5 2v5M3 10h18M8 14h1m3 0h1m3 0h.01M8 17.5h1m3 0h1'/%3E%3C/svg%3E")}
-.student-home.math-notebook #calendar .calendar-heading .actions{gap:6px}
-.student-home.math-notebook #calendar .calendar-heading button {background:var(--paper);border:1px solid var(--rule);border-radius:11px;color:var(--ink);width:36px;min-height:36px;padding:0;display:grid;place-items:center}
-.student-home.math-notebook #calendar .calendar-heading button:hover:enabled {background:var(--wash)}
-.student-home.math-notebook #calendar #calendar-today {width:auto;padding-inline:14px;background:var(--wash);color:var(--key);border-color:transparent;font-size:14px}
-.student-home.math-notebook .calendar-weekdays {position:relative;isolation:isolate;border-radius:0;background:transparent;gap:0;margin:15px 0 0;padding:0;overflow:hidden}
-.student-home.math-notebook .calendar-weekdays > span {position:relative;display:flex;align-items:center;justify-content:space-between;text-align:left;overflow:hidden;min-width:0;height:81px;padding-left:clamp(12px,1.65vw,24px)}
-.student-home.math-notebook .calendar-weekdays .weekday-word {line-height:1.32;font-size:20px;font-weight:730;z-index:1}
-.student-home.math-notebook .weekday-word small {display:block;letter-spacing:.14em;font-size:10.5px;line-height:1.3;margin:0 0 4px;font-weight:790;opacity:.78}
-.student-home.math-notebook .calendar-weekdays > span svg {display:block;position:absolute;bottom:-1px;right:2%;width:min(51%,107px)}
-.student-home.math-notebook .calendar-weekdays>span {margin:0 4px;border-radius:17px;background:var(--wash-day);color:var(--day)}
- .student-home.math-notebook .calendar-weekdays>span:nth-of-type(1){--wash-day:#ffedba;--day:#704213}
- .student-home.math-notebook .calendar-weekdays>span:nth-of-type(2){--wash-day:#ffdfeb;--day:#963858}
- .student-home.math-notebook .calendar-weekdays>span:nth-of-type(3){--wash-day:#d3f2e5;--day:#205e53}
- .student-home.math-notebook .calendar-weekdays>span:nth-of-type(4){--wash-day:#ffe2ce;--day:#914421}
- .student-home.math-notebook .calendar-weekdays>span:nth-of-type(5){--wash-day:#dfeaff;--day:#345896}
-.student-home.math-notebook :is(#calendar-days,.old-leaf) {border-color:var(--rule);padding-top:3px}
-.student-home.math-notebook #dashboard :is(#calendar-days,.old-leaf) .calendar-cell {border-color:var(--rule);color:var(--ink);padding:6px 5px 9px;min-height:49px;gap:5px;font-weight:655}
-.student-home.math-notebook #dashboard :is(#calendar-days,.old-leaf) .calendar-cell:has(.calendar-cell-title){min-height:101px}
-.student-home.math-notebook #dashboard :is(#calendar-days,.old-leaf) .calendar-cell:enabled:hover {background:transparent}
-.student-home.math-notebook #dashboard :is(#calendar-days,.old-leaf) .calendar-cell.calendar-past{color:var(--mute-date)}
-.student-home.math-notebook .calendar-cell[aria-current=date]>span:first-child {color:var(--button-text);background:var(--button)}
-.student-home.math-notebook .calendar-cell-title {width:min(100%,175px);border-radius:13px;padding:8px 8px;letter-spacing:-.01em;line-height:1.4}
-.student-home.math-notebook .calendar-cell-title[data-state=available] {background:var(--active-bg);color:var(--active-fg);box-shadow:inset 0 0 0 1px var(--active-edge)}
-.student-home.math-notebook .calendar-cell:enabled:hover [data-state=available] {background:var(--active-h);box-shadow:inset 0 0 0 1px var(--key)}
-.student-home.math-notebook .calendar-cell-title[data-state=booked] {background:var(--ok-bg);color:var(--ok-fg);box-shadow:inset 0 0 0 1px var(--ok-edge)}
-.student-home.math-notebook .calendar-cell-title[data-state=past] {background:var(--mute-bg);color:var(--mute-fg)}
-.student-home.math-notebook .calendar-cell-title[data-state=cancelled] {color:var(--no-fg);background:var(--no-bg);outline:1px dashed var(--no-line);outline-offset:-1px}
-.student-home.math-notebook #dashboard :is(#calendar-days,.old-leaf) .calendar-cell:disabled {opacity:1}
-.student-home.math-notebook .calendar-full::before {width:min(98%,183px);background:repeating-linear-gradient(-45deg,var(--full-bg) 0 6px,var(--full-line) 6px 8px);border-color:var(--full-border)}
-.student-home.math-notebook .calendar-cell-title[data-state=full] {width:min(92%,161px);color:var(--full-fg);background:var(--full-tile)}
-.student-home.math-notebook .calendar-full-stamp {color:var(--stamp);border-color:var(--stamp);background:var(--full-bg)}
-.student-home.math-notebook .calendar-cell-title[data-state=available]>:first-child::before {color:var(--key)}
-.student-home.math-notebook .home-legend {margin-top:17px;color:var(--sub);font-weight:550;gap:8px 22px}
-.student-home.math-notebook .home-legend span::before {width:10px;height:10px;border-radius:4px}
-.student-home.math-notebook #home-legend-available::before{background:var(--button)}
-.student-home.math-notebook #home-legend-booked::before{background:#39b48c}
-.student-home.math-notebook #home-legend-full::before{background:var(--stamp)}
-.student-home.math-notebook #home-legend-full {color:var(--sub)}
-.student-home.math-notebook #home-legend-cancelled::before{background:var(--mute-date)}
-@container(max-width:158px) {
- .student-home.math-notebook .calendar-cell-title{padding-inline:3px}
-}
-@container(max-width:100px){
- .student-home.math-notebook .calendar-cell-title,.student-home.math-notebook .calendar-cell-title[data-state=full]{width:100%;padding:7px 1px;border-radius:10px}
-}
-@container(max-width:78px) {
- .student-home.math-notebook .calendar-cell:has([data-state=available])>span:first-child::after {background:var(--button);color:var(--button-text)}
-}
-@media (max-width:1020px) {
- .student-home.math-notebook #booking-subnav ~ #calendar {padding:16px 17px}
- .student-home.math-notebook .calendar-weekdays > span {height:69px;padding-left:11px}
- .student-home.math-notebook .calendar-weekdays .weekday-word {font-size:16px}
- .student-home.math-notebook .weekday-word small {font-size:9px}
- .student-home.math-notebook .calendar-weekdays >span svg {right:1%;width:51%}
- .student-home.math-notebook .calendar-weekdays>span {margin:0 3px;border-radius:14px}
-}
-@media(max-width:720px){
- .student-home.math-notebook .calendar-weekdays .weekday-word{font-size:14px}
- .student-home.math-notebook .calendar-weekdays>span{height:60px;padding-left:7px}
- .student-home.math-notebook #booking-subnav {gap:18px}
-}
-@media(max-width:640px){
- .student-home.math-notebook #dashboard .booking-panel.card{border-radius:18px}
- .student-home.math-notebook #booking-subnav{padding-inline:12px;gap:6px}
- .student-home.math-notebook #booking-subnav button{min-height:49px;gap:3px}
- .student-home.math-notebook #booking-subnav button svg {display:none}
- .student-home.math-notebook #booking-subnav ~ #calendar {padding:13px 7px 15px}
- .student-home.math-notebook #calendar #calendar-month {font-size:18px;gap:5px}
- .student-home.math-notebook #calendar-month::before{width:19px;height:19px}
- .student-home.math-notebook #calendar .calendar-heading .actions{gap:3px}
- .student-home.math-notebook #calendar .calendar-heading button{width:31px;min-height:32px;border-radius:9px}
- .student-home.math-notebook #calendar #calendar-today{font-size:12px;padding-inline:9px}
- .student-home.math-notebook .calendar-weekdays {margin-top:11px}
- .student-home.math-notebook .calendar-weekdays>span{margin:0 2px;border-radius:11px}
- .student-home.math-notebook .calendar-weekdays>span {height:clamp(63px,17vw,78px);padding:7px 0 0;align-items:start;justify-content:center}
- .student-home.math-notebook .calendar-weekdays .weekday-word {font-size:clamp(12px,3.3vw,15px)}
- .student-home.math-notebook .weekday-word small {display:none}
- .student-home.math-notebook .calendar-weekdays > span svg {width:min(91%,76px);right:50%;transform:translateX(50%);max-height:calc(100% - 23px)}
- .student-home.math-notebook #dashboard :is(#calendar-days,.old-leaf) .calendar-cell {font-size:14px;min-height:41px;padding:5px 2px 7px;gap:3px}
- .student-home.math-notebook #dashboard :is(#calendar-days,.old-leaf) .calendar-cell:has(.calendar-cell-title){min-height:97px}
- .student-home.math-notebook .home-legend{font-size:11.5px;gap:6px 11px;margin-top:14px}
- .student-home.math-notebook .home-legend span::before {width:8px;height:8px;border-radius:3px}
-}
-@media(max-width:365px) {
- .student-home.math-notebook #dashboard :is(#calendar-days,.old-leaf) .calendar-cell {padding-inline:1px}
- .student-home.math-notebook .home-legend{column-gap:7px;font-size:11px}
- .student-home.math-notebook #calendar #calendar-month{font-size:16px}
- .student-home.math-notebook #calendar-month::before {display:none}
- .student-home.math-notebook #booking-subnav button{font-size:12px}
-}
-
-.student-home.math-notebook #home-day {background:var(--paper);color:var(--ink);--line:var(--rule);border-color:var(--rule);--muted:var(--sub)}
-.student-home.math-notebook #home-day > button,.student-home.math-notebook #home-day button.secondary,.student-home.math-notebook #home-day select {color:var(--ink);background:var(--paper);border-color:var(--rule)}
-.student-home.math-notebook #home-day button.secondary:hover,.student-home.math-notebook #home-day>button:hover{background:var(--wash);color:var(--key)}
-.student-home.math-notebook #home-day .calendar-time,.student-home.math-notebook #home-day .calendar-quota,.student-home.math-notebook #home-day #calendar-day-details p {color:var(--sub)}
-.student-home.math-notebook #home-day .booking-mode-form button,.student-home.math-notebook #home-day .calendar-cancellation button:not(.secondary){background:var(--button);color:var(--button-text);border-color:var(--button)}
-.student-home.math-notebook #home-day .booking-mode-form button:hover {filter:brightness(.96)}
-.student-home.math-notebook #home-day #calendar-status:has(.booking-check){color:var(--ok-fg)}
-.student-home.math-notebook #home-day #calendar-day-details .calendar-exam{background:var(--wash);color:var(--key);border:0}
-.student-home.math-notebook #home-day #calendar-day-details .calendar-cancellation > button {color:var(--stamp);border-color:var(--full-border);background:var(--full-bg)}
-@media(max-width:1020px) and (min-width:641px){
- .student-home.math-notebook .calendar-weekdays .weekday-word {font-size:clamp(13px,1.93vw,16px)}
- .student-home.math-notebook .calendar-weekdays>span{padding-left:clamp(7px,1.3vw,11px)}
-}
-@media (max-width:365px){.student-home.math-notebook #home-day{padding:17px}.student-home.math-notebook #home-day #calendar-day-details h4{font-size:16px}}
-
-
-.student-home.math-notebook .calendar-weekdays .weekday-word{pointer-events:none}
-body.student-home.math-notebook .calendar-cell-title[data-state=available]{transition:transform .14s,background .14s,box-shadow .14s}
-@media(hover:hover) and (prefers-reduced-motion:no-preference){
- body.student-home.math-notebook .calendar-cell:hover:enabled .calendar-cell-title:is([data-state=available],[data-state=booked]){transform:translateY(-2px)}
-}
-.student-home.math-notebook #dashboard :is(#calendar-days,.old-leaf) button:focus-visible {outline:2px solid var(--key);outline-offset:-2px;border-radius:12px}
-/* Paper and sticky notes */
-body.student-home.math-notebook:has(#dashboard){
- background:var(--back);--button-text:#fff;--full-fg:#803e52;--full-tile:#fffdfdee;
- --back:#f8f1e7;--paper:#fffdf8;--rule:#ede2d4;--ink:#442e35;--sub:#78625d;
- --key:#923345;--button:#96293e;--wash:#fce8e4;--active-bg:#ffedb8;--active-fg:#653b13;--active-h:#ffdf7b;--active-edge:#e7bd64;
- --ok-bg:#cbefeb;--ok-fg:#13564f;--ok-edge:#93cfc8;--mute-date:#998e87;--mute-fg:#7a716d;--mute-bg:#f5f1ec;
- --no-bg:#f4efec;--no-line:#dcd0c4;--no-fg:#847270;--stamp:#b32348;--full-bg:#fff1f3;--full-line:#ffdee3;--full-border:#f9c1cc;
-}
-.student-home.math-notebook #dashboard #calendar{background-image:radial-gradient(#96734822 .7px,transparent 1px);background-size:14px 14px}
-.student-home.math-notebook #home-legend-available::before{background:#ffd260}
-.student-home.math-notebook #home-legend-booked::before{background:#65bfaf}
-.student-home.math-notebook #booking-subnav button[aria-pressed=true]::after{height:6px;background:#f9cc64;transform:rotate(-2deg);border-radius:70% 5% 55% 5%}
-.student-home.math-notebook .calendar-weekdays{overflow:visible;margin-top:21px}
-.student-home.math-notebook .calendar-weekdays>span{
- overflow:visible;margin:0 7px;border:1px solid #856c5b20;border-radius:8px;box-shadow:0 3px 2px #6b38110b,0 .9px #8969521c;transform:rotate(var(--tilt,-1deg));
- background:linear-gradient(150deg,#fff5,transparent 90%),var(--wash-day);height:83px;
-}
-.student-home.math-notebook .calendar-weekdays>span:nth-of-type(even){--tilt:1.35deg}
-.student-home.math-notebook .calendar-weekdays>span:nth-of-type(3){--tilt:-.2deg}
-.student-home.math-notebook .calendar-weekdays>span::before{display:none}
-.student-home.math-notebook .calendar-weekdays .tape{
- display:block;position:absolute;top:-7px;left:31%;width:38%;height:15px;transform:rotate(-4deg);background:repeating-linear-gradient(55deg,#fff9 0 4px,transparent 4px 8px),var(--wash-day);border-inline:1px dashed #875f2826;box-shadow:0 1px 1px #65431118;opacity:.91
-}
-.student-home.math-notebook .calendar-weekdays .pet{
- width:min(49%,95px);right:4%;bottom:10%;overflow:visible;filter:drop-shadow(1.5px 0 0 white) drop-shadow(-1.5px 0 0 white) drop-shadow(0 -1.5px 0 white) drop-shadow(0 2px 0 white) drop-shadow(.5px 2px 1px #48332730);
-}
-.student-home.math-notebook .calendar-weekdays .doodle{
- display:block;bottom:auto;top:8%;right:4%;width:min(11%,19px);transform:rotate(10deg)
-}
-.student-home.math-notebook .weekday-word{position:relative}
-.student-home.math-notebook .weekday-word::after{
- content:'';position:absolute;inset:auto -2px -4px;transform:rotate(-4deg);border-radius:50% 10% 55% 17%;height:4px;background:var(--day);opacity:.31
-}
-.student-home.math-notebook #dashboard :is(#calendar-days,.old-leaf) {padding-top:12px}
-/* Draw rules across partial weeks and the empty fifth week without adding dates. */
-.student-home.math-notebook #dashboard :is(#calendar-days,.old-leaf) {
-  border-bottom:0;
-}
-.student-home.math-notebook #dashboard :is(#calendar-days,.old-leaf)::before {
-  content:"";
-  position:absolute;
-  grid-area:1 / 1 / -1 / -1;
-  inset:0;
-  pointer-events:none;
-  background:linear-gradient(transparent calc(100% - 1px),#d6e0e7 0) 0 0 / 100% var(--week-height);
-}
-.student-home.math-notebook #dashboard :is(#calendar-days,.old-leaf) .calendar-cell {
-  margin-bottom:0;
-  border-bottom:0;
-}
-.student-home.math-notebook #dashboard .calendar-cell-title {padding-block:4px}
-.student-home.math-notebook #dashboard .calendar-cell:has(.calendar-cell-title + .calendar-cell-title) {
-  gap:3px;
-  padding-block:4px;
-}
-.student-home.math-notebook #dashboard .calendar-cell:has(.calendar-cell-title + .calendar-cell-title) .calendar-cell-title {
+/* Student Checkpoint Math. Empty months have the same five ruled weeks. */
+.student-home.math-notebook #calendar-days {
+  --week-height:120px;
+  position:relative;
   min-height:0;
-  padding-block:1px;
-  gap:0;
-  font-size:min(13px,18cqi);
+  grid-template-rows:repeat(5,var(--week-height));
+  grid-auto-rows:var(--week-height);
+  border:0;
+  background:linear-gradient(transparent calc(100% - 1px),var(--line) 0) 0 0 / 100% var(--week-height);
 }
-.student-home.math-notebook #dashboard .calendar-cell:has(.calendar-cell-title + .calendar-cell-title) .calendar-cell-title > :first-child {
+.student-home.math-notebook #dashboard #calendar-days .calendar-cell {
+  border:0; margin:0; padding:9px 5px; gap:5px;
+  font-size:16px; font-weight:580; color:#2d2020; container-type:inline-size;
+}
+.student-home.math-notebook #dashboard #calendar-days .calendar-cell:enabled:hover { background:#f9f2e868 }
+.math-notebook #calendar-days .calendar-cell > span:first-child {
+  min-width:29px; line-height:29px; border-radius:50%; font-variant-numeric:tabular-nums;
+}
+.math-notebook #calendar-days .calendar-cell[aria-pressed=true]:not([aria-current]) > span:first-child { box-shadow:none }
+.math-notebook #calendar-days .calendar-cell[aria-current=date] > span:first-child { color:white; background:var(--navy) }
+.math-notebook #calendar-days .calendar-cell-title {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:2px; padding:1px 5px; width:min(178px,100%); min-height:65px;
+  color:var(--fg,#455478); background:var(--wash,#e9edf5); border:1px solid var(--edge,transparent);
+  border-radius:9px; font-size:15px; font-weight:710; line-height:1.37;
+}
+.math-notebook #calendar-days [data-state=available] { --fg:#704508; --wash:#fff2cd; --edge:#efcf7b }
+.math-notebook #calendar-days [data-state=booked] { --fg:#185b4c; --wash:#e3f3eb; --edge:#a1d2bf }
+.math-notebook #calendar-days [data-state=full] { --fg:#902838; --wash:#fbe8e9; --edge:#e8b9bd; box-shadow:none }
+.math-notebook #calendar-days [data-state=cancelled] { --fg:#7a6d66; --wash:#f3f0eb; --edge:#ddd4ce }
+.math-notebook #calendar-days [data-state=past] { --fg:#737270; --wash:#f6f6f5 }
+.math-notebook #calendar-days [data-state=full] > :first-child::before { content:"⊖ " }
+.math-notebook #calendar-days .calendar-full::before,.math-notebook #calendar-days .calendar-full-stamp { display:none }
+.math-notebook #calendar-days .calendar-full > span:first-child { justify-content:center }
+.math-notebook #calendar-days .calendar-cell-title > :first-child { text-wrap:balance }
+.math-notebook #calendar-days .calendar-slot-hours { font-size:13px; line-height:1.3; letter-spacing:0 }
+.math-notebook #calendar-days .calendar-cell:has(.calendar-cell-title + .calendar-cell-title) { gap:3px; padding-block:4px }
+.math-notebook #calendar-days .calendar-cell:has(.calendar-cell-title + .calendar-cell-title) .calendar-cell-title {
+  min-height:0; gap:0; font-size:min(13px,18cqi);
+}
+.math-notebook #calendar-days .calendar-cell:has(.calendar-cell-title + .calendar-cell-title) .calendar-cell-title > :first-child {
   -webkit-line-clamp:1;
 }
-.student-home.math-notebook .calendar-cell[aria-current=date]>span:first-child{background:transparent;color:var(--key);font-weight:800;position:relative}
-.student-home.math-notebook .calendar-cell-title[data-state=available]>:first-child::before {color:#976115}
-.student-home.math-notebook #dashboard .calendar-cell-title:is([data-state=available],[data-state=booked]){
- border-radius:4px 5px 1px 5px;box-shadow:0 2px 2px #83694616;position:relative;
- background:linear-gradient(135deg,#fff4,transparent 80%),var(--active-bg);clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)
+.math-notebook #calendar-days .calendar-cell:enabled:hover [data-state=available] { --wash:#ffe7a0; --edge:#d69d26 }
+.math-notebook #calendar .calendar-weekdays {
+  background:#f6eee3; padding:11px 0; color:#643d34; font-weight:630;
+  text-align:center; font-size:15px; margin:18px 0 0; gap:0;
 }
-.student-home.math-notebook #dashboard .calendar-cell-title[data-state=booked]{background:var(--ok-bg)}
-.student-home.math-notebook #dashboard .calendar-cell-title:is([data-state=available],[data-state=booked])::after{
- content:"";position:absolute;bottom:0;right:0;width:10px;height:10px;box-shadow:-1px -1px 2px #5522000a;border-top-left-radius:2px;background:var(--active-edge)
+.math-notebook #calendar .calendar-weekdays span+span { border-left:1px solid #e8d9c6 }
+.math-notebook #calendar #calendar-month { font-weight:685; font-size:24px; color:#2d2020 }
+.math-notebook #calendar #calendar-month::before { display:none }
+.math-notebook #calendar .calendar-heading .secondary { color:var(--navy); border-color:#e4d5c4; background:var(--cream); border-radius:9px }
+.math-notebook #calendar .calendar-heading .secondary:enabled:hover { background:#f7eada }
+.math-notebook #calendar .home-legend { gap:8px 23px; margin-top:19px; color:#66554d; font-weight:500; font-size:14px }
+.math-notebook #calendar .home-legend span::before { width:9px; height:9px; border-radius:50% }
+.math-notebook #calendar #home-legend-available::before { background:#edb11c }
+.math-notebook #calendar #home-legend-booked::before { background:#399679 }
+.math-notebook #calendar #home-legend-full::before { background:#b82c43 }
+.math-notebook #calendar #home-legend-cancelled::before { background:#9b9086 }
+@container (max-width:150px) {
+  .math-notebook #calendar-days .calendar-cell-title { font-size:14px; padding-inline:2px }
+  .math-notebook #calendar-days .calendar-slot-hours { font-size:12px }
 }
-.student-home.math-notebook #dashboard .calendar-cell-title[data-state=booked]::after{background:var(--ok-edge)}
-.student-home.math-notebook #dashboard .calendar-cell:enabled:hover .calendar-cell-title[data-state=available]{background:var(--active-h)}
-.student-home.math-notebook .calendar-full::before,.student-home.math-notebook .calendar-cell-title {border-radius:5px}
-@media(max-width:1020px){
- .student-home.math-notebook .calendar-weekdays>span{margin:0 5px;padding-left:7%;height:clamp(62px,8.5vw,80px)}
- .student-home.math-notebook .calendar-weekdays .pet{right:2%;width:48%}
+@container (max-width:105px) {
+  .math-notebook #calendar-days .calendar-cell-title { font-size:clamp(10px,17cqi,12px); padding-inline:1px; border-radius:7px }
+  .math-notebook #calendar-days .calendar-slot-hours { font-size:clamp(8px,16cqi,11.5px); letter-spacing:-.025em }
+  .math-notebook #calendar-days .calendar-cell-title > :first-child { -webkit-line-clamp:3 }
+  .math-notebook #calendar-days .calendar-cell-title .long-lesson-name { font-size:clamp(9px,15cqi,11px) }
 }
-@media(max-width:640px){
- .student-home.math-notebook .calendar-weekdays{margin-top:18px}
- .student-home.math-notebook .calendar-weekdays>span{margin:0 3px;height:clamp(74px,20vw,90px);padding:10px 0 0;border-radius:6px}
- .student-home.math-notebook .calendar-weekdays .tape{height:10px;top:-4px;width:48%;left:26%}
- .student-home.math-notebook .calendar-weekdays .doodle{top:44%;right:3%;width:17%}
- .student-home.math-notebook .calendar-weekdays .pet{width:min(85%,71px);max-height:54%;bottom:10%;right:50%}
- .student-home.math-notebook .weekday-word::after{height:3px;bottom:-1px}
- .student-home.math-notebook #dashboard :is(#calendar-days,.old-leaf){padding-top:6px}
- .student-home.math-notebook #dashboard .calendar-cell-title:is([data-state=available],[data-state=booked]){clip-path:polygon(0 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%)}
- .student-home.math-notebook #dashboard .calendar-cell-title:is([data-state=available],[data-state=booked])::after{width:6px;height:6px}
+@container (max-width:85px) {
+  .math-notebook #calendar-days [data-state]:has(.calendar-slot-hours) > :first-child::before { content:none }
+  .math-notebook #calendar-days .calendar-cell-title:where([data-state=available],[data-state=booked],[data-state=full]) { position:relative }
+  .math-notebook #calendar-days :where([data-state=available],[data-state=booked],[data-state=full])::before {
+    position:absolute; top:-7px; right:3px; background:var(--fg); color:white;
+    border-radius:50%; width:14px; height:14px; line-height:14px; font-size:11px;
+  }
+  .math-notebook #calendar-days [data-state=available]::before { content:"+" }
+  .math-notebook #calendar-days [data-state=booked]::before { content:"✓" }
+  .math-notebook #calendar-days [data-state=full]::before { content:"−" }
+  .math-notebook #calendar-days .calendar-cell:has(.calendar-cell-title + .calendar-cell-title) [data-state]::before { display:none }
 }
+@media(max-width:660px) {
+  .student-home.math-notebook #dashboard #calendar { padding:14px 5px }
+  .math-notebook #calendar .calendar-heading { margin:0 5px }
+  .math-notebook #calendar #calendar-month { font-size:18px }
+  .math-notebook #calendar .calendar-weekdays { font-size:12px; margin:13px 0 0; padding:9px 0 }
+  .student-home.math-notebook #dashboard #calendar-days .calendar-cell { font-size:14px; padding:9px 1px }
+  .math-notebook #calendar-days .calendar-cell > span:first-child { min-width:25px; line-height:25px }
+  .math-notebook #calendar .home-legend { font-size:11px; gap:5px 9px }
+  .math-notebook #calendar .home-legend span { gap:4px }
+  .math-notebook #calendar .home-legend span::before { width:7px; height:7px }
+}
+.student-home.math-notebook #home-day { background:#fffdf9; color:#2d2020 }
+.student-home.math-notebook #home-day .booking-mode-form button { background:#ffc629; color:#48260d; border-color:#efbe34 }
+.student-home.math-notebook #home-day #calendar-status:has(.booking-check) { color:#185b4c }
 
 
-/* Fit the weekday drawings to the calendar column beside the student's agenda. */
-.student-home.math-notebook #dashboard .booking-panel.card{container:booking / inline-size}
-@container booking (min-width:480px) and (max-width:800px) {
- .student-home.math-notebook #booking-subnav ~ #calendar{padding:17px 16px}
- .student-home.math-notebook #booking-subnav{padding-inline:21px;gap:24px}
- .student-home.math-notebook #booking-subnav button{gap:6px;font-size:15px;min-height:57px}
- .student-home.math-notebook #calendar #calendar-month{font-size:22px}
- .student-home.math-notebook .calendar-weekdays>span{padding-left:7%;height:70px}
- .student-home.math-notebook .calendar-weekdays .weekday-word{font-size:clamp(13px,2.11cqw,16px)}
- .student-home.math-notebook .calendar-weekdays .weekday-word small{font-size:9px}
- .student-home.math-notebook .calendar-weekdays>span{height:69px;margin-inline:5px;padding-left:7%}
-}
-@container booking (min-width:480px) and (max-width:650px) {
- .student-home.math-notebook .calendar-weekdays>span{height:60px}
- .student-home.math-notebook #booking-subnav{gap:14px;justify-content:space-between;padding-inline:15px}
- .student-home.math-notebook #booking-subnav button{font-size:14px;gap:4px}
- .student-home.math-notebook #booking-subnav button svg{display:none}
- .student-home.math-notebook #booking-subnav ~ #calendar{padding-inline:10px}
- .student-home.math-notebook .calendar-weekdays>span{margin-inline:4px;height:60px}
-}
-.student-home.math-notebook #home-task img {height:auto}
-
-/* The moving parts are separate paths in the weekday illustrations. */
-.student-home.math-notebook .calendar-weekdays>span{cursor:pointer;touch-action:manipulation;user-select:none}
-.student-home.math-notebook .calendar-weekdays>span:focus-visible{outline:3px solid #912841;outline-offset:2px}
-.student-home.math-notebook .calendar-weekdays .open-eye{transform-box:fill-box;transform-origin:50% 50%}
-.student-home.math-notebook .calendar-weekdays .closed-eye{opacity:0}
-.student-home.math-notebook .calendar-weekdays .face-motion{transform-origin:55px 68px}
-.student-home.math-notebook .calendar-weekdays .ear{transform-origin:28px 30px}
-.student-home.math-notebook .calendar-weekdays .accessory{transform-origin:55px 43px}
-.student-home.math-notebook .calendar-weekdays .doodle{transform-origin:center}
-@keyframes tuck-eye{0%,17%,86%,100%{transform:scaleY(1);opacity:1}30%,70%{transform:scaleY(.08);opacity:0}}
-@keyframes eye-arc{0%,25%,78%,100%{opacity:0}30%,68%{opacity:1}}
-@keyframes cheeky{0%,100%{transform:rotate(0)}30%,56%{transform:translate(0,-2px) rotate(7deg)}78%{transform:rotate(-1.6deg)}}
-@keyframes curious{0%,100%{transform:none}29%,55%{transform:translate(-2px,-2px) rotate(-19deg)}83%{transform:rotate(3deg)}}
-@keyframes peek{0%,100%{transform:none}23%{transform:translateY(2px)}46%,65%{transform:translateY(-3px)}}
-@keyframes glasses{0%,100%{transform:none}25%{transform:translateY(5px) rotate(4deg)}40%{transform:translateY(4px) rotate(4deg)}58%{transform:translateY(-4px) rotate(-3deg)}74%{transform:translateY(1px)}}
-@keyframes flick{0%,100%{transform:none}18%{transform:rotate(-28deg)}33%{transform:rotate(8deg)}52%{transform:rotate(-19deg)}74%{transform:rotate(4deg)}}
-@keyframes celebrate{0%,100%{transform:none}14%{transform:translateY(1px)}32%{transform:translateY(-5px) rotate(-5deg)}52%{transform:translateY(-1px) rotate(2deg)}68%{transform:translateY(-4px) rotate(2deg)}}
-@keyframes toss{0%,100%{transform:none}35%{transform:translateY(-6px) rotate(-8deg)}60%{transform:translateY(1px) rotate(5deg)}78%{transform:translateY(-2px)}}
-@keyframes doodle-pop{0%,100%{opacity:1;transform:scale(1) rotate(10deg)}20%{transform:scale(.7) rotate(-10deg)}48%{transform:scale(1.25) rotate(18deg)}75%{transform:scale(1) rotate(-2deg)}}
-.week-wave .merry .open-eye{animation:tuck-eye .95s both}
-.week-wave .merry .closed-eye{animation:eye-arc .95s both}
-.week-wave:not(:nth-of-type(1)) .blink .open-eye{animation:tuck-eye .22s .42s both}
-.week-wave:nth-of-type(1) .face-motion{animation:cheeky .95s both}
-.week-wave:nth-of-type(2) .face-motion{animation:curious 1.2s both}
-.week-wave:nth-of-type(3) .face-motion{animation:peek 1.1s both}
-.week-wave:nth-of-type(3) .accessory{animation:glasses 1.1s both}
-.week-wave:nth-of-type(4) .ear{animation:flick .73s both}
-.week-wave:nth-of-type(4) .ear-1{animation-delay:.14s}
-.week-wave:nth-of-type(5) .face-motion{animation:celebrate 1.03s both}
-.week-wave:nth-of-type(5) .accessory{animation:toss 1.03s both}
-.student-home.math-notebook .calendar-weekdays .week-wave .doodle{animation:doodle-pop .95s ease both}
-.student-home.math-notebook .calendar-cell:focus-visible .calendar-cell-title[data-state=available]{transform:translateY(-4px) rotate(-2deg);background:var(--active-h)!important}
-.student-home.math-notebook :is(#calendar-days,.old-leaf) .calendar-cell:enabled:has([data-state=available]){transition:filter .18s ease;touch-action:manipulation}
-.student-home.math-notebook :is(#calendar-days,.old-leaf) .calendar-cell:enabled:is(:focus-visible,:active):has([data-state=available]){filter:drop-shadow(0 5px 3px #6c402622)}
-.student-home.math-notebook :is(#calendar-days,.old-leaf) .calendar-cell:enabled:active .calendar-cell-title[data-state=available]{transform:translateY(-3px) rotate(1deg)}
-@media(hover:hover) and (pointer:fine){
- .student-home.math-notebook :is(#calendar-days,.old-leaf) .calendar-cell:enabled:hover:has([data-state=available]){filter:drop-shadow(0 5px 3px #6c40262a)}
- .student-home.math-notebook :is(#calendar-days,.old-leaf) .calendar-cell:enabled:hover .calendar-cell-title[data-state=available]{transform:translateY(-4px) rotate(-1.8deg)}
-}
-.student-home.math-notebook .calendar-cell[aria-current=date]>span:first-child::before,
-.student-home.math-notebook :is(#calendar-days,.old-leaf) .calendar-cell-title[data-state=booked]>:first-child::before{content:none}
-.a2-today{position:absolute;inset:-2px -5px;width:calc(100% + 10px);height:calc(100% + 4px);overflow:visible;pointer-events:none}
-.a2-tick{display:inline-block;vertical-align:-.1em;width:1.02em;height:1em;overflow:visible;margin-right:.17em;color:#00785f}
-@container(max-width:78px){.a2-tick{width:.85em;margin-right:.06em}}
-@keyframes pen{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-@keyframes note-saved{0%{background-color:var(--active-bg);transform:translateY(-3px) rotate(-1.8deg)}72%{background-color:var(--ok-bg);transform:translateY(1px) rotate(.45deg)}100%{transform:none}}
-@keyframes ink-stamp{
- 0%{opacity:0;transform:translateY(-9px) scale(1.84) rotate(-17deg)}
- 47%{opacity:1;transform:translateY(2px) scale(.84) rotate(-5deg)}
- 68%{transform:translateY(-1px) scale(1.08) rotate(-9deg)}
- 84%{transform:scale(.98) rotate(-7deg)}
-}
-.pen-run path{stroke-dasharray:1;animation:pen .87s cubic-bezier(.45,.1,.28,.95) .07s backwards}
-.note-saved .a2-tick path{stroke-dasharray:1;animation:pen .48s ease-in-out .23s backwards}
-.student-home.math-notebook #dashboard .calendar-cell-title.note-saved[data-state=booked]{animation:note-saved .7s ease-in-out backwards;background-image:none}
-.student-home.math-notebook #dashboard .calendar-full-stamp.ink-stamp{animation:ink-stamp .55s cubic-bezier(.26,.64,.44,1) backwards}
-.student-home.math-notebook #calendar :is(#calendar-days,.old-leaf){position:relative}
-.student-home.math-notebook #calendar .calendar-grid-content{position:relative}
-.student-home.math-notebook #calendar .a2-turning{position:relative;isolation:isolate;overflow:clip;overflow-clip-margin:4px;perspective:1100px}
-.student-home.math-notebook #calendar .a2-turning :is(#calendar-days,.old-leaf){backface-visibility:hidden}
-.student-home.math-notebook #calendar .a2-turning .old-leaf{position:absolute;inset:0 0 auto;z-index:2;pointer-events:none;border-radius:8px;background-color:var(--paper);background-image:radial-gradient(#96734822 .7px,transparent 1px);background-size:14px 14px;backface-visibility:hidden;box-shadow:3px 3px 14px #69472220}
-.student-home.math-notebook #calendar .a2-turning .old-leaf::after{content:"";pointer-events:none;position:absolute;inset:0;border-radius:8px;background:linear-gradient(var(--fold-angle,90deg),#6a423326,transparent 8%,#fffc 74%,#dfd2bf6b);opacity:0;animation:a2-shade .46s both}
-@keyframes a2-shade {0%{opacity:0}70%{opacity:.75}100%{opacity:.9}}
 .student-home.math-notebook #home-day .a2-actions{display:flex;gap:9px;margin:16px 0 0;flex-wrap:wrap}
 .student-home.math-notebook #home-day .a2-actions button{display:block;margin:0;flex:1 0 146px;background:#8b2635;border:1px solid #8b2635;font-weight:660;color:white;min-height:44px;border-radius:12px;padding:8px 7px}
 .student-home.math-notebook #home-day .a2-actions .a2-back{background:white;color:#852234;border-color:#e3c9c4}
@@ -538,16 +170,6 @@ body.student-home.math-notebook:has(#dashboard){
  #upcoming-appointments .exam-action{font-size:14px;margin-top:10px}
  .app-exam{margin-block:9px;padding-top:8px}
 }
-@media(prefers-reduced-motion:reduce){
- body.student-home.math-notebook #calendar *,body.student-home.math-notebook #calendar *::before,body.student-home.math-notebook #calendar *::after{animation:none!important;transition:none!important}
- body.student-home.math-notebook :is(#calendar-days,.old-leaf) .calendar-cell-title{transform:none!important}
-}
-
-/* Preserve the current grid footprint during the turn. */
-.a2-leaf:not(.a2-turning) { display:contents }
-.a2-turning .old-leaf { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 }
-.student-home.math-notebook .calendar-weekdays .weekday-word { pointer-events:none }
-.student-home.math-notebook .calendar-weekdays .pet { pointer-events:none }
 .student-home.math-notebook #home-day:has(.booking-check) .calendar-exam { display:none }
 .student-home.math-notebook #upcoming-appointments .app-head { flex-wrap:wrap }
 #upcoming-appointments .app-item .app-when { margin-block:3px 8px }

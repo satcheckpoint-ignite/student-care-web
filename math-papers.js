@@ -1,5 +1,3 @@
-import { stickers } from './math-stickers.js?v=1';
-
 const text = (th, en) => document.documentElement.lang === 'en' ? en : th;
 function add(parent, tag, value = '', className = '') {
   const node = document.createElement(tag);
@@ -31,35 +29,37 @@ export function groupPapers(rows) {
   return { tips, groups, years };
 }
 
-function yearPage(parent, year, index) {
-  const sheet = add(parent, 'section', '', 'pp-sheet pp-tone-' + index % 3);
-  const tab = add(add(sheet, 'h2'), 'button', '', 'pp-tab');
-  tab.type = 'button';
-  tab.id = 'paper-tab-' + year;
-  add(tab, 'span', '', 'pp-tape');
-  // Use a separate SVG clip path for each year, even when the same pet appears on the calendar.
-  const pet = add(tab, 'span', '', 'pp-pet');
-  pet.setAttribute('aria-hidden', 'true');
-  pet.innerHTML = stickers[index % stickers.length].replaceAll(/fur\d+/g, 'paper-fur-' + year);
-  add(tab, 'span', year, 'pp-year');
-  add(tab, 'span', '', 'pp-fold');
-  const panel = add(sheet, 'div', '', 'pp-foldout');
-  panel.id = 'paper-list-' + year;
-  panel.setAttribute('role', 'region');
-  panel.setAttribute('aria-labelledby', tab.id);
-  tab.setAttribute('aria-controls', panel.id);
-  function expand(open) {
-    panel.inert = !open;
-    tab.setAttribute('aria-expanded', String(open));
-  }
-  expand(index === 0);
-  tab.onclick = () => {
-    expand(panel.inert);
-    if (!panel.inert && tab.getBoundingClientRect().bottom > innerHeight - 175) {
-      tab.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-    }
+function yearControls(target) {
+  const controls = add(target, 'div', '', 'paper-controls');
+  target.prepend(controls);
+  const heading = add(controls, 'h2', text('เลือกปีข้อสอบ', 'Select a year'));
+  heading.id = 'paper-years';
+  const years = add(controls, 'div', '', 'paper-years');
+  years.setAttribute('role', 'group');
+  years.setAttribute('aria-labelledby', heading.id);
+  let selected;
+  return year => {
+    const tab = add(years, 'button', year, 'pp-tab');
+    tab.id = 'paper-tab-' + year;
+    tab.type = 'button';
+    const page = add(target, 'section', '', 'pp-page');
+    page.id = 'paper-list-' + year;
+    tab.setAttribute('aria-controls', page.id);
+    tab.setAttribute('aria-pressed', 'false');
+    page.setAttribute('aria-labelledby', tab.id);
+    page.hidden = true;
+    tab.onclick = () => {
+      if (selected) {
+        selected.tab.setAttribute('aria-pressed', 'false');
+        selected.page.hidden = true;
+      }
+      tab.setAttribute('aria-pressed', 'true');
+      page.hidden = false;
+      selected = { tab, page };
+    };
+    if (!selected) tab.onclick();
+    return page;
   };
-  return add(add(panel, 'div', '', 'pp-crop'), 'div', '', 'pp-page');
 }
 
 function paperLink(parent, row, student) {
@@ -78,7 +78,7 @@ function paperLink(parent, row, student) {
 
 function paperTitle(line, title) {
   const file = add(line, 'span', '', 'pp-file');
-  file.innerHTML = '<svg aria-hidden="true" viewBox="0 0 36 40" stroke="#96602d" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M6 4h17l8 8v21a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z" fill="#fffdf5"/><path d="M23 4v6q0 2 2 2h6" fill="#ffdc7b"/><path stroke="#db9a46" d="M10 16h13M10 22h13M10 28h8"/><path stroke="#bca581" d="M8.5 11.1h6"/></svg>';
+  file.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h9l5 5v14H5ZM14 2v6h5M9 12h6m-6 4h6"/></svg>';
   const prefix = title.match(/^SAT Math\s+/i)?.[0] || '';
   const name = add(line, 'span', prefix, 'pp-name');
   add(name, 'b', title.slice(prefix.length));
@@ -87,8 +87,9 @@ function paperTitle(line, title) {
 export function renderPapers(target, rows, student) {
   const { tips, groups, years } = groupPapers(rows);
   if (student) {
-    const list = document.getElementById('paper-advice');
-    list.replaceChildren();
+    const guide = add(target, 'details', '', 'paper-guide');
+    add(guide, 'summary', text('แนะนำวิธีฝึกก่อนเริ่มทำ', 'Practice tips'));
+    const list = add(guide, 'ol');
     const advice = tips.length ? tips : [
       text('เตรียมกระดาษทดและดินสอไว้ข้างตัว', 'Keep some scratch paper and a pencil handy.'),
       text('จับเวลาแยกแต่ละ Module แล้วจดเลขข้อที่อยากกลับมาทวน', 'Time each module and mark the questions you want to revisit.'),
@@ -100,7 +101,8 @@ export function renderPapers(target, rows, student) {
     add(intro, 'summary', 'แนะนำวิธีฝึกก่อนเริ่มทำ');
     for (const tip of tips) add(intro, 'p', tip, 'paper-note');
   }
-  // Keep the source order of the files and their notes. Only sort year headings in the student notebook.
+  // Preserve the source order of files and notes within each year.
+  const chooseYear = student && years.length ? yearControls(target) : null;
   const headings = [...groups.keys()];
   let nextYear = 0;
   for (const key of headings) {
@@ -108,7 +110,7 @@ export function renderPapers(target, rows, student) {
     const heading = student && yearly ? years[nextYear++] : key;
     let page = target;
     if (student && yearly) {
-      page = yearPage(target, heading, nextYear - 1);
+      page = chooseYear(heading);
     } else if (yearly) {
       page = add(target, 'details', '', 'paper-year');
       add(page, 'summary', heading);
