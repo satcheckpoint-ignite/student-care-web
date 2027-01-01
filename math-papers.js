@@ -63,23 +63,25 @@ function yearPage(parent, year, index) {
 }
 
 function paperLink(parent, row, student) {
-  const link = add(parent, 'a');
+  const line = student ? add(parent, 'div', '', 'pp-row') : parent;
+  const title = row.title || text('ข้อสอบ', 'Paper');
+  if (student) paperTitle(line, title);
+  const link = add(line, 'a', student ? text('เปิดข้อสอบ', 'Open paper') : title);
   link.href = row.url;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
-  const title = row.title || text('ข้อสอบ', 'Paper');
-  if (!student) {
-    link.textContent = title;
-    return;
+  if (student) {
+    link.className = 'pp-open';
+    link.setAttribute('aria-label', text('เปิดข้อสอบ ', 'Open paper ') + title + text(' ในแท็บใหม่', ' in a new tab'));
   }
-  link.className = 'pp-link';
-  const file = add(link, 'span', '', 'pp-file');
+}
+
+function paperTitle(line, title) {
+  const file = add(line, 'span', '', 'pp-file');
   file.innerHTML = '<svg aria-hidden="true" viewBox="0 0 36 40" stroke="#96602d" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M6 4h17l8 8v21a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z" fill="#fffdf5"/><path d="M23 4v6q0 2 2 2h6" fill="#ffdc7b"/><path stroke="#db9a46" d="M10 16h13M10 22h13M10 28h8"/><path stroke="#bca581" d="M8.5 11.1h6"/></svg>';
   const prefix = title.match(/^SAT Math\s+/i)?.[0] || '';
-  const name = add(link, 'span', prefix, 'pp-name');
+  const name = add(line, 'span', prefix, 'pp-name');
   add(name, 'b', title.slice(prefix.length));
-  add(link, 'span', text('เปิดข้อสอบ', 'Open paper'), 'pp-open');
-  link.setAttribute('aria-label', text('เปิดข้อสอบ ', 'Open paper ') + title + text(' ในแท็บใหม่', ' in a new tab'));
 }
 
 export function renderPapers(target, rows, student) {

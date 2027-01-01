@@ -99,30 +99,30 @@ body.student-home:has(.paper-hero) { background: #faf6ee; }
 /* One ruled line per paper at every width. */
 .pp-page { border-radius: 17px; border: 1px solid #e8dccc; overflow: hidden; background: #fffefa; }
 .pp-crop .pp-page { border-radius: inherit; border-top: none; }
-#paper-links a.pp-link {
+.pp-row {
   position: relative; display: flex; align-items: center; gap: 13px;
   min-height: 67px; line-height: 1.35; width: 100%; padding: 10px 22px 10px 58px;
-  text-align: left; font-size: 16px; font-weight: 520; color: #554344; text-decoration: none;
-  margin: 0; border: none; border-radius: 0;
+  text-align: left; font-size: 16px; font-weight: 520; color: #554344;
   background: linear-gradient(90deg,transparent 39px,#efa7a68a 39px 40px,transparent 40px);
 }
-.pp-link::before {
+.pp-row::before {
   content: ""; position: absolute; background: #f4ede2; box-shadow: inset 0 2px 2px #61340726,0 1px white;
   left: 16px; top: calc(50% - 5px); border-radius: 50%; width: 10px; height: 10px;
 }
-#paper-links .pp-page > a.pp-link:not(:first-child) { border-top: 1px solid #e1e6e8; }
+.pp-row:not(:first-child) { border-top: 1px solid #e1e6e8; }
 .pp-page .paper-note { margin: 0; padding: 10px 20px; color: #645655; background: #fff9ec; }
-.pp-name { min-width: 0; }
+.pp-name { min-width: 0; overflow-wrap: anywhere; }
 .pp-name b { font-weight: 670; color: #392e32; }
 .pp-file { flex: none; transform: rotate(-5deg); }
 .pp-file svg { display: block; width: 24px; height: 29px; }
-.pp-open {
+#paper-links .pp-open {
   display: flex; align-items: center; gap: 6px; white-space: nowrap; justify-content: center;
-  margin-left: auto; font-weight: 660; color: #871f32; font-size: 14px; background: #fff2d3;
+  flex: none; margin: 0 0 0 auto; text-decoration: none;
+  font-weight: 660; color: #871f32; font-size: 14px; background: #fff2d3;
   border: 1px solid #f4deb1; padding: 8px 13px; border-radius: 11px; min-height: 39px;
 }
 .pp-open::after { content: "↗"; font: 17px/1 system-ui,sans-serif; }
-:is(.pp-tab,.pp-link,#paper-tips):focus-visible { outline: 3px solid #911b3c; outline-offset: -3px; }
+:is(.pp-tab,.pp-open,#paper-tips):focus-visible { outline: 3px solid #911b3c; outline-offset: -3px; }
 #paper-guide {
   box-shadow: 0 20px 75px #3e172531; border: 1px solid #e7dccc; padding: clamp(20px,4vw,32px);
   border-radius: 22px; background: #fffdf8; color: #3f3031; width: min(480px,92vw);
@@ -140,15 +140,14 @@ body.student-home:has(.paper-hero) { background: #faf6ee; }
 
 @media (hover:hover) {
   .pp-tab:not(:disabled):hover { filter: saturate(1.2); }
-  #paper-links .pp-link:hover { background-color: #fff7e6; }
-  .pp-link:hover .pp-open, #home-hero #paper-tips:hover { background: #ffdb75; border-color: #f4bf49; }
-  .pp-link:hover .pp-open::after { transform: translate(1px,-1px); }
+  #paper-links .pp-open:hover, #home-hero #paper-tips:hover { background: #ffdb75; border-color: #f4bf49; }
+  .pp-open:hover::after { transform: translate(1px,-1px); }
 }
 @media (prefers-reduced-motion:no-preference) {
   .pp-tab { transition: border-radius .25s, filter .22s; }
   .pp-fold::before { transition: transform .3s; }
   .pp-foldout { transition: grid-template-rows .34s cubic-bezier(.33,.77,.21,.99); }
-  .pp-link, .pp-open { transition: background-color .2s; }
+  .pp-open { transition: background-color .2s; }
   .pp-open::after { transition: transform .2s; }
   .pp-tab:is(:hover,:focus-visible) .pet { animation: pp-nod .7s ease; }
   .pp-tab:hover .open-eye { animation: pp-blink .65s ease; }
@@ -160,11 +159,11 @@ body.student-home:has(.paper-hero) { background: #faf6ee; }
   #home-hero.paper-hero #home-reader { width: 39%; right: 19%; }
   .pp-tab { height: 68px; }
   .pp-pet { width: 78px; height: 57px; }
-  #paper-links a.pp-link {
+  .pp-row {
     min-height: 61px; padding: 9px 20px 9px 45px; gap: 12px;
     background-image: linear-gradient(90deg,transparent 30px,#efa7a68a 30px 31px,transparent 31px);
   }
-  .pp-link::before { left: 11px; width: 9px; height: 9px; }
+  .pp-row::before { left: 11px; width: 9px; height: 9px; }
 }
 @media (max-width:660px) {
   #home-hero.paper-hero { min-height: 122px; border-radius: 17px; }
@@ -188,27 +187,27 @@ body.student-home:has(.paper-hero) { background: #faf6ee; }
   .pp-year { font-size: 24px; }
   .pp-year::after { width: 14px; height: 15px; right: -18px; }
   .pp-fold { width: 29px; height: 29px; }
-  #paper-links a.pp-link {
+  .pp-row {
     min-height: 56px; font-size: 14px; gap: 7px; padding: 8px 10px 8px 31px;
     background-image: linear-gradient(90deg,transparent 21px,#efa7a685 21px 22px,transparent 22px);
   }
-  .pp-link::before { width: 7px; height: 7px; left: 7px; top: calc(50% - 3.5px); }
+  .pp-row::before { width: 7px; height: 7px; left: 7px; top: calc(50% - 3.5px); }
   .pp-file svg { width: 19px; height: 23px; }
-  .pp-open { padding: 6px 8px; min-height: 34px; font-size: 12.5px; gap: 3px; border-radius: 9px; }
+  #paper-links .pp-open { padding: 6px 8px; min-height: 34px; font-size: 12.5px; gap: 3px; border-radius: 9px; }
   .pp-open::after { font-size: 14px; }
 }
 @media (max-width:390px) {
-  .pp-open { padding-inline: 7px; }
-  #paper-links a.pp-link { padding-left: 29px; gap: 4px; }
+  #paper-links .pp-open { padding-inline: 7px; }
+  .pp-row { padding-left: 29px; gap: 4px; }
 }
 @media (max-width:382px) { .pp-file { display: none; } }
 @media (max-width:360px) {
-  #paper-links a.pp-link { font-size: 13px; padding-right: 6px; letter-spacing: -.18px; }
-  .pp-open { font-size: 12px; padding: 5px 6px; }
+  .pp-row { font-size: 13px; padding-right: 6px; letter-spacing: -.18px; }
+  #paper-links .pp-open { font-size: 12px; padding: 5px 6px; }
   #home-hero .pp-intro h1 { font-size: 25px; }
   .paper-hero .pp-intro { padding-left: 13px; }
 }
 @media (max-width:332px) {
-  #paper-links a.pp-link { padding-left: 27px; }
+  .pp-row { padding-left: 27px; }
   .pp-open::after { display: none; }
 }
