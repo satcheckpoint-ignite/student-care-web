@@ -1,9 +1,12 @@
+/* Every dashboard tab uses the same scene and text area. Reserve the class
+   details row across tabs when there is an upcoming Math appointment. */
+#dashboard:has(#appointments-count.practice-badge) { --class-banner-height:284px; }
 #home-hero {
   display: flex;
   align-items: center;
-  min-height: clamp(245px, 23.6vw, 307px);
+  min-height: clamp(var(--class-banner-height, 252px), 23.6vw, 307px);
 }
-.home-welcome {
+.home-welcome, .pp-intro {
   width: 45%;
   padding: 26px 0 26px clamp(24px,3vw,42px);
 }
@@ -48,25 +51,32 @@
 #home-scene.still ~ #scene-toggle .scene-pause,
 #home-scene:not(.still) ~ #scene-toggle .scene-play { display: none; }
 
-@media (max-width: 1050px) {
-  .home-welcome { width: 47%; padding-left: 23px; }
+@media (max-width: 1080px) {
   #home-hero .home-actions button { font-size: 14px; padding: 9px 12px; gap: 6px; }
+}
+@media (max-width: 1050px) {
+  .home-welcome, .pp-intro { width: 47%; padding-left: 23px; }
   #home-hero p { font-size: 15px; }
 }
 @media (min-width: 741px) and (max-width: 920px) {
-  #home-hero { min-height: 230px; }
-  .home-welcome { padding: 19px 0 19px 20px; }
+  #dashboard:has(#appointments-count.practice-badge) { --class-banner-height:252px; }
+  #home-hero { min-height: var(--class-banner-height, 230px); }
+  .home-welcome, .pp-intro { padding: 19px 0 19px 20px; }
   .home-welcome p span { display: block; }
   #home-hero .home-actions { gap: 6px; }
-  #home-hero .home-actions button { font-size: 13px; padding: 8px; }
+  #home-hero .home-actions button { font-size: 13px; padding: 8px 6px; }
 }
 @media (max-width: 740px) {
   #home-hero { flex-direction: column; align-items: stretch; min-height: 0; border-radius: 17px; }
   .home-art { position: relative; width: 100%; aspect-ratio: 2.12; }
-  .home-welcome {
+  .home-welcome, .pp-intro {
     order: 1;
+    min-height: 164px;
+    align-content: center;
     width: 100%;
     padding: 7px 20px 18px;
+  }
+  .home-welcome {
     display: grid;
     grid-template-columns: 1fr auto;
     column-gap: 12px;
@@ -87,8 +97,12 @@
   #home-hero #scene-toggle { top: 1px; left: 2px; right: auto; padding: 7px; }
 }
 @media (max-width: 540px) {
-  .home-welcome {
+  .home-welcome, .pp-intro {
+    min-height: var(--class-banner-height, 164px);
     padding: 6px 16px 15px;
+  }
+  #dashboard:has(#appointments-count.practice-badge) { --class-banner-height:192px; }
+  .home-welcome {
     display: flex;
     flex-direction: row-reverse;
     align-items: center;
@@ -115,7 +129,7 @@
   .home-actions button .home-icon { display: none; }
 }
 @media (max-width: 365px) {
-  .home-welcome { padding-inline: 10px; }
+  .home-welcome, .pp-intro { padding-inline: 10px; }
 }
 
 
@@ -131,15 +145,11 @@
   padding:0; border:0; filter:none; border-radius:0;
 }
 #home-hero #home-reader:focus-visible { outline-offset:-5px; }
-#home-hero.paper-hero .home-art { width:61%; }
 @media (min-width:741px) and (max-width: 1050px) {
   #home-hero .home-art { width:52%; }
 }
 @media (max-width:740px) {
-  #home-hero:not(.paper-hero) #home-scene { left:0; width:100%; mask-image:linear-gradient(black 90%,transparent); }
-  #home-hero.paper-hero .home-art { width:58%; right:0; }
-  #home-hero.paper-hero #home-scene { left:0; width:100%; mask-image:linear-gradient(90deg,transparent 15%,#000 32%); }
-  #home-hero.paper-hero #scene-toggle { right:0; }
+  #home-scene { mask-image:linear-gradient(black 90%,transparent); }
 }
 .avatar-scene:is(.still,.offscreen) .world *,
 body:has(dialog[open]) #home-scene .world * { animation-play-state:paused !important; }
