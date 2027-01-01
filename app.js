@@ -8,7 +8,7 @@ import { mountAdmin, resetAdmin } from './admin-ui.js?v=9';
 import { createStudentHome } from './student-home.js?v=36';
 import { renderPapers } from './math-papers.js?v=2';
 import { privacy } from './privacy.js?v=4';
-import { createAvatarPicker } from './profile-avatar.js?v=8';
+import { createAvatarPicker } from './profile-avatar.js?v=9';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=11';
 import { projectUrl, publishableKey } from './config.js';
 import { readMathDashboard, setExamAction, describeMathExam } from './math-dashboard.js?v=1';

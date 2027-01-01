@@ -84,7 +84,11 @@ if(k===0){
  front+=plant(59,378,.75,'#6aad99',true)+coffee(546,379,.81);
 }
 if(k===1){
- back+=glass(-11,-15,355,292)+R(359,37,294,224,'#a56b43',8)+R(365,42,283,213,'#efae68',6)+R(375,52,276,191,'#34786e',2)+R(381,54,246,185,'#398275')+R(351,248,285,13,'#ffd787',4)+R(501,236,32,6,'#fff3cb',3)+clock(394,63,.76)+L('M478 105V196H583ZM478 183h14v13M487 163Q504 168 514 194','#f3ffdecc',3)+P('M444 111v-9m-6 4h12M572 104l14-20m-17 2l20 16','#ffde8a','#ffde8a',3)+'<text x="463" y="81" fill="#e1efc9" font-size="22" font-family="Georgia" font-style="italic">y = x²</text>'+L('M496 216l55-2 10-1m-68 8h45','#fff7d0aa',2)+vine(19,0,114)+plant(71,281,.75)+ani('shine',P('M85 0H123L348 333H203ZM198 0H221L463 333H403Z','#ffffbb44'));
+ back+=glass(-11,-15,355,292)+R(359,37,294,224,'#a56b43',8)+R(365,42,283,213,'#efae68',6)+R(375,52,276,191,'#34786e',2)+R(381,54,246,185,'#398275')+R(351,248,285,13,'#ffd787',4)+R(501,236,32,6,'#fff3cb',3)+clock(394,63,.76);
+ // Keep the equation below the pause control, including on narrow tablets.
+ back+=L('M478 132V211H575ZM478 198h13v13M487 181Q504 185 510 210','#f3ffdecc',3)+P('M458 83v-11m-6 5h12M583 157l14-20m-17 2l20 16','#ffde8a','#ffde8a',3)
+   +'<text x="526" y="117" text-anchor="middle" textLength="130" lengthAdjust="spacingAndGlyphs" fill="#e1efc9" font-size="24" font-family="Georgia" font-style="italic">a² + b² = c²</text>'
+   +L('M496 224l55-2 10-1m-68 8h45','#fff7d0aa',2)+vine(19,0,114)+plant(71,281,.75)+ani('shine',P('M85 0H123L348 333H203ZM198 0H221L463 333H403Z','#ffffbb44'));
  front+=books(80,385,.98)+pencils(548,380,.95);
 }
 if(k===2){

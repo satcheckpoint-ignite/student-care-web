@@ -1,5 +1,5 @@
 import { portraits, resolvePortrait, portraitSVG } from './avatar-art.js?v=2';
-import { sceneSVG } from './avatar-scenes.js?v=3';
+import { sceneSVG } from './avatar-scenes.js?v=4';
 
 const get = id => document.getElementById(id);
 const lang = () => document.documentElement.lang === 'en' ? 1 : 0;
