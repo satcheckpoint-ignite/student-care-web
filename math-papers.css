@@ -29,8 +29,6 @@ body.student-home:has(.paper-hero) { background: #faf6ee; }
   width: 100%; left: 0;
   mask-image: linear-gradient(90deg, transparent, #0002 9%, #000b 23%, black 37%);
 }
-#home-hero.paper-hero #home-reader { right: calc(40% - min(17%,125px)); width: min(34%,250px); bottom: 2%; }
-.paper-hero .avatar-illustration { height: 100%; }
 #home-hero.paper-hero #scene-toggle { left: auto; right: 2px; top: 2px; }
 
 .student-home #dashboard > #past-papers.card {
@@ -156,7 +154,6 @@ body.student-home:has(.paper-hero) { background: #faf6ee; }
 }
 @media (max-width:900px) {
   .paper-hero .home-art { width: 65%; }
-  #home-hero.paper-hero #home-reader { width: 39%; right: 19%; }
   .pp-tab { height: 68px; }
   .pp-pet { width: 78px; height: 57px; }
   .pp-row {
@@ -175,7 +172,6 @@ body.student-home:has(.paper-hero) { background: #faf6ee; }
   #home-hero #paper-tips { min-height: 36px; font-size: 12.5px; padding: 6px 8px; gap: 4px; border-radius: 8px; }
   .paper-hero .home-art { width: 64%; right: -4%; }
   .paper-hero #home-scene { width: 122%; left: -11%; mask-image: linear-gradient(90deg,transparent,#0003 17%,#000c 35%,black 51%); }
-  #home-hero.paper-hero #home-reader { right: 14%; width: 60%; bottom: 0; }
   #home-hero.paper-hero #scene-toggle { right: 6%; top: 0; width: 35px; height: 35px; }
   #home-hero.paper-hero #scene-toggle svg { padding: 5px; }
   .student-home #dashboard > #past-papers.card { margin-top: -3px; }

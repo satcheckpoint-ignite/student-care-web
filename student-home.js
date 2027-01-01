@@ -82,7 +82,7 @@ function trackTab(nav) {
   return { update, remove() { observer.disconnect(); bar.remove(); } };
 }
 
-export function createStudentHome({ db, exams, selectSection, fetchAppointments, dashboardInfo, refreshAppointments, refreshCalendar }) {
+export function createStudentHome({ db, exams, setAvatarScene, selectSection, fetchAppointments, dashboardInfo, refreshAppointments, refreshCalendar }) {
   const account = byId('home-account');
   const menu = byId('home-menu');
   const hero = byId('home-hero');
@@ -348,7 +348,6 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     const first = !section;
     section = name;
     render();
-    if (hero.hidden) delete byId('home-reader').dataset.motion;
     updateSidebar();
     indicators.forEach(indicator => indicator.update());
     if (first && user.booking && name !== 'appointments') refresh();
@@ -407,6 +406,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     action.removeAttribute('title');
     delete action.dataset.stage;
     if (hero.hidden) return;
+    setAvatarScene(verbal ? 'verbal' : papers ? 'papers' : seven ? 'seven' : 'math');
     if (verbal) {
       if (user.course_flags?.includes('verbal_checkpoint')) {
         action.hidden = false;

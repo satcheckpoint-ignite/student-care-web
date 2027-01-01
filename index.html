@@ -7,13 +7,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=116">
+  <link rel="stylesheet" href="style.css?v=117">
   <link rel="stylesheet" href="verbal-practice.css?v=7">
   <link rel="stylesheet" href="student-home.css?v=28">
-  <link rel="stylesheet" href="student-motion.css?v=3">
-  <link rel="stylesheet" href="avatar-scenes.css?v=2">
+  <link rel="stylesheet" href="student-motion.css?v=4">
+  <link rel="stylesheet" href="avatar-scenes.css?v=3">
   <link rel="stylesheet" href="math-notebook.css?v=1">
-  <link rel="stylesheet" href="math-papers.css?v=2">
+  <link rel="stylesheet" href="math-papers.css?v=3">
   <link rel="stylesheet" href="admin.css?v=13">
   <link rel="stylesheet" href="live-classroom.css?v=1">
   <link rel="stylesheet" href="math-history.css?v=1">
@@ -161,21 +161,39 @@
         <div id="lesson-list"></div>
       </dialog>
       <dialog id="avatar-dialog" aria-labelledby="avatar-title">
-        <div class="avatar-heading">
-          <h2 id="avatar-title"></h2>
-          <button type="button" class="secondary" id="avatar-close">×</button>
+        <div class="avatar-bar">
+          <div id="avatar-rooms" role="group"></div>
+          <button type="button" id="avatar-close" class="avatar-round">×</button>
         </div>
-        <div class="avatar-stage">
-          <div class="avatar-preview-art" aria-hidden="true">
-            <div id="preview-scene" class="avatar-scene"></div>
-            <span id="avatar-preview" class="avatar-reader"></span>
+        <div class="avatar-studio">
+          <div class="avatar-stage">
+            <div class="avatar-window">
+              <div id="preview-scene" class="avatar-scene" aria-hidden="true"></div>
+              <span id="avatar-room"></span>
+              <button type="button" class="avatar-round" id="avatar-pause"></button>
+            </div>
+            <div class="avatar-caption">
+              <button type="button" class="avatar-round" id="avatar-prev">‹</button>
+              <div aria-live="polite" aria-atomic="true">
+                <strong id="avatar-preview-name"></strong>
+                <span id="avatar-activity"></span>
+              </div>
+              <button type="button" class="avatar-round" id="avatar-next">›</button>
+            </div>
+            <div class="avatar-buttons">
+              <button type="button" id="avatar-random"></button>
+              <button type="button" id="avatar-save"></button>
+            </div>
+            <p id="avatar-notice" role="status"></p>
           </div>
-          <strong id="avatar-preview-name" aria-live="polite"></strong>
+          <div class="avatar-catalog">
+            <div class="avatar-heading">
+              <h2 id="avatar-title"></h2>
+              <div id="avatar-groups" role="group"></div>
+            </div>
+            <div id="avatar-options" role="group" aria-labelledby="avatar-title"></div>
+          </div>
         </div>
-        <div id="avatar-groups" role="group"></div>
-        <div id="avatar-options" role="group" aria-labelledby="avatar-title"></div>
-        <p id="avatar-notice" role="status"></p>
-        <div class="actions"><button type="button" class="secondary" id="avatar-initial"></button><button type="button" class="secondary" id="avatar-cancel"></button><button type="button" id="avatar-save"></button></div>
       </dialog>
       
       <button type="button" id="privacy-profile" hidden></button>
@@ -471,6 +489,6 @@
     <p id="exam-dialog-status" class="muted" role="status"></p>
     <div id="exam-dialog-body"></div>
   </dialog>
-  <script type="module" src="app.js?v=217"></script>
+  <script type="module" src="app.js?v=218"></script>
 </body>
 </html>

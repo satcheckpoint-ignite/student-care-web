@@ -1,35 +1,56 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { portraits } from '../avatar-art.js';
-import { sceneSVG } from '../avatar-scenes.js';
+import { portraits, portraitSVG, resolvePortrait } from '../avatar-art.js';
+import { rooms, sceneSVG } from '../avatar-scenes.js';
 
-// These IDs are stored in existing students' checkpoint_avatar metadata.
-const original = ['deer', 'fox', 'rabbit', 'owl', 'bear', 'cat', 'panda', 'penguin'];
-const ids = new Set(portraits.map(item => item.id));
-for (const id of original) assert.ok(ids.has(id), 'Missing saved avatar ' + id);
-
-assert.equal(portraits.length, 4 * 16);
-assert.equal(ids.size, portraits.length);
-assert.equal(new Set(portraits.map(item => item.face)).size, portraits.length);
-for (const item of portraits) {
-  assert.ok(item.name.trim() && item.en.trim(), item.id);
-  assert.doesNotMatch(item.face, /undefined|NaN/);
+assert.equal(portraits.length, 64);
+for (const kind of ['c','d']) assert.equal(portraits.filter(p => p.kind === kind).length, 32);
+for (const key of ['id','name','en']) assert.equal(new Set(portraits.map(p => p[key])).size, 64);
+const owner = '00000000-0000-4000-8000-000000000007';
+assert.equal(resolvePortrait(owner,'cat').id, 'pet-marmalade');
+assert.equal(resolvePortrait(owner,'husky').id, 'pet-sky');
+for (const key of [undefined, 'initial', 'deer', 'panda', 'astronaut', 'unknown', '__proto__']) {
+  const pet = resolvePortrait(owner,key);
+  assert.ok(portraits.includes(pet));
+  assert.equal(resolvePortrait(owner,key), pet);
 }
 
-// Both scenes may be visible at once. Each gradient reference must stay in its own SVG.
-const gradientIds = new Set();
-for (const [family, motion] of ['steam', 'leaffall', 'bubble', 'blinkStar'].entries()) {
-  for (const preview of [false, true]) {
-    const svg = sceneSVG(family, preview);
-    assert.ok(svg.includes('class="scene-motion ' + motion + '"'));
-    assert.doesNotMatch(svg, /undefined|NaN/);
-    const local = new Set();
-    for (const [, id] of svg.matchAll(/id="([^"]+)"/g)) {
-      assert.ok(!gradientIds.has(id), 'Duplicate gradient ' + id);
-      gradientIds.add(id);
-      local.add(id);
-    }
-    for (const [, ref] of svg.matchAll(/url\(#([^)]+)\)/g)) {
-      assert.ok(local.has(ref), 'Missing gradient ' + ref);
+const artwork = new Set();
+const svgIds = new Set();
+function validate(svg) {
+  assert.doesNotMatch(svg, /undefined|NaN|furXX/);
+  const local = new Set();
+  for (const [, id] of svg.matchAll(/id="([^"]+)"/g)) {
+    assert.ok(!svgIds.has(id), 'Duplicate clip path or gradient ' + id);
+    svgIds.add(id);
+    local.add(id);
+  }
+  for (const [, ref] of svg.matchAll(/(?:url\(#|href="#)([\w-]+)/g)) {
+    assert.ok(local.has(ref), 'Missing SVG reference ' + ref);
+  }
+}
+const actions = {avatar:'wave', math:'volume', papers:'flip', seven:'tick', verbal:'write'};
+assert.deepEqual(rooms, Object.keys(actions));
+for (const pet of portraits) {
+  assert.equal(resolvePortrait(owner, pet.id), pet);
+  const svg = portraitSVG(pet);
+  validate(svg);
+  validate(portraitSVG(pet));
+  artwork.add(svg.replaceAll(/avatar-fur-\d+/g,'fur'));
+  for (const room of rooms) {
+    for (const wide of [false, true]) {
+      const scene = sceneSVG(room, pet, wide);
+      validate(scene);
+      assert.ok(scene.includes('class="'+actions[room]+'"'), room);
+      assert.ok(scene.includes('class="eyes"'));
     }
   }
+}
+assert.equal(artwork.size, 64);
+
+// Every scene animation, including overrides for a particular menu, resolves.
+const css = readFileSync(new URL('../avatar-scenes.css',import.meta.url), 'utf8');
+const names = new Set(Array.from(css.matchAll(/@keyframes\s+([\w-]+)/g), m => m[1]));
+for (const [, name] of css.matchAll(/animation(?:-name)?:\s*([\w-]+)/g)) {
+  if (name !== 'none') assert.ok(names.has(name), 'Missing keyframes for ' + name);
 }
