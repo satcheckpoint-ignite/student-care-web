@@ -38,9 +38,9 @@ body.student-home.student-classic:has(#dashboard) > .bar {
 .student-classic #rw-resources button[aria-pressed=true] { box-shadow:inset 0 -3px var(--gold) }
 .student-classic .student-tab-line { height:3px }
 .student-classic #booking-subnav .student-tab-line { background:var(--navy) }
-.student-classic #dashboard:has(#home-side:not([hidden])) { grid-template-columns:minmax(0,1fr) }
-.student-classic #home-side { grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr)) }
-.student-classic #home-task img { display:none }
+/* On the calendar, the two summary cards provide navigation to the detail views. */
+.student-classic #booking-subnav:has(#show-calendar[aria-pressed=true]) { display:none }
+.student-classic #dashboard #calendar { border-radius:19px }
 .student-classic #dashboard > .card,.student-classic #home-side .card {
   background:var(--cream); border:1px solid #e7d9c8;
   border-radius:19px; box-shadow:0 10px 34px #68261908;
@@ -119,7 +119,7 @@ body.student-home.student-classic:has(#dashboard) > .bar {
   .student-classic .checkpoint-tabs #show-student-seven { max-width:9em; font-size:12px; flex-direction:row; text-wrap:balance }
   .student-classic .checkpoint-tabs #show-student-seven svg { display:block; width:16px; height:16px }
   .student-classic main { padding-top:15px }
-  .student-classic #dashboard,.student-classic #dashboard:has(#home-side:not([hidden])) { gap:14px }
+  .student-classic #dashboard { gap:14px }
   .student-classic #dashboard > .card,.student-classic #dashboard #home-hero { border-radius:14px }
   .student-classic #dashboard #home-hero { padding:19px 17px; border-top-width:3px }
   .student-classic #home-hero .home-welcome { width:100% }

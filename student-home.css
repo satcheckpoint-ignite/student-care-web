@@ -232,9 +232,6 @@ html:has(#learning-history[open]) { overflow: hidden; }
   gap: 22px;
   align-items: start;
 }
-.student-home #dashboard:has(#home-side:not([hidden])) {
-  grid-template-columns: minmax(0, 2fr) minmax(328px, 1fr);
-}
 .student-home #dashboard > * { min-width: 0; overflow-wrap: anywhere; }
 .student-home #dashboard > .card, #home-side .card {
   margin: 0;
@@ -291,52 +288,133 @@ html:has(#learning-history[open]) { overflow: hidden; }
 }
 .home-class-meta .home-online { background: #dcf5e8; }
 .home-actions { gap: 8px 10px; flex-wrap: wrap; }
-.home-actions button, #home-task button { gap: 12px; border-radius: 11px; padding: 10px 17px; font-weight: 620; }
+.home-actions button, #home-task button.secondary { gap: 12px; border-radius: 11px; padding: 10px 17px; font-weight: 620; }
 .home-actions span { font-size: 14px; font-weight: 580; color: #78503b; gap: 6px; }
-#home-side { display: grid; gap: 20px; }
-#home-side .card { padding: 22px 23px; }
-#home-side h2 { font-size: 18px; margin: 0; letter-spacing: -.02em; }
+#home-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 19px;
+}
+#home-side .card { padding: 20px 21px 22px; }
+#home-side h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 18px;
+  margin: 0;
+  letter-spacing: -.02em;
+  line-height: 1.35;
+}
+#home-side h2 span {
+  min-width: 24px;
+  padding: 2px 5px;
+  text-align: center;
+  border-radius: 20px;
+  background: #ffedc4;
+  color: #7a4309;
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 650;
+}
 .home-side-heading { justify-content: space-between; gap: 6px; }
+.home-side-heading:has(+ #home-upcoming:not(:empty), + .work-entry:not([hidden])) {
+  border-bottom: 1px solid #eee3d4;
+  padding-bottom: 14px;
+}
 #home-side button:not(.secondary) { background: none; border: 0; padding: 0; border-radius: 0; }
-#home-side .home-side-heading button { min-height: 30px; font-size: 13px; color: var(--navy); gap: 2px; white-space: nowrap; }
+#home-side .home-side-heading button { min-height: 32px; font-size: 14px; color: var(--navy); gap: 2px; white-space: nowrap; }
+.home-side-heading button svg { width: 16px; }
 .home-side-heading button:hover { text-decoration: underline; }
-#home-side #home-upcoming .home-item {
+#home-side button:focus-visible { outline: 3px solid #b88008; outline-offset: 3px; }
+#home-side .home-item:not(.secondary) {
   width: 100%;
   text-align: left;
-  gap: 14px;
-  padding: 19px 0;
-  border-bottom: 1px solid #efeae5;
+  gap: 15px;
+  padding: 18px 0;
+  border-bottom: 1px solid #eee3d4;
   color: inherit;
   font-weight: 600;
 }
-#home-side #home-upcoming .home-item:last-child { border: none; padding-bottom: 0; }
-.home-item strong { font-size: 16px; }
+#home-side .home-item:last-child { border: none; padding-bottom: 0; }
+.home-item strong { font-size: 16px; font-weight: 680; }
 .home-item:hover strong { color: var(--navy); }
-.home-item > .home-icon { margin-left: auto; color: #958a88; width: 18px; }
+.home-item > .home-icon { margin-left: auto; color: #947867; flex: none; width: 17px; }
+.home-item > span, #home-task .work-entry > div { min-width: 0; overflow-wrap: anywhere; }
 .home-tile {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-direction: column;
   border-radius: 13px;
-  min-width: 55px;
-  height: 62px;
-  font-size: 12px;
-  background: #f7f4f0;
-  color: #524643;
+  flex: 0 0 55px;
+  height: 65px;
+  font-size: 13px;
+  background: #f6f0e7;
+  color: #513833;
 }
 .home-tile b { font-size: 23px; line-height: 1.2; }
-.home-tile.today { color: var(--navy); background: #f9eded; }
+.home-tile.today { color: #fff8ed; background: #831c21; }
+.today-flag {
+  margin-left: 8px;
+  display: inline-block;
+  padding: 2px 7px;
+  color: #754107;
+  background: #fff0cb;
+  font-size: 12px;
+  border-radius: 6px;
+  vertical-align: 2px;
+  font-weight: 650;
+}
 .home-meta, .home-online, .home-onsite { font-size: 13px; margin-top: 3px; gap: 6px; }
+.home-item :is(.home-meta, .home-online, .home-onsite) { font-size: 13.5px; }
 .home-meta { color: var(--muted); font-weight: 450; }
 .home-online { color: var(--green); }
 .home-onsite { color: #8b6042; }
 .home-item span .home-icon { width: 15px; height: 15px; }
-#home-task { overflow: hidden; position: relative; background: linear-gradient(115deg,#fff 20%,#fff8e7); }
-#home-task h3 { margin: 16px 0 0; font-size: 18px; max-width: 64%; }
-#home-task p { margin: 2px 0 16px; color: var(--muted); font-size: 14px; max-width: 64%; }
-#home-task button { padding: 8px 14px; min-height: 38px; font-size: 14px; border-color: #e8d4ce; }
-#home-task img { position: absolute; width: 36%; max-width: 144px; right: 3%; bottom: 12%; pointer-events: none; }
+#home-task .work-entry { display: flex; gap: 15px; align-items: center; margin-top: 18px; }
+#home-task .paper-mark { flex: 0 0 55px; height: 60px; border-radius: 12px; display: grid; place-items: center; background: #f9eedf; color: #8f2f22; }
+#home-task h3 { margin: 0; font-size: 16px; font-weight: 670; }
+#home-task p { margin: 4px 0 0; color: #765e56; font-size: 14px; }
+#home-task button.secondary {
+  width: 100%;
+  font-size: 15px;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 650;
+  background: #801a1e;
+  color: #fffaf1;
+  min-height: 42px;
+  margin-top: 17px;
+  border: 0;
+}
+#home-task button.secondary:hover { background: #641216; }
+#home-task button.secondary svg { width: 18px; }
+
+@media (min-width: 961px) {
+  .student-home #dashboard:has(#home-side:not([hidden], .compact)) {
+    grid-template-columns: minmax(0, 1fr) clamp(310px, 27vw, 356px);
+  }
+}
+@media (min-width: 740px) {
+  #home-side.compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 740px) and (max-width: 960px) {
+  #home-side { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+}
+@media (max-width: 1130px) {
+  #home-side .card { padding: 16px; }
+  #home-side h2 { font-size: 17px; gap: 7px; }
+  #home-side .home-item:not(.secondary) { gap: 12px; }
+}
+@media (max-width: 739px) {
+  #home-side { gap: 14px; }
+}
+@media (max-width: 365px) {
+  #home-side h2, .home-item strong { font-size: 15px; }
+  #home-side .home-side-heading button { font-size: 13px; }
+  #home-side .card { padding-inline: 13px; }
+}
 
 .student-home #booking-subnav { padding: 0 24px; gap: 32px; }
 .student-home #booking-subnav button { font-size: 16px; min-height: 61px; padding: 0; }
@@ -544,13 +622,11 @@ html:has(#learning-history[open]) { overflow: hidden; }
   .student-home .checkpoint-tabs button { font-size: 14px; gap: 5px; }
   .student-home .wordmark { font-size: 20px; }
   #home-account summary { padding-left: 10px; gap: 6px; }
-  .student-home #dashboard:has(#home-side:not([hidden])) { grid-template-columns: minmax(0,1fr) 300px; gap: 14px; }
   .student-home #booking-subnav { gap: 20px; padding: 0 18px; }
   .student-home #booking-subnav button { font-size: 15px; }
-  .student-home #booking-subnav ~ .card, #home-side .card { padding: 18px; }
+  .student-home #booking-subnav ~ .card { padding: 18px; }
   .student-home .calendar-cell-title { font-size: 11px; padding-inline: 5px; }
   .home-legend { column-gap: 10px; }
-  #home-task img { width: 31%; }
 }
 @media (max-width: 920px) {
   html:has(.student-home) { scroll-padding-top: 122px; }
@@ -562,9 +638,6 @@ html:has(#learning-history[open]) { overflow: hidden; }
   #home-account summary { border: 0; }
   #home-name { max-width: 25vw; }
   #home-face { width: 35px; height: 35px; }
-  .student-home #dashboard:has(#home-side:not([hidden])) { grid-template-columns: minmax(0,1fr); }
-  #home-side { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; align-items: start; }
-  #home-side:has(> .card[hidden]) { grid-template-columns: minmax(0,1fr); }
   #home-hero p { font-size: 15px; }
   #home-hero h1 { font-size: 30px; }
 }
@@ -602,9 +675,7 @@ html:has(#learning-history[open]) { overflow: hidden; }
   .home-legend { font-size: 11px; }
   .home-legend span { gap: 4px; }
   .home-legend span::before { width: 7px; height: 7px; }
-  #home-side { grid-template-columns: minmax(0,1fr); }
   .student-home #dashboard > .card, #home-side .card { border-radius: 16px; }
-  #home-task img { max-width: 120px; }
 }
 /* A student's Module 1 result and the choice to continue the same test. */
 .seven-first-score {

@@ -7,6 +7,7 @@ function setTabCount(id, value) {
   const badge = byId(id);
   badge.classList.toggle('practice-badge', value > 0);
   badge.textContent = value == null ? '–' : String(value);
+  byId(id + '-summary').textContent = badge.textContent;
 }
 
 const text = (th, en) => document.documentElement.lang === 'en' ? en : th;
@@ -90,11 +91,12 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
   const task = byId('home-task');
   const legend = document.querySelector('.home-legend');
   const list = byId('home-upcoming');
-  const appointmentCard = list.closest('section');
   const nav = document.querySelector('.checkpoint-tabs');
   const action = hero.querySelector('.home-actions button');
   const note = hero.querySelector('.home-actions span');
-  const viewAll = side.querySelector('.home-side-heading button');
+  const viewAppointments = byId('view-appointments');
+  const viewPractice = byId('view-practice');
+  const startPractice = task.querySelector('.secondary');
   const historyButton = byId('show-learning-history');
   const historyDialog = byId('learning-history');
   const historyBody = byId('lesson-list');
@@ -108,8 +110,9 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
   account.querySelector('summary').append(icon('down'));
   byId('home-language').prepend(icon('globe'));
   hero.querySelector('.home-date').prepend(icon('cal'));
-  viewAll.onclick = () => selectSection('appointments');
-  task.querySelector('button').onclick = () => selectSection('practice', nextTask?.slot_id);
+  viewAppointments.onclick = () => selectSection('appointments');
+  viewPractice.onclick = () => selectSection('practice');
+  startPractice.onclick = () => selectSection('practice', nextTask?.slot_id);
   historyButton.onclick = () => {
     account.open = false;
     account.querySelector('summary').focus();
@@ -375,11 +378,12 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     user = section = appointments = exam = nextTask = count = undefined;
     failed = false;
     account.open = false;
-    account.hidden = hero.hidden = side.hidden = task.hidden = legend.hidden = true;
+    account.hidden = hero.hidden = side.hidden = legend.hidden = true;
     while (indicators.length) indicators.pop().remove();
     while (restore.length) restore.pop()();
     document.body.classList.remove('student-home', 'math-notebook');
     setTabCount('appointments-count', 0);
+    setTabCount('practice-badge', 0);
     byId('home-name').textContent = '';
     list.replaceChildren();
     hero.querySelector('h1 span').textContent = '';
@@ -392,8 +396,10 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     if (!user) return;
     byId('show-courses').replaceChildren(icon('cap'), text('คอร์สที่ซื้อ', 'Courses'), icon('next'));
     byId('calendar-today').firstChild.nodeValue = text('เดือนนี้', 'Today');
-    byId('show-appointments').firstChild.nodeValue = text('นัดหมายของฉัน ', 'My appointments ');
-    byId('math-appointment-heading').textContent = text('นัดหมายของฉัน', 'My appointments');
+    const heading = text('นัดหมายของฉัน ', 'My appointments ');
+    byId('show-appointments').firstChild.nodeValue = heading;
+    side.querySelector('h2').firstChild.nodeValue = heading;
+    byId('math-appointment-heading').textContent = heading.trim();
     account.querySelector('summary').ariaLabel = text('โปรไฟล์ ', 'Profile ') + user.display_name;
     const brandHome = document.querySelector('.brand-home');
     brandHome.ariaLabel = text('SAT Checkpoint หน้าหลัก', 'SAT Checkpoint Home');
@@ -408,8 +414,9 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     historyButton.replaceChildren(icon('book'), text('ประวัติการเรียน', 'Learning history'), icon('next'));
     byId('lesson-heading').textContent = text('ประวัติการเรียน', 'Learning history');
     historyDialog.querySelector('button').ariaLabel = text('ปิด', 'Close');
-    appointmentCard.querySelector('h2').textContent = text('นัดหมายอื่น ๆ', 'Other appointments');
-    viewAll.replaceChildren(text('ดูทั้งหมด', 'View all'), icon('next'));
+    for (const button of [viewAppointments, viewPractice]) {
+      button.replaceChildren(text('ดูทั้งหมด', 'View all'), icon('next'));
+    }
     legend.replaceChildren();
     for (const [state, th, en] of [
       ['available','เปิดจอง','Available'], ['booked','จองแล้ว','Booked'],
@@ -420,8 +427,9 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
   }
 
   function updateSidebar() {
-    appointmentCard.hidden = section === 'appointments' || !list.childElementCount;
-    side.hidden = !user?.booking || !['booking', 'appointments', 'practice'].includes(section) || (appointmentCard.hidden && task.hidden);
+    side.hidden = !user?.booking || section !== 'booking';
+    // Keep both history links reachable even when the calendar spans the full width.
+    side.classList.toggle('compact', !appointments?.length && !count);
   }
 
   function select(name) {
@@ -440,7 +448,6 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     document.body.classList.toggle('view-landing', atHome);
     if (atHome) renderLanding();
     render();
-    updateSidebar();
     indicators.forEach(indicator => indicator.update());
     if (first && user.booking && name !== 'appointments') refresh();
     if (!first && window.scrollY > 0) window.scrollTo(0, 0);
@@ -467,7 +474,8 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     add(tile, 'b', dayLabel().format(start));
     tile.append(monthLabel().format(start));
     const description = add(item, 'span');
-    add(description, 'strong', row.title);
+    const title = add(description, 'strong', row.title);
+    if (tile.classList.contains('today')) add(title, 'span', text('วันนี้', 'Today'), 'today-flag');
     add(description, 'span', times(row), 'home-meta').prepend(icon('time'));
     renderMode(description, row);
     item.append(icon('next'));
@@ -506,7 +514,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     hero.querySelector('.home-date span').textContent = verbal ? 'SAT READING & WRITING' : 'SAT MATH';
     const line = hero.querySelector('p');
     list.replaceChildren();
-    appointments?.slice(1, 3).forEach(renderAppointment);
+    if (section === 'booking') appointments?.slice(0, 3).forEach(renderAppointment);
     updateSidebar();
     note.replaceChildren();
     action.onclick = null;
@@ -625,14 +633,15 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
   }
 
   function renderPractice() {
-    task.hidden = !user?.practice || !count;
+    const entry = task.querySelector('.work-entry');
+    entry.hidden = !user?.practice || !count;
+    startPractice.hidden = entry.hidden || !nextTask?.slot_id;
     updateSidebar();
-    if (task.hidden) return;
-    task.querySelector('h2').textContent = t('แบบฝึกหัดเสริม');
+    if (entry.hidden) return;
     task.querySelector('h3').textContent = nextTask?.practice_title || text('รอทำ ' + count + ' ชุด', 'Pending · ' + count);
     const n = nextTask?.source_numbers?.length;
-    task.querySelector('p').textContent = n ? text('ทบทวนข้อที่ผิด · ' + n + ' ข้อ', 'Review · ' + n + ' questions') : '';
-    task.querySelector('button').replaceChildren(nextTask ? text('เริ่มทำ', 'Start practice') : text('ดูทั้งหมด', 'View all'), icon('go'));
+    task.querySelector('p').textContent = n ? text('ทบทวนข้อที่ผิด · ' + n + ' ข้อ', 'Review · ' + n + (n === 1 ? ' question' : ' questions')) : '';
+    startPractice.replaceChildren(text('เริ่มทำแบบฝึกหัด', 'Start practice'), icon('go'));
   }
 
   async function practiceCount(value) {
