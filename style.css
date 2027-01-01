@@ -10,6 +10,26 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; }
+/* Limit selection changes to interface labels and display cards. The shared
+   .card wrapper also hosts exam questions, reports and editable forms. */
+:where(
+  .bar .wordmark, .bar nav, #home-account > summary, #home-menu, #admin-line-tools,
+  .access-intro, #student-landing, #home-hero, #home-side, .checkpoint-tabs, .booking-subnav,
+  .calendar-heading, .calendar-frame, .home-legend, .calendar-lesson, .rw-schedule,
+  .app-item, .pp-row, .blue-title, .paper-guide > summary, .seven-summary, .pet-card,
+  .lc-top, .lc-about, .lc-people-heading, .lc-staff-bar, .lc-links a,
+  #verbal-practice > .vp-grid, #verbal-practice:has(> .vp-grid) > .vp-row
+),
+:where(.bar, #login, #claim, #dashboard, #staff-panel, #admin-popup, .lc-room, #privacy-dialog)
+  :where(h1, h2, h3, h4, button, [role="button"], [role="tab"]):not(:where(
+    #exam-workspace, #exam-reports, #verbal-history, #verbal-practice, #learning-history,
+    .exam-attempt, .exam-preview, .exam-submission, .math-record, .seven-report, .math-viewer,
+    #privacy-body, [contenteditable]
+  ) *) {
+  -webkit-user-select: none;
+  user-select: none;
+  caret-color: transparent;
+}
 .bar {
   display: flex;
   align-items: center;
