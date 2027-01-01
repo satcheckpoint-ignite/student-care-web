@@ -5,7 +5,8 @@ import { createRWBookings } from './rw-booking.js?v=5';
 import { createPracticeBank } from './verbal-practice.js?v=11';
 import { mountStaff, resetStaff } from './staff.js?v=4';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=9';
-import { createStudentHome } from './student-home.js?v=34';
+import { createStudentHome } from './student-home.js?v=35';
+import { renderPapers } from './math-papers.js?v=1';
 import { privacy } from './privacy.js?v=4';
 import { createAvatarPicker } from './profile-avatar.js?v=6';
 import { t, dateFormatter, setLanguage } from './student-language.js?v=11';
@@ -384,117 +385,23 @@ async function selectSection(section, practiceSlot) {
   if (!papers) return;
   const target = byId('paper-links');
   const state = byId('paper-status');
+  const tips = byId('paper-tips');
+  tips.disabled = true;
   target.replaceChildren();
   state.textContent = t('กำลังโหลดข้อสอบเก่า…');
+  const request = ++paperRequest;
   const { data, error } = await db.rpc('checkpoint_past_papers');
-  if (currentUser !== user || activeSection !== 'papers') return;
-  state.textContent = error ? t('โหลดข้อสอบเก่าไม่สำเร็จ กรุณาลองใหม่') : data.length ? '' : t('ยังไม่มีข้อสอบเผยแพร่');
-  if (error) return;
-  return renderPaperPlan(target, data, user);
+  if (request !== paperRequest || currentUser !== user || activeSection !== 'papers') return;
+  if (error || !Array.isArray(data)) {
+    state.textContent = t('โหลดข้อสอบเก่าไม่สำเร็จ กรุณาลองใหม่');
+    return;
+  }
+  const hasPapers = renderPapers(target, data, user.role === 'student');
+  state.textContent = hasPapers ? '' : t('ยังไม่มีข้อสอบเผยแพร่');
+  tips.disabled = false;
 }
 
-async function renderPaperPlan(target, data, user) {
-  const student = user.role === 'student';
-  const en = document.documentElement.lang === 'en';
-  const text = (th, english) => en ? english : th;
-  const valid = row => /^https?:\/\//i.test(row.url || '');
-  const papers = data.filter(valid);
-  const plan = student && papers.length > 0;
-  const keys = new Map();
-  if (plan && window.crypto?.subtle) {
-    await Promise.all(papers.map(async row => {
-      const bytes = new TextEncoder().encode(user.id + ':' + row.url);
-      const digest = await crypto.subtle.digest('SHA-256', bytes);
-      keys.set(row.url, 'checkpoint:paper:' + btoa(String.fromCharCode(...new Uint8Array(digest))));
-    }));
-    if (currentUser !== user || activeSection !== 'papers') return;
-  }
-  const entries = new Map();
-  let hint;
-  function link(parent, title) {
-    const a = addText(parent, 'a', title);
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    return a;
-  }
-  function storageWarning() {
-    hint.textContent = text('เบราว์เซอร์บันทึกไม่ได้ สถานะจะหายเมื่อออกจากหน้านี้', 'Storage unavailable. Checks last only while this view is open.');
-  }
-  if (plan) {
-    hint = addText(target, 'small', text('ติ๊กชุดที่ทำเสร็จแล้ว ระบบจะจำไว้ในเบราว์เซอร์นี้', 'Check off completed sets. Progress is saved in this browser.'));
-  }
-  const years = new Map();
-  let sectionList = target;
-  let guidance;
-  let group = '';
-  for (const row of data) {
-    const heading = String(row.heading || '').trim();
-    if (heading && heading !== group) {
-      group = heading;
-      if ((plan || !student) && /^\d{4}$/.test(group)) {
-        if (!years.has(group)) {
-          const year = addText(target, 'details', '');
-          year.className = 'paper-year';
-          addText(year, 'summary', group);
-          years.set(group, year);
-        }
-        sectionList = years.get(group);
-      } else {
-        sectionList = addText(target, 'section', '');
-        addText(sectionList, 'h3', group);
-      }
-    }
-    if (valid(row)) {
-      if (!plan) {
-        link(sectionList, (row.title || row.heading || 'ข้อสอบ').replace(/^\s*▶\uFE0F?\s*/, '')).href = row.url;
-      } else {
-        const title = (row.title || row.heading || text('ข้อสอบ', 'Paper')).replace(/^\s*▶\uFE0F?\s*/, '');
-        const line = addText(sectionList, 'div', '');
-        line.className = 'paper-set';
-        const label = addText(line, 'label', '');
-        const check = addText(label, 'input', '');
-        check.type = 'checkbox';
-        check.setAttribute('aria-label', text('ทำแล้ว ', 'Completed ') + title);
-        addText(label, 'span', title);
-        const open = link(line, text('เปิด', 'Open'));
-        open.href = row.url;
-        open.setAttribute('aria-label', text('เปิด ', 'Open ') + title);
-        const url = open.href;
-        const key = keys.get(row.url);
-        if (!entries.has(url)) {
-          entries.set(url, { done: false, checks: [] });
-          try {
-            if (key) entries.get(url).done = localStorage.getItem(key) === '1';
-            else storageWarning();
-          }
-          catch { storageWarning(); }
-        }
-        const entry = entries.get(url);
-        entry.checks.push(check);
-        check.checked = entry.done;
-        check.addEventListener('change', () => {
-          entry.done = check.checked;
-          for (const box of entry.checks) box.checked = entry.done;
-          try {
-            if (!key) storageWarning();
-            else if (entry.done) localStorage.setItem(key, '1');
-            else localStorage.removeItem(key);
-          } catch { storageWarning(); }
-        });
-      }
-    }
-    if (row.note) {
-      const intro = (plan || !student) && !valid(row) && !entries.size && !years.size;
-      if (intro && !guidance) {
-        guidance = addText(target, 'details', '');
-        addText(guidance, 'summary', text('แนะนำวิธีฝึกก่อนเริ่มทำ', 'Practice tips'));
-      }
-      addText(intro ? guidance : sectionList, 'p', row.note).className = 'paper-note';
-    }
-  }
-  if (years.size) years.get([...years.keys()].sort().pop()).open = true;
-}
-
+let paperRequest = 0;
 
 function courseAccessHint(section) {
   const en = document.documentElement.lang === 'en';
@@ -665,6 +572,8 @@ async function showSession(authUser, retries = 6) {
   operations.clear();
   upcoming.replaceChildren();
   history.replaceChildren();
+  byId('paper-guide').close();
+  byId('paper-advice').replaceChildren();
   byId('paper-links').replaceChildren();
   byId('student-appointments').hidden = true;
   byId('dashboard').hidden = true;

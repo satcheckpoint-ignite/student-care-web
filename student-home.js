@@ -109,6 +109,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
   byId('home-language').prepend(icon('globe'));
   hero.querySelector('.home-date').prepend(icon('cal'));
   viewAll.onclick = () => selectSection('appointments');
+  byId('paper-tips').onclick = () => byId('paper-guide').showModal();
   task.querySelector('button').onclick = () => selectSection('practice', nextTask?.slot_id);
   historyButton.onclick = () => {
     account.open = false;
@@ -291,6 +292,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     version++;
     taskVersion++;
     clearTimeout(timer);
+    hero.classList.remove('paper-hero');
     user = section = appointments = exam = nextTask = count = undefined;
     failed = false;
     account.open = false;
@@ -319,6 +321,8 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     for (const link of resources.querySelectorAll('a')) {
       link.title = text('เปิดในแท็บใหม่', 'Open in a new tab');
     }
+    byId('paper-tips').querySelector('span').textContent = byId('paper-guide-title').textContent = text('แนะนำวิธีฝึก', 'Practice tips');
+    byId('paper-guide').querySelector('.pp-back').textContent = text('กลับไปเลือกชุดข้อสอบ', 'Back to papers');
     historyButton.replaceChildren(icon('book'), text('ประวัติการเรียน', 'Learning history'), icon('next'));
     byId('lesson-heading').textContent = text('ประวัติการเรียน', 'Learning history');
     historyDialog.querySelector('button').ariaLabel = text('ปิด', 'Close');
@@ -336,7 +340,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
 
   function updateSidebar() {
     appointmentCard.hidden = section === 'appointments' || !list.childElementCount;
-    side.hidden = !user?.booking || section === 'studentSeven' || (appointmentCard.hidden && task.hidden);
+    side.hidden = !user?.booking || section === 'papers' || section === 'studentSeven' || (appointmentCard.hidden && task.hidden);
   }
 
   function select(name) {
@@ -384,6 +388,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     const papers = section === 'papers' && user.papers;
     const seven = section === 'studentSeven' && user.studentSeven;
     document.body.classList.toggle('math-notebook', !verbal && user.booking && ['booking','appointments'].includes(section));
+    hero.classList.toggle('paper-hero', Boolean(!verbal && papers));
     hero.hidden = !(verbal || papers || seven || (section === 'booking' && user.booking));
     const now = Date.now();
     const today = day(now);
@@ -427,13 +432,12 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
       action.replaceChildren();
       return;
     }
-    if (papers || seven) {
-      const target = byId(papers ? 'past-papers' : 'student-seven');
-      line.textContent = papers
-        ? text('พร้อมฝึกโจทย์ SAT Math วันนี้หรือยัง?', 'Ready to practice SAT Math today?')
-        : text('เลือกชุดข้อสอบ 7Days11Tests Pro Max ที่อยากทำได้เลย', 'Choose a 7Days11Tests Pro Max exam to get started.');
+    if (papers) return;
+    if (seven) {
+      const target = byId('student-seven');
+      line.textContent = text('เลือกชุดข้อสอบ 7Days11Tests Pro Max ที่อยากทำได้เลย', 'Choose a 7Days11Tests Pro Max exam to get started.');
       action.hidden = false;
-      action.replaceChildren(papers ? text('เข้าคลังข้อสอบเก่า', 'Browse past papers') : text('เข้าทำข้อสอบ', 'Choose a test'), icon('go'));
+      action.replaceChildren(text('เข้าทำข้อสอบ', 'Choose a test'), icon('go'));
       action.setAttribute('aria-controls', target.id);
       action.onclick = () => {
         if (target.hidden) return;
