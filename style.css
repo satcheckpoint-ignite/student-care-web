@@ -16,8 +16,8 @@ body { margin: 0; }
   justify-content: space-between;
   min-height: 72px;
   padding: .85rem max(5vw, 1rem);
-  background: white;
-  border-bottom: 1px solid var(--line);
+  background: #fffaf1;
+  border-bottom: 1px solid #eadfce;
 }
 .wordmark { display: flex; align-items: center; gap: .65rem; font-size: 1.3rem; letter-spacing: -.035em; }
 .brand-icon { display: grid; place-items: center; width: 2rem; aspect-ratio: 1; border-radius: .55rem; background: var(--lime); color: var(--navy); }

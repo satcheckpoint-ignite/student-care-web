@@ -547,6 +547,9 @@ async function showSession(authUser, retries = 6) {
   }
   closeClassroom();
   clearTimeout(syncRetry);
+  syncRetry = null;
+  const logoutButton = byId('logout');
+  logoutButton.hidden = true;
   if (!byId('registered').hidden) showAccessMode(false);
   const version = ++viewVersion;
   rwBookings?.show(false);
@@ -589,8 +592,17 @@ async function showSession(authUser, retries = 6) {
   byId('claim').hidden = true;
   byId('login').hidden = Boolean(userId);
   if (userId && pendingConfirmation) showAccessMode(false);
-  byId('logout').hidden = !userId;
   if (!userId) return;
+  try {
+    await loadSessionView(authUser, version, retries);
+  } finally {
+    // The student menu owns this button once mounted. Keep sign-out available on access errors.
+    if (version === viewVersion && !syncRetry) logoutButton.hidden = false;
+  }
+}
+
+async function loadSessionView(authUser, version, retries) {
+  const userId = authUser.id;
   let { data, error } = await db.from('profiles')
     .select('id,display_name,role').eq('id', userId).maybeSingle();
   if (version !== viewVersion) return;
