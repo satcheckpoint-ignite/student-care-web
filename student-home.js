@@ -22,7 +22,6 @@ const lessonTopics = ['Algebra', 'Coordinates & Graphs', 'Function', 'Problem So
 const historyDotCount = 2;
 
 const paths = {
-  house: 'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',
   lock: 'M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3',
   cal: 'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2zM7 3v4m10-4v4M3 10h18M7 14h1m3 0h1m4 0h1M7 17h1m3 0h1',
   book: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14',
@@ -209,16 +208,6 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     const name = Object.keys(routes).find(key => routes[key] === location.hash);
     return canSelect(name) ? name : canSelect('home') ? 'home' : 'rwHome';
   }
-  function homeTab(parent, name) {
-    const button = add(parent, 'button', '', 'return-home');
-    button.type = 'button';
-    button.setAttribute('aria-controls', landing.id);
-    button.append(icon('house'));
-    addLabel(button, 'หน้าหลัก', 'Home');
-    button.onclick = () => selectSection(name);
-    parent.prepend(button);
-    return button;
-  }
   function renderLanding() {
     const verbal = section === 'rwHome';
     const intro = document.createElement('div');
@@ -247,7 +236,8 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
       card.dataset.section = name;
       card.disabled = !canSelect(name);
       card.onclick = () => selectSection(name);
-      const image = add(card, 'img', '', 'illustration');
+      const artFrame = add(card, 'span', '', 'illustration');
+      const image = add(artFrame, 'img');
       image.alt = '';
       image.width = 260;
       image.height = 205;
@@ -319,9 +309,6 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
       !profile.course_flags?.includes('verbal_checkpoint') && !profile.course_flags?.includes('marathon');
     resources.replaceChildren();
     rwLibrary.replaceChildren();
-    const back = homeTab(nav, 'home');
-    restore.push(() => back.remove());
-    homeTab(resources, 'rwHome');
     const hasClasses = profile.course_flags?.includes('verbal_checkpoint');
     if (hasClasses) rwTab('rwBooking', 'cal', 'Checkpoint', 'Checkpoint');
     if (rwPapers) {
@@ -343,14 +330,11 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
       }
     }
     user = profile;
-    const brand = document.querySelector('.wordmark-app');
-    const originalBrand = brand.textContent;
-    brand.textContent = 'SAT Checkpoint';
-    const brandHome = add(brand.parentElement, 'button', '', 'brand-home');
+    const brandHome = add(document.querySelector('.wordmark'), 'button', '', 'brand-home');
     brandHome.type = 'button';
+    brandHome.setAttribute('aria-controls', landing.id);
     brandHome.onclick = () => selectSection(section?.startsWith('rw') ? 'rwHome' : 'home');
     restore.push(() => brandHome.remove());
-    restore.push(() => { brand.textContent = originalBrand; });
     document.body.classList.add('student-home', 'student-classic');
     move(nav, account.parentNode, byId('home-language'));
     move(document.querySelector('.profile-identity'), menu, byId('show-courses'));
@@ -411,11 +395,12 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     byId('show-appointments').firstChild.nodeValue = text('นัดหมายของฉัน ', 'My appointments ');
     byId('math-appointment-heading').textContent = text('นัดหมายของฉัน', 'My appointments');
     account.querySelector('summary').ariaLabel = text('โปรไฟล์ ', 'Profile ') + user.display_name;
-    document.querySelector('.brand-home').ariaLabel = text('SAT Checkpoint หน้าหลัก', 'SAT Checkpoint Home');
-    for (const label of document.querySelectorAll('.return-home [data-th], #rw-resources [data-th], #rw-papers [data-th]')) {
+    const brandHome = document.querySelector('.brand-home');
+    brandHome.ariaLabel = text('SAT Checkpoint หน้าหลัก', 'SAT Checkpoint Home');
+    brandHome.title = text('กลับหน้าหลัก', 'Back to home');
+    for (const label of document.querySelectorAll('#rw-resources [data-th], #rw-papers [data-th]')) {
       label.textContent = text(label.dataset.th, label.dataset.en);
     }
-    for (const button of document.querySelectorAll('.return-home')) button.ariaLabel = text('หน้าหลัก', 'Home');
     for (const link of document.querySelectorAll('#rw-resources a, #rw-papers a')) {
       link.title = text('เปิดในแท็บใหม่', 'Open in a new tab');
       if (link.classList.contains('pp-open')) link.ariaLabel = [link.textContent, link.previousElementSibling.textContent, link.title].join(' · ');
