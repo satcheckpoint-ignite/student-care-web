@@ -209,7 +209,10 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
   }
   function route() {
     const name = Object.keys(routes).find(key => routes[key] === location.hash);
-    return canSelect(name) ? name : canSelect('home') ? 'home' : 'rwHome';
+    if (canSelect(name)) return name;
+    const fallback = canSelect('home') ? 'home' : 'rwHome';
+    if (name === 'studentSeven') window.history.replaceState(window.history.state, '', routes[fallback]);
+    return fallback;
   }
   function renderLanding() {
     const verbal = section === 'rwHome';

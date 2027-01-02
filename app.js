@@ -5,7 +5,7 @@ import { createRWBookings } from './rw-booking.js?v=6';
 import { createPracticeBank } from './verbal-practice.js?v=11';
 import { mountStaff, resetStaff } from './staff.js?v=4';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=9';
-import { createStudentHome } from './student-home.js?v=41';
+import { createStudentHome } from './student-home.js?v=42';
 import { renderPapers } from './math-papers.js?v=4';
 import { privacy } from './privacy.js?v=5';
 import { createAvatarPicker } from './profile-avatar.js?v=10';
@@ -14,7 +14,7 @@ import { projectUrl, publishableKey } from './config.js';
 import { readMathDashboard, setExamAction, describeMathExam } from './math-dashboard.js?v=1';
 import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=65';
 import { createOperations } from './operations.js?v=16';
-import { createExams } from './exams.js?v=121';
+import { createExams } from './exams.js?v=122';
 
 const byId = (id) => document.getElementById(id);
 const lineTools = byId('admin-line-tools');
@@ -408,7 +408,7 @@ function courseAccessHint(section) {
   if (section === 'booking') {
     return en ? 'Requires active Math tutoring access.' : 'สำหรับผู้มีสิทธิ์จองติว Checkpoint Math ที่ยังไม่หมดอายุ';
   }
-  return en ? 'Only for students who purchased SAT Math 7Days11Tests Pro Max.' : 'สำหรับนักเรียนที่ซื้อคอร์ส SAT Math 7Days11Tests Pro Max เท่านั้น';
+  return en ? 'Requires active 7Days11Tests Pro Max access.' : 'สำหรับนักเรียนที่มีสิทธิ์ใช้งาน 7Days11Tests Pro Max';
 }
 
 function openCourseTab(section) {
@@ -437,10 +437,11 @@ function updateSevenAccess(access) {
   tab.disabled = !allowed;
   tab.title = allowed ? '' : courseAccessHint('studentSeven');
   if (currentUser?.role === 'student') {
-    if (currentUser.studentSeven && !allowed) exams.revokeSeven();
+    const changed = currentUser.studentSeven !== allowed;
     currentUser.studentSeven = allowed;
-    if (!allowed && activeSection === 'studentSeven' && !tab.hidden) {
-      selectSection(currentUser.booking ? 'booking' : 'papers');
+    if (changed && !allowed) exams.revokeSeven();
+    if (changed && (activeSection === 'home' || (!allowed && activeSection === 'studentSeven'))) {
+      selectSection(home.route());
     }
   }
 }
@@ -1036,23 +1037,37 @@ async function start() {
     } else {
       await showSession(data.session?.user);
     }
-    setInterval(async () => {
+    let checkingStudent = false;
+    async function refreshPermissions() {
       const profile = currentUser;
       if (profile?.role === 'admin') {
         const result = await db.rpc('cp_my_subjects');
         if (currentUser === profile && !result.error && ['math','verbal','owner'].some(k => result.data?.[k] !== profile.scopes[k])) location.reload();
         return;
       }
-      if (profile?.role !== 'student') return;
-      const access = await db.rpc('checkpoint_permissions');
-      if (currentUser !== profile) return;
-      if (access.error || !access.data?.site_access || JSON.stringify(access.data.course_flags) !== JSON.stringify(profile.course_flags) || access.data.papers !== profile.papers || access.data.seven_days !== profile.seven_days || access.data.booking !== profile.booking) {
-        await showSession(signedInUser);
-      } else {
-        Object.assign(profile, access.data, { seven_days: access.data.seven_days === true });
-        showStudentAccess(profile);
+      if (profile?.role !== 'student' || checkingStudent) return;
+      checkingStudent = true;
+      try {
+        const { data, error } = await db.rpc('checkpoint_permissions');
+        if (currentUser !== profile) return;
+        // A Seven renewal or expiry should not restart a Checkpoint exam.
+        const otherFlags = p => JSON.stringify(p.course_flags?.filter(key => key !== 'seven'));
+        if (error || !data?.site_access || otherFlags(data) !== otherFlags(profile) ||
+            data.papers !== profile.papers || data.booking !== profile.booking ||
+            (!data.papers && !data.booking && data.seven_days !== profile.seven_days)) {
+          await showSession(signedInUser);
+        } else {
+          Object.assign(profile, data, { seven_days: data.seven_days === true });
+          showStudentAccess(profile);
+        }
+      } finally {
+        checkingStudent = false;
       }
-    }, 60000);
+    }
+    setInterval(refreshPermissions, 60000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && currentUser?.role === 'student') void refreshPermissions();
+    });
   } catch {
     notify('เชื่อมต่อ Supabase ไม่สำเร็จ กรุณาตรวจการตั้งค่าแล้วลองใหม่');
   }

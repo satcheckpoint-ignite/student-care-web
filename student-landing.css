@@ -80,6 +80,9 @@ body.student-home.student-classic.view-landing:has(#dashboard) > .bar {
   #student-landing .choice:enabled:hover .home-icon { transform:translateX(4px) }
 }
 #student-landing .choice:disabled { opacity:1; cursor:not-allowed; background:#f8f4ed; border-color:#e7dccf; box-shadow:none }
+#student-landing [data-section="studentSeven"]:disabled,
+.student-home .checkpoint-tabs #show-student-seven:disabled { filter:grayscale(1) }
+.student-home .checkpoint-tabs #show-student-seven:disabled { opacity:1; color:#737373 }
 #student-landing .choice:disabled .illustration { filter:grayscale(1); opacity:.52 }
 #student-landing .choice:disabled .launch { background:#eee6dd; color:#695b50 }
 #student-landing .choice:disabled::before { background:#d0c1ae }

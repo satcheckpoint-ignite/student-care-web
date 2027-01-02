@@ -208,13 +208,15 @@ export function createSeven(db, openExam){
         if(!done)nextRefresh=Math.min(nextRefresh,locked?Date.parse(test.opens):end);
         if(locked)continue;
         if(done){
-          const expiry=end+30*86400000;
+          const retainedUntil=end+30*86400000;
+          const accessEnd=Date.parse(session.seven_end+'T23:59:59+07:00');
+          const expiry=Number.isFinite(accessEnd)?Math.min(accessEnd,retainedUntil):retainedUntil;
           const expires=calendar.format(expiry)+' '+closeTime.format(expiry);
           const notice=node(card,'div','','seven-note');
           node(notice,'strong',test.released?(en?'Answer key available':'เปิดเฉลยแล้ว'):(en?'Answer key pending':'รอ Admin เปิดเฉลย'));
           node(notice,'p',en
-            ? 'Results are deleted after 30 days. Use View Report → Print / PDF to save a copy before '+expires+' Bangkok time.'
-            : 'ระบบจะลบผลสอบหลังปิดรอบครบ 30 วัน เปิด View Report แล้วเลือก Print / PDF เพื่อบันทึกก่อน '+expires+' น. ตามเวลาไทย');
+            ? 'Save your report via View Report → Print / PDF before '+expires+' Bangkok time.'
+            : 'บันทึกผลสอบผ่าน View Report → Print / PDF ก่อน '+expires+' น. ตามเวลาไทย');
         }else if(test.part===2){
           node(card,'p',en?'Module 1 saved. Your report will be available after Module 2.':'บันทึก Module 1 แล้ว ดูรายงานได้เมื่อส่ง Module 2','seven-note');
         }
