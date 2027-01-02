@@ -18,9 +18,51 @@ body.preview{background:#f5f0ec;padding:0 0 35px}
 .nav7 button,#view button{font-size:14px;min-height:40px;padding:8px 13px}
 .sheet,.box{background:white;border-radius:16px;overflow:hidden;border:1px solid #e6dcda;box-shadow:0 8px 26px #42151a08}
 .box{padding:22px;margin-bottom:14px}
-.hero{background:var(--red);color:white;padding:24px 4% 18px}
+.hero{background:var(--red);color:white}
+.hero,.banner-print{padding:24px 4% 18px}
 .hero .cap,.eyebrow{letter-spacing:1.2px;font-size:11px;font-weight:700;text-transform:uppercase;margin-bottom:15px}
 .hero .cap{color:#ffe8dc}.hero .cap b{color:#ffd589}
+#view .hero p{color:#ffe7e3}
+/* On screen the print header sizes the shared grid row, including wrapped names and notes. */
+.banner-print{display:contents}
+.banner-face{display:none}
+@media screen {
+  .math-banner{
+    display:grid;grid-template-columns:minmax(0,1fr);position:relative;padding:0;
+    background:radial-gradient(ellipse 63% 230% at 61% 122%,#a42c2d,transparent 68%),
+               linear-gradient(111deg,#8b1924,#691322 50%,#390d21);
+  }
+  .math-banner::before{
+    content:"";position:absolute;inset:0 0 auto;height:3px;
+    background:linear-gradient(94deg,#f6b632,#ffe7a4 36%,#d48c2d 66%,#ffdb86);
+  }
+  .banner-print{grid-area:1/1;display:block;visibility:hidden}
+  .banner-face{
+    grid-area:1/1;display:flex;flex-direction:column;justify-content:center;
+    padding:8px 3.8%;font-family:Student,"Leelawadee UI",sans-serif;
+  }
+  .banner-face::after{
+    content:"";position:absolute;inset:0 0 0 49.5%;pointer-events:none;opacity:.96;
+    background:url("seven-orbit.svg") no-repeat center/contain;
+    mask-image:linear-gradient(90deg,transparent,#000 10%,#000 96%,transparent),
+               linear-gradient(180deg,transparent,#000 8%,#000 91%,transparent);
+    mask-composite:intersect;
+  }
+  #view .banner-face h1{
+    max-width:51%;font-size:clamp(20px,3.46vw,34px);font-weight:700;
+    letter-spacing:-.78px;line-height:1.25;margin:0 0 11px;color:white;
+  }
+  #view .banner-face p{
+    max-width:50%;margin:0;font-size:clamp(11.5px,1.38vw,13.6px);
+    font-weight:430;line-height:1.58;color:white;opacity:.91;text-wrap:pretty;
+  }
+}
+@media screen and (max-width:540px){
+  .banner-face{padding:15px 5% 0;justify-content:flex-start}
+  #view .banner-face h1{max-width:none;font-size:clamp(21px,6.35vw,28px);margin-bottom:5px}
+  #view .banner-face p{max-width:none;font-size:clamp(11.5px,3vw,13.4px)}
+  .banner-face::after{position:static;flex:1;margin-inline:-5%}
+}
 .inner{padding:20px 4%}.sheet{font-size:14px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);background:var(--pink);gap:0;padding:17px 0;margin-bottom:19px}
 .stats div{padding:0 14px;border-left:1px solid #e6cdd0;font-size:.9em}
@@ -49,7 +91,6 @@ body.preview{background:#f5f0ec;padding:0 0 35px}
 #view .cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
 #view .cards .box{margin:0;display:flex;flex-direction:column;gap:10px}
 #view .cards button{margin-top:auto;align-self:start}
-#view .hero p{color:#ffe7e3}
 #view .status7{background:#fff3cc;color:#734507;padding:5px 11px;border-radius:20px;font-weight:650;font-size:13px}
 #view .tools7{margin-top:18px}
 #sizes{display:flex;gap:2px}#sizes button{padding:6px;min-width:32px;font-size:14px}
@@ -223,4 +264,4 @@ html[lang="en"] .guess-module strong { font-size:12px; position:sticky; left:0; 
   html[lang="en"] .guess-module>div { gap:0; }
   html[lang="en"] .guess-module strong { position:static; background:none; }
 }
-</style><body class="preview"><div id="view"></div><script type="module" src="seven-report.js?v=18"></script></body></html>
+</style><body class="preview"><div id="view"></div><script type="module" src="seven-report.js?v=19"></script></body></html>

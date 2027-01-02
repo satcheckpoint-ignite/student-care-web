@@ -30,6 +30,9 @@ for (const mode of ['mixed', 'perfect', 'blank', 'guess', 'limited']) {
   } })
   assert.equal(document.documentElement.lang, 'en')
   assert.doesNotMatch(view.innerHTML, /[\u0e00-\u0e7f]/)
+  const banners = [...view.innerHTML.matchAll(/<div class="banner-face"><h1>([^<]+)<\/h1><p>([^<]+)<\/p><\/div>/g)]
+  assert.deepEqual(banners.map(b => b[1]), ['Full-test score report', 'Class performance report', 'Time Management Report'])
+  for (const banner of banners) assert.match(banner[2], /Sample Student.*Full Test/)
   assert.match(view.innerHTML, /Time Management Report/)
   assert.match(view.innerHTML, /03 \/ 03/)
   const panels = [...view.innerHTML.matchAll(/<section class="module-box">([\s\S]*?)<\/section>/g)].map(m => m[1])
