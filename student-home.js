@@ -560,7 +560,7 @@ export function createStudentHome({ db, exams, selectSection, fetchAppointments,
     }
     if (seven) {
       action.hidden = true;
-      line.textContent = text('2 Modules · Module ละ 22 ข้อ สูงสุด 35 นาที', '2 modules · 22 questions and up to 35 minutes each');
+      line.textContent = text('กิจกรรมรายเดือน　|　7 Full Tests', 'Monthly series　|　7 Full Tests');
       return;
     }
     action.hidden = !row;

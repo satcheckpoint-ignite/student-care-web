@@ -5,7 +5,7 @@ import { createRWBookings } from './rw-booking.js?v=6';
 import { createPracticeBank } from './verbal-practice.js?v=11';
 import { mountStaff, resetStaff } from './staff.js?v=4';
 import { mountAdmin, resetAdmin } from './admin-ui.js?v=9';
-import { createStudentHome } from './student-home.js?v=42';
+import { createStudentHome } from './student-home.js?v=43';
 import { renderPapers } from './math-papers.js?v=4';
 import { privacy } from './privacy.js?v=5';
 import { createAvatarPicker } from './profile-avatar.js?v=10';
@@ -14,7 +14,7 @@ import { projectUrl, publishableKey } from './config.js';
 import { readMathDashboard, setExamAction, describeMathExam } from './math-dashboard.js?v=1';
 import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=65';
 import { createOperations } from './operations.js?v=16';
-import { createExams } from './exams.js?v=124';
+import { createExams } from './exams.js?v=125';
 
 const byId = (id) => document.getElementById(id);
 const lineTools = byId('admin-line-tools');

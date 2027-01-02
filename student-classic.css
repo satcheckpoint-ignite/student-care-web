@@ -142,154 +142,263 @@ body.student-home.student-classic:has(#dashboard) > .bar {
   .student-classic #booking-subnav { padding-inline:7px }
 }
 
-
 /* 7Days11Tests student schedule. The exam and report keep their own styles. */
 .student-classic #dashboard #student-seven {
-  grid-column:1 / -1; min-width:0; padding:23px 30px 28px;
-  color:#352522; font-variant-numeric:tabular-nums;
+  grid-column:1 / -1; min-width:0; padding:0; background:none; border:none;
+  box-shadow:none; font-variant-numeric:tabular-nums; color:#2e1f1d;
+  --wine:#7c171d; --muted:#756057;
 }
-#student-seven .seven-list-head,
-#student-seven .seven-summary,
-#student-seven .seven-date,
-#student-seven .seven-modules,
-#student-seven .seven-modules div,
-#student-seven .seven-state,
-#student-seven .seven-refresh {
-  display:flex; align-items:center; gap:12px;
+#student-seven .sevenDesk { margin:auto; overflow-x:clip; overflow-clip-margin:30px }
+#student-seven .sevenDesk :where(button) {
+  background:none; color:inherit; padding:0; min-height:0; border:0;
+  font:inherit; line-height:1.4; filter:none;
 }
-#student-seven .seven-list-head { justify-content:space-between; flex-wrap:wrap }
-#student-seven .seven-month { display:flex; align-items:center; gap:12px }
-#student-seven .seven-month h2 { min-width:9em; text-align:center }
-#student-seven .seven-month button {
-  display:grid; place-items:center; width:40px; min-height:40px; padding:0 0 4px;
-  font:26px/1 system-ui; color:#77171b; border:1px solid #dfcbbc; border-radius:10px; background:transparent;
-}
-#student-seven .seven-month button:disabled { opacity:.35 }
-#student-seven .seven-valid { margin-left:auto; font-size:14px; color:#70584f }
-#student-seven .seven-views { margin:10px 0 14px; display:flex; gap:24px; border-bottom:1px solid #e8dccc }
-#student-seven .seven-view {
-  background:transparent; box-shadow:none; border:none; border-radius:0; padding:10px 0; font-size:16px;
-  font-weight:640; color:#70584f; border-bottom:3px solid transparent; display:flex; align-items:center; gap:8px;
-}
-#student-seven .seven-view span { font-size:13px; background:#f7ede2; border-radius:8px; padding:1px 7px }
-#student-seven .seven-view[aria-pressed=true] { color:#77171b; border-color:#77171b }
-#student-seven .seven-view[aria-pressed=true] span { background:#ffedbc }
-#student-seven .seven-info:empty { display:none }
-#student-seven .seven-list-head h2 { font-size:24px; font-weight:685; margin:0 }
-#student-seven .seven-refresh {
-  font-size:14px; gap:8px; min-height:39px; padding:6px 14px;
-  border:1px solid #dfcbbc; border-radius:9px; font-weight:620;
-}
-#student-seven .seven-refresh::before {
-  content:''; width:17px; height:17px; background:currentColor;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M20 10a8.2 8.2 0 1 0-1 6M20 4v6h-6'/%3E%3C/svg%3E") center/contain no-repeat;
-}
-#student-seven .seven-info { margin:2px 0 0; font-size:15px; color:#70584f }
-#student-seven .seven-card {
-  margin:16px 0 0; padding:19px 22px;
-  border:1px solid #e8dccc; border-radius:14px; background:#fff;
-  overflow-wrap:anywhere;
-}
-#student-seven .seven-card:is([data-state=open],[data-state=next],[data-state=resume]) {
-  border-color:#ddb976; background:linear-gradient(110deg,#fff9ee,white 57%);
-}
-#student-seven .seven-summary { flex-wrap:wrap; gap:10px 18px }
-#student-seven .seven-date { flex-wrap:wrap; margin:0; font-size:20px; line-height:1.45; gap:4px 15px }
-#student-seven .seven-date time { color:#77171b; font-weight:690 }
-#student-seven .seven-date span { color:#604842; font-size:16px; font-weight:560 }
-#student-seven .seven-state {
-  margin-left:auto; color:#775327; background:#faf1df;
-  font-weight:640; font-size:13px; line-height:1.5; padding:5px 12px;
-  border-radius:30px; white-space:nowrap; gap:7px;
-}
-#student-seven .seven-state::before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor }
-#student-seven [data-state=closed] .seven-state { color:#70615d; background:#f4f1ee }
-#student-seven [data-state=done] .seven-state { color:#5b4247; background:#f6ebeb }
-#student-seven :is([data-state=open],[data-state=next],[data-state=resume]) .seven-state { color:#17604c; background:#e4f4ec }
-#student-seven .seven-modules { width:100%; gap:6px 26px; flex-wrap:wrap }
-#student-seven .seven-modules div { gap:8px; min-width:0; align-items:baseline }
-#student-seven .seven-modules span { flex:none; font-size:14px; color:#805d48 }
-#student-seven .seven-modules strong { font-weight:610; font-size:15px }
-#student-seven .seven-first-score {
-  margin:13px 0 0; max-width:max-content; gap:12px; font-size:14px;
-  padding:6px 12px; background:#fbefda; border-radius:8px;
-}
-#student-seven .seven-first-score strong { font-size:16px }
-#student-seven .seven-card > :is(.seven-note,.seven-warning) { font-size:14px; margin:10px 0 0; color:#6a554d }
-#student-seven .seven-card > .seven-warning { color:var(--navy); font-weight:620; border-left:3px solid var(--gold); padding-left:12px }
-#student-seven .seven-note p { margin:2px 0 0 }
-#student-seven .seven-entry { margin-top:16px }
-#student-seven .seven-entry:empty { display:none }
-#student-seven .seven-entry:has(input) {
-  border-top:1px solid var(--line); padding-top:16px;
-  display:grid; grid-template-columns:minmax(0,1fr) minmax(245px,30%); gap:12px 32px;
-  align-items:center;
-}
-#student-seven .seven-entry .math-intro {
-  grid-row:span 2; margin:0; padding:0; border:none; background:none;
-  color:#5a443c; font-size:14px; line-height:1.55;
-}
-#student-seven .seven-entry .math-intro h3 { margin:0 0 6px; font-size:16px; color:#4f2b23 }
-#student-seven .seven-entry .math-intro div { display:none }
-#student-seven .seven-entry .math-intro ul { margin:0; padding-left:18px }
-#student-seven .seven-entry .math-intro li { margin:3px 0 }
-#student-seven .seven-entry .math-intro li::marker { color:#b88028 }
-#student-seven .seven-entry label { display:grid; gap:7px; min-width:0; align-self:end }
-#student-seven input[type=password] { background:white; border-color:#d5c0b3; border-radius:9px; font-size:16px }
-#student-seven .seven-entry button { margin:0; align-self:start; font-weight:650; border-radius:9px; font-size:15px; padding:10px 22px }
-#student-seven .seven-entry button::after { content:"→"; margin-left:14px }
-#student-seven .seven-entry button:hover { background:#591116 }
-#student-seven [data-state=done] .seven-entry button { color:#77171b; border-color:#dcbdb4; background:#fffaf4 }
-#student-seven [data-state=done] .seven-entry button:hover,#student-seven .seven-refresh:hover { background:#f9eddf }
+#student-seven .sevenDesk button:disabled { cursor:default }
+#student-seven :where(.sevenDesk) :where(h2,h3,p) { margin:0 }
+#student-seven svg.i { width:1.24em; height:1.24em; flex:none; stroke:currentColor; stroke-width:1.8; fill:none; stroke-linecap:round; stroke-linejoin:round }
 #student-seven :is(button,input):focus-visible { outline:3px solid #b88008; outline-offset:3px }
-#student-seven .seven-next { background:#fffdf9; border-top:4px solid var(--gold) }
+#student-seven .seven-info { margin:2px 0 0; font-size:15px; color:#70584f }
+
+#student-seven h2 { letter-spacing:-.55px;font-size:24px;font-weight:720 }
+#student-seven .deckHeading, #student-seven .info, #student-seven .details, #student-seven .badge, #student-seven .sub, #student-seven .go, #student-seven .prev, #student-seven .dateLine, #student-seven .foot, #student-seven .sheetArrows, #student-seven .stat, #student-seven .modalBtn { display:flex;align-items:center }
+#student-seven .deckHeading, #student-seven .foot, #student-seven .sheetArrows { justify-content:space-between }
+#student-seven .deckHeading { margin:0 2px 15px;min-height:36px;gap:9px }
+#student-seven .info, #student-seven .sub { color:#796457;gap:8px;font-size:14px;font-weight:520 }
+#student-seven .info .i { color:#9b622f }
+#student-seven .months { display:grid;gap:15px }
+#student-seven .monthCard { width:100%;display:grid;align-items:center;grid-template-columns:145px minmax(0,1fr) auto 54px;gap:17px;padding:8px 28px 8px 11px;text-align:left;isolation:isolate;position:relative;min-height:123px;border-radius:20px;overflow:hidden;background:linear-gradient(106deg,var(--pale),#fffefa 30%,#fffdfa 85%,#fffcf6);border:1px solid #e8d9c8;box-shadow:0 7px 22px #46271307;transition:box-shadow .18s,transform .18s,border-color .18s }
+#student-seven .monthCard.current { border-color:#dba553;box-shadow:0 0 0 1px #ffdc9680,0 7px 28px #8c51110c;background:linear-gradient(106deg,#fff0d8,#fffdf6 33%,#fffaf0 76%,#fff2d5) }
+#student-seven .monthCard:hover, #student-seven .monthCard:focus-visible { transform:translateY(-3px);box-shadow:0 8px 22px #4627130f;border-color:#ca985b }
+#student-seven .calart { display:block;width:134px;max-width:100%;justify-self:center;filter:drop-shadow(0 3px 1px #76421b12);transition:transform .28s }
+#student-seven .monthCard:hover .calart { transform:rotate(-5deg) translateY(-2px) }
+#student-seven .details { gap:11px;line-height:1.4 }
+#student-seven .details strong { font-size:clamp(22px,2.2vw,27px);letter-spacing:-.5px;font-weight:710 }
+#student-seven .current .details strong { color:var(--wine) }
+#student-seven .sub { margin-top:6px;font-size:15px }
+#student-seven .sub em { background:#c9b399;width:3px;height:3px;border-radius:9px }
+#student-seven .badge { border-radius:100px;padding:4px 11px;font-size:13px;font-weight:660;gap:6px;background:var(--pale);color:var(--tone);justify-self:end;white-space:nowrap }
+#student-seven .badge.todayTag { background:#ffe8ae;color:#824409;font-size:12px;padding:3px 9px }
+#student-seven .badge.open { background:#def2e9;color:#116044 }
+#student-seven .badge.open:before { content:'';width:7px;height:7px;border-radius:50%;background:#158865 }
+#student-seven .go { justify-self:end;justify-content:center;height:42px;width:42px;border:1px solid #e6d5c3;border-radius:50%;background:#fffefa;color:var(--wine);font-size:17px;transition:transform .2s }
+#student-seven .monthCard:hover .go { transform:translateX(3px) }
+#student-seven .current .go { background:var(--wine);border-color:var(--wine);color:white }
+#student-seven .prev { color:var(--wine);font-weight:650;font-size:15px;gap:6px;min-height:40px }
+#student-seven .prev .i, #student-seven .sheetArrows .left .i { transform:rotate(180deg) }
+#student-seven .deckbar { display:grid;grid-template-columns:1fr auto 1fr;align-items:center;max-width:900px;margin:0 auto 16px }
+#student-seven .deckbar .prev { justify-self:start }
+#student-seven .deckbar .pagecount { justify-self:end;color:#765d4e;font-size:15px;font-weight:540;font-variant-numeric:tabular-nums }
+#student-seven .studio { max-width:914px;margin:auto;position:relative }
+#student-seven .deck { position:relative;max-width:752px;margin:0 auto 40px;isolation:isolate;touch-action:pan-y pinch-zoom }
+#student-seven .sheets { position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding:0 19px }
+#student-seven .sheets button { display:flex;align-items:center;justify-content:center;gap:8px;position:relative;border:1px solid #dec8ab;color:#80634e;font-weight:670;font-size:16px;line-height:1;font-variant-numeric:tabular-nums;border-radius:13px 13px 0 0;height:43px;background:linear-gradient(#f6e9d6,#eadac5);box-shadow:inset 0 2px 0 #fff7e8 }
+#student-seven .sheets button:hover { background:#ffedc2;color:#661918 }
+#student-seven .sheets button.complete { background:linear-gradient(#e8f2ea,#d9e7db);color:#175a47;border-color:#c4d6c9 }
+#student-seven .sheets button[aria-pressed=true] { background:var(--wine);color:white;border-color:var(--wine);box-shadow:inset 0 4px 0 #ffce53;height:48px;align-self:end;margin-top:-5px }
+#student-seven .sheets .i { width:15px;height:15px;stroke-width:2.5 }
+#student-seven .pile { position:relative;filter:drop-shadow(0px 11px 13px #572e1312) }
+#student-seven .leaf { position:absolute;inset:0 calc(var(--i) * 6px) auto;height:100%;border:1px solid #d5bf9d;border-radius:13px;background:#fffdf7;transform:translateY(calc(var(--i) * 4px));box-shadow:0 2px 2px #44291c0c }
+#student-seven .leaf:nth-child(even) { background:#f7ecda }
+#student-seven .paper { position:relative;display:flex;flex-direction:column;background:linear-gradient(115deg,#fffefa,#fffdf9 58%,#fff9ed);border:1px solid #dcc6aa;border-radius:13px;box-shadow:inset 0 3px 0 var(--wine),0 2px 5px #7547160a;overflow:hidden;min-height:331px }
+#student-seven .sheetHead { display:flex;align-items:center;justify-content:space-between;padding:20px 32px 0;gap:12px }
+#student-seven .seal { display:flex;gap:8px;align-items:center;color:#804218;font-weight:720;letter-spacing:1.85px;font-size:12px }
+#student-seven .seal .i { width:18px;height:18px }
+#student-seven .sheetBody { margin:0 32px;position:relative;padding:15px 0 20px;flex:1;display:flex;flex-direction:column;justify-content:center }
+#student-seven .sheetBody h3 { font-size:clamp(36px,4vw,50px);font-weight:750;letter-spacing:-1.9px;line-height:1.25;color:#3a2222 }
+#student-seven .sheetBody h3 span { color:var(--wine) }
+#student-seven .dateLine { font-weight:590;gap:9px;font-size:16px;margin-top:7px;line-height:1.25 }
+#student-seven .dateLine .i { color:#a56c2b;width:18px;height:18px }
+#student-seven .dateLine+.dateLine { color:#745b4d;font-weight:510 }
+#student-seven .sketch { width:222px;max-width:36%;height:100%;position:absolute;right:0;top:0;pointer-events:none }
+#student-seven .foot { border-top:1.5px dashed #e2cdb1;margin:0 32px;min-height:98px;gap:14px;padding:17px 0 }
+#student-seven .stat { gap:11px;font-weight:650;font-size:16px }
+#student-seven .stat small { display:block;font-size:14px;color:var(--muted);font-weight:480;margin-top:2px }
+#student-seven .stat>.i { color:#a06b30;width:24px;height:24px }
+#student-seven .modalBtn { background:var(--wine);color:white;min-height:46px;font-size:16px;font-weight:660;border-radius:11px;gap:14px;justify-content:center;padding:11px 20px;box-shadow:0 3px 5px #6814140d }
+#student-seven .modalBtn:hover { background:#641017 }
+#student-seven .modalBtn:disabled { background:#f1eae1;color:#735e51;opacity:1;box-shadow:none }
+#student-seven .sheetArrows { position:absolute;left:0;right:0;top:50%;pointer-events:none }
+#student-seven .sheetArrows button { width:46px;height:46px;display:grid;place-items:center;border-radius:50%;color:var(--wine);border:1px solid #e2d1ba;background:#fffdfa;box-shadow:0 2px 4px #42211809;pointer-events:auto }
+#student-seven .sheetArrows button:not(:disabled):hover { background:#ffebc7 }
+#student-seven .sheetArrows button .i { width:23px;height:23px;stroke-width:2 }
+#student-seven .sheetArrows span { display:none }
+#student-seven .tip { text-align:center;color:#806959;font-size:13px;display:flex;gap:8px;justify-content:center;align-items:center;margin-top:13px }
+#student-seven .tip .i { color:#ad7b3f }
+@keyframes seven-arrive{from{transform:translateY(8px);opacity:.35}to{transform:translateY(0);opacity:1}}
+@keyframes seven-slidein{from{transform:translate(calc(25px * var(--dir)),7px) rotate(calc(1deg * var(--dir)));opacity:.6}to{transform:none;opacity:1}}
+@keyframes seven-slideout{70%{opacity:.7}to{transform:translateX(calc(-108% * var(--dir))) rotate(calc(-6deg * var(--dir)));opacity:0}}
+#student-seven .reveal { animation:seven-arrive .29s both }
+#student-seven .turn .paper:not(.old) { animation:seven-slidein .32s both }
+#student-seven .paper.old { position:absolute;inset:0;pointer-events:none;animation:seven-slideout .32s cubic-bezier(.45,.05,.46,1) forwards;transform-origin:bottom left }
+@media(max-width:970px){
+  #student-seven .deck { max-width:calc(100% - 125px) }
+  #student-seven .monthCard { grid-template-columns:124px 1fr auto 48px;gap:13px;min-height:118px }
+  #student-seven .sheetHead { padding:20px 24px 0 }
+  #student-seven .sheetBody, #student-seven .foot { margin-inline:24px }
+  #student-seven .foot { min-height:90px }
+  #student-seven .stat { font-size:15px }
+  #student-seven .stat small { font-size:13px }
+  #student-seven .stat>.i { display:none }
+}
+@media(max-width:760px){
+  #student-seven .months { gap:12px }
+  #student-seven .monthCard { grid-template-columns:103px 1fr auto 40px;padding-inline:5px 18px;gap:10px;min-height:111px }
+  #student-seven .go { width:36px;height:36px }
+  #student-seven .sub { font-size:14px;gap:6px }
+  #student-seven .details { gap:7px }
+  #student-seven .deck { max-width:96%;margin-bottom:43px }
+  #student-seven .sheetArrows { position:static;padding:0 2% }
+  #student-seven .tip { margin-top:-35px;pointer-events:none;margin-bottom:34px }
+  #student-seven .paper { min-height:306px }
+  #student-seven .sheetBody h3 { font-size:39px }
+}
+@media(max-width:625px){
+  #student-seven h2 { font-size:20px }
+  #student-seven .deckHeading { margin-bottom:10px }
+  #student-seven .info { font-size:12px;gap:5px }
+  #student-seven .info .i { width:16px }
+  #student-seven .monthCard { grid-template-columns:84px 1fr 33px;grid-template-rows:auto auto;padding:13px 13px 13px 6px;gap:7px;min-height:132px;border-radius:16px }
+  #student-seven .calart, #student-seven .go { grid-row:1/3 }
+  #student-seven .calart { grid-column:1;transform:scale(1.09) }
+  #student-seven .summary { grid-row:1;grid-column:2;align-self:end }
+  #student-seven .sub { margin-top:3px;font-size:12.5px;gap:6px }
+  #student-seven .summary strong { font-size:20px }
+  #student-seven .details { flex-wrap:wrap;gap:0 }
+  #student-seven .badge.todayTag { display:none }
+  #student-seven .badge { font-size:12px;gap:5px;padding:4px 9px }
+  #student-seven .monthCard>.badge { grid-row:2;grid-column:2;justify-self:start;align-self:start }
+  #student-seven .go { grid-column:3;width:31px;height:31px;font-size:14px }
+  #student-seven .prev { font-size:13px;gap:3px }
+  #student-seven .deckbar { margin-bottom:14px;grid-template-columns:auto 1fr auto;gap:8px }
+  #student-seven .deckbar h2 { font-size:19px;justify-self:center }
+  #student-seven .deckbar .pagecount { font-size:13px }
+  #student-seven .deck { max-width:100%;margin-bottom:41px }
+  #student-seven .sheets { padding:0 8px;gap:3px }
+  #student-seven .sheets button { height:37px;font-size:14px;gap:3px;border-radius:9px 9px 0 0 }
+  #student-seven .sheets button[aria-pressed=true] { height:42px }
+  #student-seven .sheets button .i { display:none }
+  #student-seven .leaf { inset-inline:calc(var(--i) * 4px) }
+  #student-seven .sheetBody, #student-seven .foot { margin-inline:19px }
+  #student-seven .sheetHead { padding:19px 19px 0 }
+  #student-seven .seal { letter-spacing:1.4px;font-size:10px;gap:6px }
+  #student-seven .sheetBody { padding:16px 0 20px }
+  #student-seven .sheetBody h3 { font-size:clamp(29px,8.1vw,38px);letter-spacing:-1px }
+  #student-seven .sketch { width:32%;right:0;top:-9px }
+  #student-seven .dateLine { font-size:14px;gap:6px }
+  #student-seven .dateLine .i { width:16px;height:16px }
+  #student-seven .paper { min-height:333px }
+  #student-seven .foot { flex-direction:column;align-items:stretch;gap:14px;padding:14px 0 19px }
+  #student-seven .stat>.i { display:block;width:21px }
+  #student-seven .stat { gap:10px }
+  #student-seven .stat small { font-size:13px }
+  #student-seven .modalBtn { font-size:15px;min-height:43px }
+  #student-seven .tip { font-size:12px }
+  #student-seven .sheetArrows { padding:0 }
+  #student-seven .sheetArrows button { height:42px;width:42px }
+  #student-seven .sheetArrows button .i { width:21px }
+}
+@media(max-width:430px){
+  #student-seven .deckbar .pagecount { font-size:12px }
+  #student-seven .deckbar h2 { font-size:17px }
+  #student-seven .tip .i { display:none }
+}
+@media(max-width:369px){
+  #student-seven .summary strong { font-size:18px }
+  #student-seven .monthCard { grid-template-columns:64px 1fr 26px;padding:13px 9px 13px 4px }
+  #student-seven .sub { font-size:12px;gap:4px }
+  #student-seven .go { width:27px;height:27px }
+  #student-seven .info { font-size:11px }
+  #student-seven .deckHeading h2 { font-size:18px }
+  #student-seven .deckbar .prev { font-size:12px }
+  #student-seven .sheetHead { padding-inline:13px }
+  #student-seven .sheetBody, #student-seven .foot { margin-inline:13px }
+  #student-seven .sketch { width:28% }
+  #student-seven .dateLine { font-size:13px }
+  #student-seven .tip { font-size:11px }
+}
+@media(min-width:761px) and (max-height:835px){
+  #student-seven .monthCard { min-height:104px;padding-block:3px }
+  #student-seven .calart { width:119px }
+  #student-seven .months { gap:11px }
+  #student-seven .deckHeading { margin-bottom:10px }
+  #student-seven .paper { min-height:305px }
+  #student-seven .foot { min-height:84px;padding-block:14px }
+  #student-seven .sheetBody { padding-block:8px 14px }
+}
+@media(min-width:626px) and (max-height:749px){
+  #student-seven .deckHeading { margin-bottom:8px }
+  #student-seven .deckHeading h2, #student-seven .deckbar h2 { font-size:21px }
+  #student-seven .months { gap:10px }
+  #student-seven .monthCard { min-height:97px;padding-block:2px }
+  #student-seven .calart { width:110px }
+  #student-seven .deckbar { margin-bottom:9px }
+  #student-seven .deck { margin-bottom:35px }
+  #student-seven .paper { min-height:266px }
+  #student-seven .sheetHead { padding-top:13px }
+  #student-seven .sheetBody { padding-block:6px 12px }
+  #student-seven .sheetBody h3 { font-size:37px }
+  #student-seven .dateLine { font-size:15px }
+  #student-seven .foot { min-height:77px;padding-block:12px }
+}
+@media(max-width:625px) and (max-height:739px){
+  #student-seven .monthCard { min-height:106px;padding-block:8px;row-gap:4px }
+  #student-seven .months { gap:9px }
+  #student-seven .deckbar { margin-bottom:9px }
+  #student-seven .paper { min-height:277px }
+  #student-seven .sheetHead { padding-top:14px }
+  #student-seven .sheetBody { padding-block:9px 12px }
+  #student-seven .foot { gap:9px;padding-block:9px 12px }
+  #student-seven .deck { margin-bottom:35px }
+}
+#student-seven .paper { user-select:none;-webkit-user-select:none }
+#student-seven .sketch { pointer-events:none }
+#student-seven .deckHeading .info { margin-left:auto }
+#student-seven .reload { display:grid; place-items:center; width:36px; height:36px; color:var(--wine) }
+#student-seven .monthNav { display:flex; justify-content:space-between; margin-top:12px }
+#student-seven .later { display:flex; align-items:center; gap:6px; color:var(--wine); font-weight:650 }
+#student-seven .paper { --tone:#825425; --pale:#f7eddf }
+#student-seven .paper[data-state=done] { --tone:#11634c; --pale:#e1f3ec }
+#student-seven .sheetBody { padding-right:35% }
+#student-seven .stat { min-width:0; line-height:1.5 }
+#student-seven .modalBtn { flex:none }
+#student-seven .deckHeading h2,#student-seven .deckbar h2 { line-height:1.35 }
+#student-seven .deckbar h2 { text-align:center }
+#student-seven .seven-next { background:#fffdf9; border-top:4px solid var(--gold); overflow-y:auto }
 #student-seven .seven-next-step { background:#f8efe3 }
-#student-seven .seven-next .math-intro { font-size:14px }
-@media(min-width:951px) {
-  #student-seven .seven-card[data-state=done] { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:32px }
-  #student-seven [data-state=done] .seven-summary { grid-column:1 / -1 }
-  #student-seven [data-state=done] :is(.seven-first-score,.seven-note) { grid-column:1 }
-  #student-seven [data-state=done] .seven-entry { grid-column:2; grid-row:2 / span 2; align-self:center; margin-top:10px }
+#student-seven .seven-next-step input { background:white; border-color:#d5c0b3; border-radius:9px; font-size:16px }
+#student-seven .seven-next-step .math-intro { padding:0; margin:10px 0 14px; background:none; border:0; font-size:14px }
+#student-seven .math-intro :is(h3,div) { display:none }
+#student-seven .math-intro ul { margin:0; padding-left:19px }
+#student-seven .math-intro li { margin:4px 0 }
+#student-seven .seven-next-step .seven-warning { font-weight:650; color:var(--wine) }
+@media (max-width:760px) {
+  #student-seven .sevenDesk .tip { max-width:calc(100% - 100px); margin-inline:auto; line-height:1.35; min-height:28px }
+  #student-seven .sheetBody { padding-right:32% }
 }
-@media(max-width:950px) {
-  .student-classic #dashboard #student-seven { padding:19px 20px }
-  #student-seven .seven-entry:has(input) { grid-template-columns:minmax(0,1fr) minmax(212px,31%); column-gap:20px }
-  #student-seven .seven-modules { column-gap:16px }
-  #student-seven .seven-card { padding:16px }
-}
-@media(max-width:740px) {
-  #student-seven .seven-entry:has(input) { display:flex; flex-direction:column; align-items:stretch; gap:12px }
-  #student-seven .seven-entry :is(button,label) { width:100% }
-}
-@media(max-width:660px) {
-  .student-classic #dashboard #student-seven { padding:14px 12px }
+@media (max-width:625px) {
   .student-classic #home-hero.seven-hero h1 { font-size:clamp(18px,5.35vw,26px); max-width:79% }
   .student-classic #home-hero.seven-hero p { font-size:clamp(11px,3.2vw,13px); max-width:82% }
-  #student-seven .seven-list-head h2 { font-size:19px; min-width:0 }
-  #student-seven .seven-month { flex:1 0 100%; justify-content:space-between }
-  #student-seven .seven-valid { margin-left:0; font-size:13px }
-  #student-seven .seven-views { gap:16px; margin:6px 0 10px }
-  #student-seven .seven-view { font-size:14px; gap:5px }
-  #student-seven .seven-refresh { min-height:36px; padding:5px 10px; font-size:12px; gap:5px }
-  #student-seven .seven-card { padding:14px 12px; margin-top:12px; border-radius:11px }
-  #student-seven .seven-info { margin-top:6px; font-size:13px; text-wrap:pretty }
-  #student-seven .seven-date { display:block; font-size:17px }
-  #student-seven .seven-date span { display:block; font-size:14px; margin-top:2px }
-  #student-seven .seven-summary { gap:8px 5px; align-items:flex-start }
-  #student-seven .seven-state { font-size:12px; padding:4px 9px; gap:5px }
-  #student-seven .seven-modules { display:grid; grid-template-columns:minmax(0,1fr); gap:3px }
-  #student-seven .seven-modules span { font-size:13px }
-  #student-seven .seven-modules strong { font-size:14px }
-  #student-seven .seven-entry:has(input) { padding-top:12px }
-  #student-seven .seven-entry { margin-top:12px }
-  #student-seven .seven-entry .math-intro h3 { font-size:15px }
-  #student-seven .seven-entry .math-intro,#student-seven .seven-card > :is(.seven-note,.seven-warning) { font-size:13px }
-  #student-seven .seven-first-score { max-width:100%; font-size:13px }
+  #student-seven .deckHeading { gap:3px; flex-wrap:wrap }
   #student-seven .seven-next { padding:16px; max-height:94dvh }
-  #student-seven .seven-next > p { margin:5px 0 10px; font-size:14px }
   #student-seven .seven-next-step { padding:12px; margin:10px 0 }
-  #student-seven .seven-next-step .math-intro { padding:0; margin:8px 0 12px; background:none; border:0; font-size:13px }
-  #student-seven .seven-next-step .math-intro :is(h3,div) { display:none }
-  #student-seven .seven-next-step .math-intro ul { margin:0 }
+  #student-seven .seven-next-step .math-intro { font-size:13px }
   #student-seven .seven-next-actions { gap:7px }
+  #student-seven .sheetBody { padding-right:30% }
+}
+@media (max-width:385px) {
+  #student-seven .deckHeading .info .i { display:none }
+  #student-seven .deckHeading:lang(en) { display:grid; grid-template-columns:1fr auto; gap:0 }
+  #student-seven .deckHeading:lang(en) .info { margin-left:0; grid-column:1 }
+  #student-seven .deckHeading:lang(en) .reload { grid-area:1 / 2 / span 2 }
+  #student-seven .sheetBody { padding-right:27% }
+}
+@media (min-width:626px) and (max-height:835px) {
+  .student-classic #dashboard #home-hero.seven-hero { padding:15px 30px }
+  .student-classic #home-hero.seven-hero h1 { margin:4px 0; font-size:33px }
+  .student-classic:has(#student-seven:not([hidden])) main { padding-block:16px 22px }
+  .student-classic:has(#student-seven:not([hidden])) #dashboard { row-gap:16px }
+}
+@media (prefers-reduced-motion:reduce) {
+  #student-seven .sevenDesk,#student-seven .sevenDesk * { animation:none; transition:none }
+  #student-seven .monthCard:hover,#student-seven .monthCard:hover .calart,#student-seven .monthCard:hover .go { transform:none }
 }
