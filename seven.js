@@ -1,4 +1,5 @@
 import { displayTitle } from './seven-name.js?v=1';
+import { sevenMonth, roundTests } from './seven-round.js?v=1';
 import { createMonitor } from './seven-monitor.js?v=3';
 import {domains, skills, domain} from './seven-skills.js?v=2';
 export const sevenTags = new Map(domains.map((name,d)=>[name,skills.filter((_,i)=>domain(i)===d)]));
@@ -38,11 +39,11 @@ function button(parent,label,handler,cls='secondary'){
 }
 export function createSeven(db, openExam){
   const target=document.getElementById('student-seven');
-  let session,version=0,refresh,frame,active;
+  let session,version=0,refresh,frame,active,sessionVersion=0;
   async function rpc(op,args={}){
-    const owner=session;
+    const owner=session, requestSession=sessionVersion;
     const {data,error}=await db.rpc('seven_exam',{op,args});
-    if(!owner||owner!==session) throw Error('Session changed');
+    if(!owner||owner!==session||requestSession!==sessionVersion) throw Error('Session changed');
     if(data?.error==='wrong_code')throw Error('รหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบรหัสของ Module นี้');
     if(data?.error==='retry_later')throw Error('กรอกรหัสผิดหลายครั้ง กรุณาลองใหม่ในอีก 5 นาที');
     if(error?.code==='PGRST202')throw Error(session.role==='admin'
@@ -154,17 +155,20 @@ export function createSeven(db, openExam){
     const lang=en?'en-GB':'th-TH-u-ca-gregory';
     const calendar=new Intl.DateTimeFormat(lang,{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric'});
     const head=node(target,'div','','seven-list-head');
-    node(head,'h2',en?'Test schedule':'ตารางสอบ');
+    const month=sevenMonth(session);
+    const label=month && new Intl.DateTimeFormat(lang,{month:'long',year:'numeric',timeZone:'Asia/Bangkok'})
+      .format(new Date(month+'-01T00:00:00+07:00'));
+    node(head,'h2',(en?'Test schedule':'ตารางสอบ')+(label?' · '+label:''));
     const reload=button(head,en?'Refresh':'อัปเดต',show);
     reload.classList.add('seven-refresh');
     const status=node(target,'p',en?'Loading tests…':'กำลังโหลดชุดข้อสอบ…','seven-info');
     status.setAttribute('role','status');
     try {
-      const tests=await rpc('list');
+      const tests=roundTests(await rpc('list'),month);
       if(version!==token)return;
       status.textContent=tests.length
-        ? (en?'One attempt per test · Both modules close at 20:00 Bangkok time.':'สอบได้ชุดละ 1 ครั้ง · ปิดสอบ 20:00 น. ตามเวลาไทย')
-        : (en?'No tests are scheduled yet.':'ยังไม่มีชุดข้อสอบ');
+        ? tests.length+(tests.length===1?' Full Test':' Full Tests')+' · '+(en?'One attempt per test · Both modules close at 20:00 Bangkok time.':'สอบได้ชุดละ 1 ครั้ง · ปิดสอบ 20:00 น. ตามเวลาไทย')
+        : (en?'The schedule for this round has not been published yet.':'รอบนี้ยังไม่ประกาศตารางสอบ');
       const received=performance.now();
       const reference=tests[0]?.serverNow?Date.parse(tests[0].serverNow):Date.now();
       const now=()=>reference+performance.now()-received;
@@ -334,6 +338,7 @@ export function createSeven(db, openExam){
   return {rpc,controls,advance,show,monitor:enabled=>monitor(enabled&&session?.role==='admin'),setUser(profile){
     monitor(false);
     session=profile;
+    sessionVersion++;
     version++;
     clearTimeout(refresh);
     if(reportDialog.open)reportDialog.close();

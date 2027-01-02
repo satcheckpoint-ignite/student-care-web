@@ -14,7 +14,8 @@ import { projectUrl, publishableKey } from './config.js';
 import { readMathDashboard, setExamAction, describeMathExam } from './math-dashboard.js?v=1';
 import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=65';
 import { createOperations } from './operations.js?v=16';
-import { createExams } from './exams.js?v=122';
+import { createExams } from './exams.js?v=123';
+import { sevenMonth } from './seven-round.js?v=1';
 
 const byId = (id) => document.getElementById(id);
 const lineTools = byId('admin-line-tools');
@@ -1057,8 +1058,13 @@ async function start() {
             (!data.papers && !data.booking && data.seven_days !== profile.seven_days)) {
           await showSession(signedInUser);
         } else {
+          const switchedRound = profile.studentSeven && data.seven_days && sevenMonth(profile) !== sevenMonth(data);
           Object.assign(profile, data, { seven_days: data.seven_days === true });
           showStudentAccess(profile);
+          if (switchedRound) {
+            exams.revokeSeven();
+            if (activeSection === 'studentSeven') await exams.showSeven();
+          }
         }
       } finally {
         checkingStudent = false;
