@@ -14,7 +14,7 @@ import { projectUrl, publishableKey } from './config.js';
 import { readMathDashboard, setExamAction, describeMathExam } from './math-dashboard.js?v=1';
 import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=65';
 import { createOperations } from './operations.js?v=16';
-import { createExams } from './exams.js?v=127';
+import { createExams } from './exams.js?v=128';
 
 const byId = (id) => document.getElementById(id);
 const lineTools = byId('admin-line-tools');
