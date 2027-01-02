@@ -14,8 +14,7 @@ import { projectUrl, publishableKey } from './config.js';
 import { readMathDashboard, setExamAction, describeMathExam } from './math-dashboard.js?v=1';
 import { createCalendar, showDeadline, examDeadline } from './calendar.js?v=65';
 import { createOperations } from './operations.js?v=16';
-import { createExams } from './exams.js?v=123';
-import { sevenMonth } from './seven-round.js?v=1';
+import { createExams } from './exams.js?v=124';
 
 const byId = (id) => document.getElementById(id);
 const lineTools = byId('admin-line-tools');
@@ -491,6 +490,7 @@ function showStudentAccess(access) {
   const permissions = [
     [t('จองนัดและแบบฝึกหัดเสริม'), access.booking, access.booking_end],
     [t('ข้อสอบเก่า'), access.papers, access.website_end],
+    ...(access.seven_end ? [['7Days11Tests Pro Max', access.seven_days, access.seven_end]] : []),
   ];
   for (const [label, active, end] of permissions) {
     if (expiry.hasChildNodes()) expiry.append(document.createElement('br'));
@@ -1058,13 +1058,10 @@ async function start() {
             (!data.papers && !data.booking && data.seven_days !== profile.seven_days)) {
           await showSession(signedInUser);
         } else {
-          const switchedRound = profile.studentSeven && data.seven_days && sevenMonth(profile) !== sevenMonth(data);
+          const changedEnd = profile.studentSeven && data.seven_days && profile.seven_end !== data.seven_end;
           Object.assign(profile, data, { seven_days: data.seven_days === true });
           showStudentAccess(profile);
-          if (switchedRound) {
-            exams.revokeSeven();
-            if (activeSection === 'studentSeven') await exams.showSeven();
-          }
+          if (changedEnd && activeSection === 'studentSeven') await exams.refreshSeven();
         }
       } finally {
         checkingStudent = false;

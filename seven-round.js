@@ -1,18 +1,31 @@
-// Match the month attached by the course sync, even when the 30 days cross a month.
+// Group published tests by their opening date in Thailand, independent of purchase.
 const bangkok = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit'
 });
 
-export function sevenMonth(access) {
-  if (!access?.seven_days) return '';
-  let latest = '';
-  for (const { seven_month: month } of access.course_items || []) {
-    if (/^\d{4}-(0[1-9]|1[012])$/.test(month) && month > latest) latest = month;
-  }
-  return latest;
+export function sevenMonth(time) {
+  return bangkok.format(new Date(time));
 }
 
-// Supabase enforces the same limit before returning the list or opening a report.
+export function adjacentMonth(month, step) {
+  const [y,m]=month.split('-').map(Number);
+  return sevenMonth(Date.UTC(y,m-1+step,1));
+}
+
+export function monthBounds(tests, today, end) {
+  const months = [today.slice(0,7), ...tests.map(t=>sevenMonth(t.opens))];
+  if (end) months.push(end.slice(0,7));
+  months.sort();
+  return [months[0],months.at(-1)];
+}
+
+// Reports keep their existing 720-hour lifetime, even on a renewed account.
+export function reportUntil(closeMs, end) {
+  const deadline=closeMs+30*86400000;
+  const accessEnd=Date.parse(end+'T23:59:59.999+07:00');
+  return Number.isFinite(accessEnd)?Math.min(accessEnd,deadline):deadline;
+}
+
 export function roundTests(tests, month) {
   if (!month) return [];
   return tests.filter(test => {

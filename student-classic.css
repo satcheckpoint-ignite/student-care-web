@@ -157,7 +157,24 @@ body.student-home.student-classic:has(#dashboard) > .bar {
 #student-seven .seven-refresh {
   display:flex; align-items:center; gap:12px;
 }
-#student-seven .seven-list-head { justify-content:space-between }
+#student-seven .seven-list-head { justify-content:space-between; flex-wrap:wrap }
+#student-seven .seven-month { display:flex; align-items:center; gap:12px }
+#student-seven .seven-month h2 { min-width:9em; text-align:center }
+#student-seven .seven-month button {
+  display:grid; place-items:center; width:40px; min-height:40px; padding:0 0 4px;
+  font:26px/1 system-ui; color:#77171b; border:1px solid #dfcbbc; border-radius:10px; background:transparent;
+}
+#student-seven .seven-month button:disabled { opacity:.35 }
+#student-seven .seven-valid { margin-left:auto; font-size:14px; color:#70584f }
+#student-seven .seven-views { margin:10px 0 14px; display:flex; gap:24px; border-bottom:1px solid #e8dccc }
+#student-seven .seven-view {
+  background:transparent; box-shadow:none; border:none; border-radius:0; padding:10px 0; font-size:16px;
+  font-weight:640; color:#70584f; border-bottom:3px solid transparent; display:flex; align-items:center; gap:8px;
+}
+#student-seven .seven-view span { font-size:13px; background:#f7ede2; border-radius:8px; padding:1px 7px }
+#student-seven .seven-view[aria-pressed=true] { color:#77171b; border-color:#77171b }
+#student-seven .seven-view[aria-pressed=true] span { background:#ffedbc }
+#student-seven .seven-info:empty { display:none }
 #student-seven .seven-list-head h2 { font-size:24px; font-weight:685; margin:0 }
 #student-seven .seven-refresh {
   font-size:14px; gap:8px; min-height:39px; padding:6px 14px;
@@ -248,7 +265,11 @@ body.student-home.student-classic:has(#dashboard) > .bar {
   .student-classic #dashboard #student-seven { padding:14px 12px }
   .student-classic #home-hero.seven-hero h1 { font-size:clamp(18px,5.35vw,26px); max-width:79% }
   .student-classic #home-hero.seven-hero p { font-size:clamp(11px,3.2vw,13px); max-width:82% }
-  #student-seven .seven-list-head h2 { font-size:19px }
+  #student-seven .seven-list-head h2 { font-size:19px; min-width:0 }
+  #student-seven .seven-month { flex:1 0 100%; justify-content:space-between }
+  #student-seven .seven-valid { margin-left:0; font-size:13px }
+  #student-seven .seven-views { gap:16px; margin:6px 0 10px }
+  #student-seven .seven-view { font-size:14px; gap:5px }
   #student-seven .seven-refresh { min-height:36px; padding:5px 10px; font-size:12px; gap:5px }
   #student-seven .seven-card { padding:14px 12px; margin-top:12px; border-radius:11px }
   #student-seven .seven-info { margin-top:6px; font-size:13px; text-wrap:pretty }

@@ -13,6 +13,20 @@ function screen(html){view.innerHTML=html;scrollTo(0,0)}
 let data,N,bank
 const labelFor=(english,thai)=>data.verbal?thai:english
 function send(action){parent.postMessage({action},location.origin)}
+async function savePDF(button){
+ if (!data || data.verbal || button.disabled) return
+ button.disabled=true
+ button.textContent='Preparing…'
+ try {
+   const {downloadSeven}=await import('./seven-report-pdf.js?v=1')
+   await downloadSeven(data)
+ } catch {
+   alert('Could not download this PDF. Use Print / PDF to save a copy.')
+ } finally {
+   button.disabled=false
+   button.textContent='Download PDF'
+ }
+}
 window.addEventListener('message',e=>{
  if(e.origin!==location.origin||e.source!==parent||!e.data?.items||data)return
  data=e.data
@@ -235,10 +249,10 @@ ${data.verbal?'':`<table class="heat phone-only"><tbody>${heatRows(m,0,11)}</tbo
 </div>`).join('')}</div>
 <h2>Questions to reteach first</h2><table class="reteach"><thead><tr><th>Question</th><th>Missed</th><th>Lesson focus</th><th>What to model</th></tr></thead>
 <tbody>${range(44).filter(j=>miss[j]>0).sort((a,b)=>miss[b]-miss[a]).slice(0,3).map(j=>`<tr><td><b>${ref(j)}</b></td><td>${miss[j]}/${N}</td><td>${skills[bank[j]]}</td><td>${tips[bank[j]]}</td></tr>`).join('')}</tbody></table>${bottom(2)}</div>`
-screen(`<div class="nav7"><button onclick="send('close')">← Tests</button><div class="flex"><button class="${page===1?'on':''}" onclick="report(1)">01 Student</button><button class="${page===2?'on':''}" onclick="report(2)">02 Class</button><button class="${page===3?'on':''}" onclick="report(3)">03 Time</button></div><button onclick="print()">Print / PDF</button></div>
+screen(`<div class="nav7"><button onclick="send('close')">← Tests</button><div class="flex"><button class="${page===1?'on':''}" onclick="report(1)">01 Student</button><button class="${page===2?'on':''}" onclick="report(2)">02 Class</button><button class="${page===3?'on':''}" onclick="report(3)">03 Time</button></div><div class="flex"><button onclick="print()">Print / PDF</button>${data.verbal?'':'<button class="primary" onclick="savePDF(this)">Download PDF</button>'}</div></div>
 <div class="sheet ${page===1?'':'printOnly'}">${first}</div><div class="sheet ${page===2?'':'printOnly'}">${second}</div><div class="sheet ${page===3?'':'printOnly'}">${timePage(items,ok,title,bottom)}</div>
 <div class="tools7"><div class="nav7"><button ${data.released?'':'disabled'} onclick="send('answers')">View Answers ${data.released?'':'· Locked'}</button><button class="primary" onclick="report(${page%3+1})">${['Class Report →','Time Report →','Student Report →'][page-1]}</button></div><div class="note">${labelFor(`Based on ${N} students who completed both modules. Reopen the report for updated results.`,`สถิติจากผู้ส่งครบทั้งสอง Module จำนวน ${N} คน · เปิดรายงานใหม่เพื่อดูข้อมูลล่าสุด`)}</div></div>`)
 }
 
 
-Object.assign(window,{report,send,changeChart})
+Object.assign(window,{report,send,changeChart,savePDF})

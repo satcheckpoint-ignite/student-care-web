@@ -88,9 +88,9 @@ function draw(canvas, {set, rows}, page, count, mm) {
 }
 
 // Keep all student data in memory. JPEG pages preserve Thai names and chart layout.
-async function pdf(sets,mm) {
+export async function a4Report(sheets,drawPage) {
   await document.fonts.ready;
-  const sheets=pages(sets), canvas=document.createElement('canvas');
+  const canvas=document.createElement('canvas');
   canvas.width=1786;
   canvas.height=2526;
   const parts=[], offsets=[0];
@@ -107,8 +107,9 @@ async function pdf(sets,mm) {
   object(1,'<< /Type /Catalog /Pages 2 0 R >>\nendobj');
   object(2,'<< /Type /Pages /Count '+sheets.length+' /Kids ['+sheets.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>\nendobj');
   for(const [i,sheet] of sheets.entries()){
-    draw(canvas,sheet,i+1,sheets.length,mm);
+    drawPage(canvas,sheet,i+1,sheets.length);
     const jpg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.95));
+    if(!jpg)throw new Error('Unable to render report');
     const id=3+3*i, commands='q 595.276 0 0 841.89 0 0 cm /PageImage Do Q\n';
     object(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.276 841.89] /Resources << /XObject << /PageImage '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R >>\nendobj');
     object(id+1,'<< /Type /XObject /Subtype /Image /Width '+canvas.width+' /Height '+canvas.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpg.size+' >>\nstream');
@@ -123,14 +124,18 @@ async function pdf(sets,mm) {
   return new Blob(parts,{type:'application/pdf'});
 }
 
-export async function download(sets,mm){
-  const file=await pdf(sets,mm);
+export function saveReport(file,filename){
   if(!window.frameElement?.isConnected) return;
   const link=document.createElement('a');
-  link.download='Checkpoint-Math-'+sets[0].day+'.pdf';
+  link.download=filename;
   link.href=URL.createObjectURL(file);
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+}
+
+export async function download(sets,mm){
+  const file=await a4Report(pages(sets),(...args)=>draw(...args,mm));
+  saveReport(file,'Checkpoint-Math-'+sets[0].day+'.pdf');
 }

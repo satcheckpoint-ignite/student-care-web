@@ -8,7 +8,7 @@ import { examFields, roundError, confirmMathDocuments } from './round-exams.js?v
 import { adminIcon, adminPopup, closeAdminPopup } from './admin-ui.js?v=9';
 import { createExamClock, examWindow, timerReading } from './exam-clock.js?v=4';
 import { mathRoom, showDocuments } from './math-room.js?v=5';
-import { createSeven, sevenTags, sevenWindow } from './seven.js?v=32';
+import { createSeven, sevenTags, sevenWindow } from './seven.js?v=33';
 import { t, dateFormatter } from './student-language.js?v=11';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=17';
 
@@ -2235,6 +2235,7 @@ export function createExams(db, { onPracticeCount, onMathHome, onStudentFinish, 
     selectCollection,
     monitor: seven.monitor,
     showSeven() { seven.setUser(user); return seven.show(); },
+    refreshSeven() { return seven.show(); },
     revokeSeven() {
       seven.setUser(null);
       if (dialog.querySelector('[data-seven]')) dialog.close();

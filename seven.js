@@ -1,5 +1,5 @@
 import { displayTitle } from './seven-name.js?v=1';
-import { sevenMonth, roundTests } from './seven-round.js?v=1';
+import { sevenMonth, roundTests, adjacentMonth, monthBounds, reportUntil } from './seven-round.js?v=2';
 import { createMonitor } from './seven-monitor.js?v=3';
 import {domains, skills, domain} from './seven-skills.js?v=2';
 export const sevenTags = new Map(domains.map((name,d)=>[name,skills.filter((_,i)=>domain(i)===d)]));
@@ -40,6 +40,7 @@ function button(parent,label,handler,cls='secondary'){
 export function createSeven(db, openExam){
   const target=document.getElementById('student-seven');
   let session,version=0,refresh,frame,active,sessionVersion=0;
+  let selectedMonth, resultsOnly=false, published=[];
   async function rpc(op,args={}){
     const owner=session, requestSession=sessionVersion;
     const {data,error}=await db.rpc('seven_exam',{op,args});
@@ -85,11 +86,13 @@ export function createSeven(db, openExam){
     if(!stillOpen())return;
     data.verbal=session.subject==='verbal';
     if (!data.verbal) data.title=displayTitle(data.title);
+    const test=published.find(t=>t.id===id);
+    if(test)data.examDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok'}).format(new Date(test.opens));
     reportDialog.setAttribute('aria-label',data.verbal?'Marathon Report':'7Days11Tests Pro Max Report');
     active={args,data};
     frame=document.createElement('iframe');
     frame.title='Full-test score report';
-    frame.src='./seven-report.html?v=20';
+    frame.src='./seven-report.html?v=21';
     reportDialog.replaceChildren(frame);
     reportDialog.showModal();
   }
@@ -154,28 +157,62 @@ export function createSeven(db, openExam){
     const en=document.documentElement.lang==='en';
     const lang=en?'en-GB':'th-TH-u-ca-gregory';
     const calendar=new Intl.DateTimeFormat(lang,{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric'});
-    const head=node(target,'div','','seven-list-head');
-    const month=sevenMonth(session);
-    const label=month && new Intl.DateTimeFormat(lang,{month:'long',year:'numeric',timeZone:'Asia/Bangkok'})
-      .format(new Date(month+'-01T00:00:00+07:00'));
-    node(head,'h2',(en?'Test schedule':'ตารางสอบ')+(label?' · '+label:''));
-    const reload=button(head,en?'Refresh':'อัปเดต',show);
-    reload.classList.add('seven-refresh');
     const status=node(target,'p',en?'Loading tests…':'กำลังโหลดชุดข้อสอบ…','seven-info');
     status.setAttribute('role','status');
     try {
-      const tests=roundTests(await rpc('list'),month);
+      const all=await rpc('list');
       if(version!==token)return;
-      status.textContent=tests.length
-        ? tests.length+(tests.length===1?' Full Test':' Full Tests')+' · '+(en?'One attempt per test · Both modules close at 20:00 Bangkok time.':'สอบได้ชุดละ 1 ครั้ง · ปิดสอบ 20:00 น. ตามเวลาไทย')
-        : (en?'The schedule for this round has not been published yet.':'รอบนี้ยังไม่ประกาศตารางสอบ');
+      published=all;
       const received=performance.now();
-      const reference=tests[0]?.serverNow?Date.parse(tests[0].serverNow):Date.now();
+      const reference=all[0]?.serverNow?Date.parse(all[0].serverNow):Date.now();
       const now=()=>reference+performance.now()-received;
+      const current=all[0]?.serverNow?sevenMonth(reference):session.today?.slice(0,7)||sevenMonth(reference);
+      const [first,last]=monthBounds(all,current,session.seven_end);
+      const started=all.find(t=>t.id===afterFirstId);
+      if(started){
+        selectedMonth=sevenMonth(started.opens);
+        resultsOnly=false;
+      }
+      if(!selectedMonth||selectedMonth<first||selectedMonth>last)selectedMonth=current;
+      const tests=roundTests(all,selectedMonth);
+      const reports=tests.filter(t=>t.status==='done');
+      const label=new Intl.DateTimeFormat(lang,{month:'long',year:'numeric',timeZone:'Asia/Bangkok'})
+        .format(new Date(selectedMonth+'-01T00:00:00+07:00'));
+      const head=node(target,'div','','seven-list-head');
+      const nav=node(head,'div','','seven-month');
+      function arrow(step,text,hint,disabled){
+        const b=button(nav,text,()=>{
+          selectedMonth=adjacentMonth(selectedMonth,step);
+          return show();
+        });
+        b.setAttribute('aria-label',hint);
+        b.disabled=disabled;
+      }
+      arrow(-1,'‹',en?'Previous month':'เดือนก่อน',selectedMonth===first);
+      node(nav,'h2',label).setAttribute('aria-live','polite');
+      arrow(1,'›',en?'Next month':'เดือนถัดไป',selectedMonth===last);
+      if(session.seven_end)node(head,'span',(en?'Access through ':'ใช้ได้ถึง ')+calendar.format(new Date(session.seven_end+'T00:00:00+07:00')),'seven-valid');
+      button(head,en?'Refresh':'อัปเดต',show,'secondary seven-refresh');
+      const tabs=node(target,'div','','seven-views');
+      for(const [isResults,name] of [[false,en?'Test schedule':'ตารางสอบ'],[true,en?'My results':'ผลสอบของฉัน']]){
+        const b=button(tabs,name,()=>{
+          if(isResults===resultsOnly)return;
+          resultsOnly=isResults;
+          return show();
+        },'seven-view');
+        b.setAttribute('aria-pressed',String(isResults===resultsOnly));
+        if(isResults)node(b,'span',reports.length);
+      }
+      target.append(status);
+      status.textContent=resultsOnly
+        ? reports.length?'':(en?'No completed tests this month.':'ยังไม่มีผลสอบในเดือนนี้')
+        : tests.length
+          ? tests.length+(tests.length===1?' Full Test':' Full Tests')+' · '+(en?'One attempt per test · Each module has its own password.':'สอบได้ชุดละ 1 ครั้ง · ใช้รหัสผ่านแยกแต่ละ Module')
+          : (en?'No tests published this month.':'ยังไม่มีตารางสอบในเดือนนี้');
       let nextRefresh=Infinity;
       // Put actionable tests first. Keep the server's schedule order within each group.
       const available=test=>['open','resume','next'].includes(test.status);
-      const ordered=[...tests].sort((a,b)=>Number(available(b))-Number(available(a)));
+      const ordered=resultsOnly?reports:[...tests].sort((a,b)=>Number(available(b))-Number(available(a)));
       for(const test of ordered){
         const done=test.status==='done', resume=test.status==='resume';
         const end=closeAt(test);
@@ -212,15 +249,13 @@ export function createSeven(db, openExam){
         if(!done)nextRefresh=Math.min(nextRefresh,locked?Date.parse(test.opens):end);
         if(locked)continue;
         if(done){
-          const retainedUntil=end+30*86400000;
-          const accessEnd=Date.parse(session.seven_end+'T23:59:59+07:00');
-          const expiry=Number.isFinite(accessEnd)?Math.min(accessEnd,retainedUntil):retainedUntil;
+          const expiry=reportUntil(end,session.seven_end);
           const expires=calendar.format(expiry)+' '+closeTime.format(expiry);
           const notice=node(card,'div','','seven-note');
           node(notice,'strong',test.released?(en?'Answer key available':'เปิดเฉลยแล้ว'):(en?'Answer key pending':'รอ Admin เปิดเฉลย'));
           node(notice,'p',en
-            ? 'Save your report via View Report → Print / PDF before '+expires+' Bangkok time.'
-            : 'บันทึกผลสอบผ่าน View Report → Print / PDF ก่อน '+expires+' น. ตามเวลาไทย');
+            ? 'Save via View Report → Download PDF before '+expires+' Bangkok time.'
+            : 'บันทึกผลสอบผ่าน View Report → Download PDF ก่อน '+expires+' น. ตามเวลาไทย');
         }else if(test.part===2){
           node(card,'p',en?'Module 1 saved. Your report will be available after Module 2.':'บันทึก Module 1 แล้ว ดูรายงานได้เมื่อส่ง Module 2','seven-note');
         }
@@ -233,7 +268,7 @@ export function createSeven(db, openExam){
         const entry=node(card,'div','','seven-entry');
         const field=(!done&&!resume)?password(entry,test.part,closeTime.format(end)):null;
         const btn=button(entry,done?'View Report':(resume?(en?'Resume':'ทำต่อ'):(en?'Start':'เริ่มทำ'))+' Module '+test.part,async()=>{
-          if(done)return report(test.id);
+          if(done)return report(test.id,undefined,()=>token===version&&!target.hidden);
           if(field&&!field.reportValidity())return;
           const remaining=end-now();
           if(remaining<=0)return show();
@@ -261,7 +296,11 @@ export function createSeven(db, openExam){
         };
         refresh=setTimeout(refreshList,Math.max(500,Math.min(nextRefresh-now()+100,2147483647)));
       }
-    }catch(e){if(version===token)status.textContent=e.message}
+    }catch(e){
+      if(version!==token)return;
+      status.textContent=e.message;
+      button(target,en?'Retry':'ลองอีกครั้ง',show);
+    }
   }
   function password(parent,part,cutoff){
     const en=document.documentElement.lang==='en';
@@ -337,6 +376,9 @@ export function createSeven(db, openExam){
   const monitor=createMonitor(rpc,report);
   return {rpc,controls,advance,show,monitor:enabled=>monitor(enabled&&session?.role==='admin'),setUser(profile){
     monitor(false);
+    published=[];
+    selectedMonth=undefined;
+    resultsOnly=false;
     session=profile;
     sessionVersion++;
     version++;
