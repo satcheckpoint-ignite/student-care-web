@@ -8,7 +8,7 @@ import { examFields, roundError, confirmMathDocuments } from './round-exams.js?v
 import { adminIcon, adminPopup, closeAdminPopup } from './admin-ui.js?v=9';
 import { createExamClock, examWindow, timerReading } from './exam-clock.js?v=4';
 import { mathRoom, showDocuments } from './math-room.js?v=5';
-import { createSeven, sevenTags, sevenWindow } from './seven.js?v=34';
+import { createSeven, sevenTags, sevenWindow, scheduleNotice } from './seven.js?v=35';
 import { t, dateFormatter } from './student-language.js?v=11';
 import { enhanceExamField, renderExamContent, validGridAnswer, validGridEntry } from './exam-content.js?v=17';
 
@@ -104,6 +104,14 @@ export function createExams(db, { onPracticeCount, onMathHome, onStudentFinish, 
   const content = author.querySelector('.author-content');
   const mode = byId('exam-author-mode');
   const message = byId('exam-list-status');
+  const visibilityNote=document.createElement('div');
+  byId('exam-sets-title').parentElement.after(visibilityNote);
+  let visibility;
+  function clearVisibility(){
+    visibility?.stop();
+    visibility=null;
+    visibilityNote.replaceChildren();
+  }
   let sevenPrefix = '7Days11Tests · ', verbal = false;
   const titleLimit = author.elements.title.maxLength;
   let collection = 'exams';
@@ -151,6 +159,7 @@ export function createExams(db, { onPracticeCount, onMathHome, onStudentFinish, 
       matches.textContent = '';
       resetDraft();
       byId('exam-list').replaceChildren();
+      clearVisibility();
       message.textContent = '';
     }
     byId('exam-sets-title').textContent = byId(next === 'seven' ? 'show-seven' : 'show-exams').textContent;
@@ -550,6 +559,7 @@ export function createExams(db, { onPracticeCount, onMathHome, onStudentFinish, 
     const owner = user;
     const version = ++listVersion;
     const list = byId('exam-list');
+    clearVisibility();
     matches.textContent = '';
     const result = await db.rpc(mathSet() ? 'admin_math_sets' : 'admin_exam_sets_with_duration');
     if (owner !== user || version !== listVersion) return;
@@ -565,6 +575,7 @@ export function createExams(db, { onPracticeCount, onMathHome, onStudentFinish, 
       catch (e) { message.textContent = e.message; return; }
       if (owner !== user || version !== listVersion) return;
       message.textContent = sets.length ? '' : 'ยังไม่มีชุดข้อสอบ';
+      if(!verbal) visibility=scheduleNotice(visibilityNote,schedules);
       const children = new Set(schedules.map(test=>test.second));
       const available = sets.filter(e=>e.question_count==22 && !children.has(e.id) && !schedules.some(t=>t.id===e.id));
       for (const exam of sets) {
@@ -578,7 +589,7 @@ export function createExams(db, { onPracticeCount, onMathHome, onStudentFinish, 
           branch.className = 'exam-practice-branch';
           renderRow(add(branch,'li'),second,true,schedule);
         }
-        seven.controls(container,exam,schedule,showSets,available,second);
+        seven.controls(container,exam,schedule,showSets,available,second,visibility?.updateHint);
       }
       filterSets();
       return;
@@ -2258,6 +2269,7 @@ export function createExams(db, { onPracticeCount, onMathHome, onStudentFinish, 
       verbal = profile?.subject === 'verbal';
       sevenPrefix = verbal ? 'Marathon · ' : '7Days11Tests · ';
       seven.setUser(profile);
+      clearVisibility();
       listVersion++;
       if (!profile) {
         if (workspace.open) finishAuthor();

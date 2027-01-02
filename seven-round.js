@@ -20,27 +20,21 @@ export function monthBounds(tests, today, end) {
   return [months[0],months.at(-1)];
 }
 
-// The inclusive access period only selects the initial two or three cards.
-// Keep other published months reachable, including results from a renewal.
-export function monthCards(tests, current, end, first) {
-  const lastDay = Date.parse(end+'T00:00:00+07:00');
-  const start = Number.isFinite(lastDay) ? sevenMonth(lastDay-59*86400000) : current;
-  const stop = Number.isFinite(lastDay) ? sevenMonth(lastDay) : adjacentMonth(current,1);
-  const initial = start <= current && current <= stop ? start : current;
-  const visible = [initial, adjacentMonth(initial,1)];
-  if (visible[1] < stop) visible.push(adjacentMonth(initial,2));
-  const previous = adjacentMonth(initial,-1);
-  if (visible.length === 2 && tests.some(t=>t.status==='done' && sevenMonth(t.opens)===previous)) {
-    visible.unshift(previous);
-  }
-  const months = [...new Set([...visible,...tests.map(t=>sevenMonth(t.opens))])].sort();
-  const size = visible.length;
-  const index = Math.min(months.length-size,months.indexOf(months.includes(first)?first:visible[0]));
-  return {
-    months:months.slice(index,index+size),
-    previous:months[index-1],
-    next:months[index+size] && months[index+1]
-  };
+// The calendar rolls over at midnight in Bangkok. Access and reporting
+// deadlines are separate from the dates that can appear in the schedule.
+export function scheduleMonths(current) {
+  return [current, adjacentMonth(current,1), adjacentMonth(current,2)];
+}
+
+export function scheduleVisibility(current, month) {
+  if (month < current) return {state:'past'};
+  if (scheduleMonths(current).includes(month)) return {state:'visible'};
+  return {state:'future', from:adjacentMonth(month,-2)};
+}
+
+// Retain the return shape used by cached versions of the monthly chooser.
+export function monthCards(tests, current) {
+  return {months:scheduleMonths(current)};
 }
 
 export function openingPage(tests, selectedId) {

@@ -103,5 +103,40 @@ try {
   assert.equal((await run('submit',2)).done,true);
   assert.deepEqual(await run('start',1,'first-test'),{done:true});
   assert.equal((await exam('report',ids[0])).items.length,44);
+  // Use the database clock and Thailand month boundaries, independent of the
+  // machine's current date. Test the exact midnight cutoff and a prior report.
+  await db.exec(`
+    set time zone 'America/Los_Angeles';
+    with base as (select date_trunc('month',now() at time zone 'Asia/Bangkok') as d)
+    update student_care_private.seven_tests s set opens_at=(
+      d + case
+        when exam_id='${ids[0]}' then interval '-2 days'
+        when exam_id='${ids[1]}' then interval '-1 day'
+        when exam_id='${ids[2]}' then interval '0'
+        when exam_id='${ids[3]}' then interval '1 month'
+        when exam_id='${ids[4]}' then interval '3 months -1 second'
+        when exam_id='${ids[5]}' then interval '3 months'
+        when exam_id='${ids[6]}' then interval '4 months'
+        else interval '1 month 1 day' end
+    ) at time zone 'Asia/Bangkok' from base;
+    delete from student_care_private.seven_attempts where exam_id<>'${ids[0]}';
+  `);
+  const kept=await snapshot();
+  const visibility=load('20270102000300_seven_schedule_visibility');
+  await db.exec(visibility);
+  await db.exec(visibility);
+  const expected=[ids[0],ids[2],ids[3],ids[7],...ids.slice(9,14),ids[4]];
+  assert.deepEqual((await list()).sort(),expected.slice().sort());
+  assert.equal((await exam('report',ids[0])).items.length,44);
+  assert.equal(await scalar("student_care_private.seven_image('asset_1.png')"),true);
+  for(const id of [ids[1],ids[5],ids[6],ids[14]]){
+    for(const op of ['report','answers','start','save','submit'])await assert.rejects(exam(op,id),/denied/);
+  }
+  await db.exec(`set qa.rights='{"seven_days":false}'`);
+  await assert.rejects(exam('list'),/denied/);
+  await db.exec("set qa.admin='yes'");
+  assert.equal((await list()).length,17);
+  assert.deepEqual(await snapshot(),kept);
+  console.log('PASS three Bangkok months, previous report, future restriction, admin sees all');
   console.log('PASS multi-month, cap, archived pairs, images, retention, access, timing, separate codes, one attempt');
 } finally { await db.close(); }

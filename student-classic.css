@@ -354,8 +354,14 @@ body.student-home.student-classic:has(#dashboard) > .bar {
 #student-seven .sketch { pointer-events:none }
 #student-seven .deckHeading .info { margin-left:auto }
 #student-seven .reload { display:grid; place-items:center; width:36px; height:36px; color:var(--wine) }
-#student-seven .monthNav { display:flex; justify-content:space-between; margin-top:12px }
-#student-seven .later { display:flex; align-items:center; gap:6px; color:var(--wine); font-weight:650 }
+#student-seven .previousReports { margin-top:16px; background:#fffdf9; padding:0 18px; border-radius:15px; border:1px solid #e8d9c8 }
+#student-seven .previousReports summary { cursor:pointer; color:var(--wine); padding:14px 0; font-weight:650 }
+#student-seven .previousReports button { display:flex; gap:6px 16px; flex-wrap:wrap; align-items:center; justify-content:space-between; width:100%; padding:12px 0; border-radius:0; border-top:1px solid #eee2d5; color:var(--wine); font-weight:650 }
+#student-seven .previousReports strong { color:#382420 }
+#student-seven .previousReports span { margin-right:auto; color:var(--muted); font-size:14px; font-weight:470 }
+@media(max-width:625px) {
+  #student-seven .previousReports span { order:1; flex-basis:100%; text-align:left; font-size:13px }
+}
 #student-seven .paper { --tone:#825425; --pale:#f7eddf }
 #student-seven .paper[data-state=done] { --tone:#11634c; --pale:#e1f3ec }
 #student-seven .sheetBody { padding-right:35% }

@@ -568,6 +568,35 @@ body.admin-view:has(#dashboard:not([hidden])) > .bar {
 .admin-view #exam-list .seven-manage { margin: 8px 0 0; }
 .admin-view #exam-list .seven-manage label { min-width: 0; max-width: 100%; }
 .admin-view #exam-list .seven-manage select { max-width: 100%; }
+.admin-view .seven-visibility {
+  margin: 0 0 16px; padding: 14px 18px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 22px;
+  background: #fff9ee; border: 1px solid #ead5b5; color: var(--navy);
+}
+.admin-view .seven-visibility small { display: block; font-size: .8125rem; color: #715a46; margin-top: 3px; }
+.admin-view .seven-visible-months {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px;
+  min-width: 0; flex: 1 1 390px; max-width: 510px;
+}
+.admin-view .seven-visible-months > div {
+  color: #523f36; text-align: center; background: #fff; border: 1px solid #efdfc9;
+  padding: 7px 5px; border-radius: 10px; font-size: .9rem;
+}
+.admin-view .seven-visible-months > div:first-child { background: #ffefc5; border-color: #e8b74b; color: var(--navy); }
+.admin-view #exam-list .seven-visibility-hint {
+  font-size: .86rem; color: #185c4f; margin: 9px 0 1px; font-weight: 580;
+}
+.admin-view #exam-list .seven-visibility-hint:empty { display: none; }
+.admin-view #exam-list .seven-visibility-hint[data-visibility=past] { color: var(--muted); }
+.admin-view #exam-list .seven-visibility-hint:is([data-visibility=future],[data-visibility=limit]) {
+  color: #824710; background: #fff3d8; border-radius: 7px; padding: 6px 10px; width: fit-content;
+}
+@media (max-width: 540px) {
+  .admin-view .seven-visibility { padding: 12px; }
+  .admin-view .seven-visible-months { gap: 4px; }
+  .admin-view .seven-visible-months > div { font-size: .81rem; }
+  .admin-view .seven-visible-months small { font-size: .75rem; }
+}
 .admin-view #exam-list button, .admin-view #exam-author > .actions button { min-height: 42px; padding: 7px 12px; font-size: .875rem; }
 .admin-view #exam-list button.exam-remove { color: #922636; border-color: transparent; }
 .admin-view #exam-author { margin-top: 22px; padding: var(--pad); }

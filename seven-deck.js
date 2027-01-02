@@ -1,4 +1,4 @@
-import { monthCards, openingPage, roundTests, reportUntil } from './seven-round.js?v=3';
+import { openingPage, roundTests, reportUntil } from './seven-round.js?v=4';
 
 const icons = {
   calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M7 14h2m3 0h1m3 0h1M7 17h1m4 0h1"/>',
@@ -48,7 +48,7 @@ const abbreviation=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Bangkok',mont
 
 // Only formatted dates, ordinal numbers and local labels go into the templates.
 // Module names from the schedule are rendered as plain text in the entry dialog.
-export function renderDeck(target,view,{all,en,current,end,closeAt,now,refresh,act}){
+export function renderDeck(target,view,{all,en,current,months,previous,end,closeAt,now,refresh,act}){
   const txt=(th,english)=>en?english:th;
   const format=opts=>new Intl.DateTimeFormat(txt('th-TH-u-ca-gregory','en-GB'),{timeZone:'Asia/Bangkok',...opts});
   const monthName=format({month:'long',year:'numeric'});
@@ -63,6 +63,40 @@ export function renderDeck(target,view,{all,en,current,end,closeAt,now,refresh,a
   target.replaceChildren(root);
   const find=s=>choose(root,s);
   const busy=()=>root.querySelector('[aria-busy=true]');
+
+  function bindAction(button,test,number){
+    button.onclick=async()=>{
+      if(busy()||button.closest('[inert]'))return;
+      button.disabled=true;
+      button.setAttribute('aria-busy','true');
+      try{await act(test,number)}
+      catch(error){if(button.isConnected)alert(error.message)}
+      finally{button.removeAttribute('aria-busy');button.disabled=false}
+    };
+  }
+
+  // A report remains downloadable after its schedule has rolled off.
+  function olderReports(){
+    if(!previous.length)return;
+    const details=document.createElement('details');
+    details.className='previousReports';
+    const label=document.createElement('summary');
+    label.textContent=txt('ผลสอบย้อนหลัง','Previous results')+' ('+previous.length+')';
+    details.append(label);
+    for(const test of previous){
+      const row=document.createElement('button');
+      row.type='button';
+      const date=document.createElement('strong');
+      date.textContent=fullDate.format(new Date(test.opens));
+      const limit=reportUntil(closeAt(test),end);
+      const info=document.createElement('span');
+      info.textContent=txt('บันทึก PDF ก่อน ','Save PDF before ')+shortDay.format(limit)+' '+clock.format(limit);
+      row.append(date,info,txt('ดูผลสอบ','View Report'));
+      bindAction(row,test);
+      details.append(row);
+    }
+    root.append(details);
+  }
 
   function card(key){
     const dates=roundTests(all,key);
@@ -88,7 +122,6 @@ export function renderDeck(target,view,{all,en,current,end,closeAt,now,refresh,a
 
   function home(focusMonth){
     view.month=null;
-    const {months,previous,next}=monthCards(all,current,end,view.first);
     const access=end?icon('calendar')+txt('ใช้ได้ถึง ','Access through ')+fullDate.format(localDate(end)):'';
     root.innerHTML=`<div class="deckHeading">
       <h2>${txt('เลือกเดือนสอบ','Choose a month')}</h2>
@@ -96,16 +129,11 @@ export function renderDeck(target,view,{all,en,current,end,closeAt,now,refresh,a
       <button class="reload" type="button" aria-label="${txt('อัปเดตตารางสอบ','Refresh schedule')}" title="${txt('อัปเดต','Refresh')}">
         <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1.1 6M20 4v6h-6"/></svg>
       </button></div>
-      <div class="months">${months.map(card).join('')}</div>
-      ${previous||next?`<div class="monthNav">
-        <button type="button" class="prev" ${previous?'':'disabled'}>${icon('chev')}${txt('เดือนก่อนหน้า','Earlier')}</button>
-        <button type="button" class="later" ${next?'':'disabled'}>${txt('เดือนถัดไป','Later')}${icon('chev')}</button>
-      </div>`:''}`;
+      <div class="months">${months.map(card).join('')}</div>`;
+    olderReports();
     find('.reload').onclick=()=>refresh();
-    if(previous)find('.prev').onclick=()=>{view.first=previous;home(previous)};
-    if(next)find('.later').onclick=()=>{view.first=next;home(months.at(-1))};
     for(const btn of root.querySelectorAll('[data-month]')){
-      btn.onclick=()=>enter(btn.dataset.month,true);
+      btn.onclick=()=>{if(!busy())enter(btn.dataset.month,true)};
       if(btn.dataset.month===focusMonth)btn.focus({preventScroll:true});
     }
   }
@@ -155,18 +183,12 @@ export function renderDeck(target,view,{all,en,current,end,closeAt,now,refresh,a
       <div class="foot"><div class="stat">${icon(symbol)}<div>${heading}<small>${detail}</small></div></div>
       <button type="button" class="modalBtn" ${live||done?'':'disabled'}>${button}${icon(live||done?'arrow':'lock')}</button></div>`;
     const cta=choose(page,'button');
-    cta.onclick=async()=>{
-      if(busy()||page.inert)return;
-      cta.disabled=true;
-      cta.setAttribute('aria-busy','true');
-      try{await act(test,number)}
-      catch(error){if(page.isConnected)alert(error.message)}
-      finally{cta.removeAttribute('aria-busy');cta.disabled=false}
-    };
+    if(live||done)bindAction(cta,test,number);
     return page;
   }
 
   function enter(key,focus=false){
+    if(!months.includes(key))return home();
     view.month=key;
     const tests=roundTests(all,key);
     const pages=Array.from({length:7},(_,index)=>tests[index]);

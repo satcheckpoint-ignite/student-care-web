@@ -1,6 +1,6 @@
 import { displayTitle } from './seven-name.js?v=1';
-import { renderDeck } from './seven-deck.js?v=1';
-import { sevenMonth } from './seven-round.js?v=3';
+import { renderDeck } from './seven-deck.js?v=2';
+import { sevenMonth, adjacentMonth, scheduleMonths, scheduleVisibility, roundTests, reportUntil } from './seven-round.js?v=4';
 import { createMonitor } from './seven-monitor.js?v=3';
 import {domains, skills, domain} from './seven-skills.js?v=2';
 export const sevenTags = new Map(domains.map((name,d)=>[name,skills.filter((_,i)=>domain(i)===d)]));
@@ -8,6 +8,71 @@ const date = new Intl.DateTimeFormat('th-TH-u-ca-gregory',{timeZone:'Asia/Bangko
 const closeTime = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'});
 const closeAt = (test, verbal=false) => test.closes ? Date.parse(test.closes) : Date.parse(test.opens) + (verbal ? 5 : 3)*3600000;
 export const sevenWindow = (test, verbal=false) => date.format(new Date(test.opens))+'–'+closeTime.format(closeAt(test, verbal))+' น.';
+
+const shortMonth=new Intl.DateTimeFormat('th-TH-u-ca-gregory',{timeZone:'Asia/Bangkok',month:'short',year:'numeric'});
+const monthTitle=month=>shortMonth.format(new Date(month+'-01T00:00:00+07:00'));
+const nextMonthStart=month=>Date.parse(adjacentMonth(month,1)+'-01T00:00:00+07:00');
+
+// Display guidance only. An admin can still schedule tests outside the window.
+export function scheduleNotice(parent,schedules){
+  const offset=(Date.parse(schedules[0]?.serverNow)||Date.now())-Date.now();
+  const byMonth=new Map(), hints=new Map();
+  for(const test of schedules){
+    const key=sevenMonth(test.opens);
+    if(!byMonth.has(key))byMonth.set(key,[]);
+    byMonth.get(key).push(test);
+  }
+  const banner=node(parent,'div','','seven-visibility');
+  banner.setAttribute('role','status');
+  const description=node(banner,'div','');
+  node(description,'strong','ตารางสอบที่นักเรียนเห็น · 3 เดือน');
+  node(description,'small','เลื่อนทุกวันที่ 1 เวลา 00:00 น. ตามเวลาไทย · แสดง 7 ชุดแรกตามวันสอบ');
+  const cards=node(banner,'div','','seven-visible-months');
+  let timer,current;
+  function updateHint(hint,id,opens){
+    hint.textContent='';
+    if(!opens){hints.delete(hint);return}
+    hints.set(hint,{id,opens});
+    const month=sevenMonth(opens);
+    const {state,from}=scheduleVisibility(current,month);
+    const others=(byMonth.get(month)||[]).filter(t=>t.id!==id);
+    const ranked=roundTests([...others,{id,opens}],month);
+    const index=ranked.findIndex(t=>t.id===id);
+    hint.dataset.visibility=state;
+    if(state==='past')hint.textContent='พ้นช่วงแสดงตารางสอบแล้ว';
+    else if(index<0){
+      hint.dataset.visibility='limit';
+      hint.textContent='ไม่แสดงในตารางนักเรียน · เกิน 7 ชุดแรกของ '+monthTitle(month);
+    }else{
+      hint.textContent=state==='visible'?'แสดงในตาราง '+monthTitle(month)+' · ชุดที่ '+(index+1)
+        :'ยังไม่แสดง · นักเรียนจะเห็นตั้งแต่ 1 '+monthTitle(from);
+      const prior=roundTests(others,month);
+      if(prior.length===7 && !roundTests(byMonth.get(month),month).some(t=>t.id===id)){
+        hint.textContent+=' · รอบวันที่ '+date.format(new Date(prior.at(-1).opens))+' อยู่นอก 7 ชุดแรก';
+      }
+    }
+  }
+  // Refresh only the notice and hints. Do not reset an admin's unsaved form.
+  function updateCalendar(){
+    const now=Date.now()+offset;
+    const key=sevenMonth(now);
+    if(key!==current){
+      current=key;
+      cards.replaceChildren();
+      for(const month of scheduleMonths(current)){
+        const card=node(cards,'div','');
+        card.dataset.month=month;
+        const dates=roundTests(byMonth.get(month)||[],month);
+        node(card,'strong',monthTitle(month));
+        node(card,'small',dates.length?'ลงตารางแล้ว '+dates.length+'/7 ชุด':'รอประกาศ');
+      }
+      for(const [hint,{id,opens}] of hints)updateHint(hint,id,opens);
+    }
+    timer=setTimeout(updateCalendar,Math.min(nextMonthStart(current)-now+100,2147483647));
+  }
+  updateCalendar();
+  return {updateHint,stop:()=>clearTimeout(timer)};
+}
 function startPrompt(part,remainingMs){
   const seconds=Math.floor(remainingMs/1000);
   if(document.documentElement.lang==='en'){
@@ -170,19 +235,24 @@ export function createSeven(db, openExam){
     try {
       const all=await rpc('list');
       if(version!==token)return;
-      published=all;
       const received=performance.now();
       const reference=all[0]?.serverNow?Date.parse(all[0].serverNow):Date.now();
       const now=()=>reference+performance.now()-received;
       const current=all[0]?.serverNow?sevenMonth(reference):session.today?.slice(0,7)||sevenMonth(reference);
-      const started=all.find(t=>t.id===afterFirstId);
+      const months=scheduleMonths(current);
+      const tests=months.flatMap(month=>roundTests(all,month));
+      const previous=all.filter(t=>t.status==='done' && sevenMonth(t.opens)<current &&
+        reportUntil(closeAt(t),session.seven_end)>now()).sort((a,b)=>Date.parse(b.opens)-Date.parse(a.opens));
+      published=[...tests,...previous];
+      if(!months.includes(view.month))view.month=null;
+      const started=tests.find(t=>t.id===afterFirstId);
       if(started){
         view.month=sevenMonth(started.opens);
         view.pages.set(view.month,started.id);
       }
       const valid=()=>token===version&&!target.hidden;
       renderDeck(target,view,{
-        all,en,current,end:session.seven_end,closeAt,now,
+        all:tests,en,current,months,previous,end:session.seven_end,closeAt,now,
         refresh:show,
         act:(test,number)=>{
           if(!valid())return;
@@ -193,8 +263,12 @@ export function createSeven(db, openExam){
       if(started?.status==='next'&&valid())enterModule(started,now,token);
 
       // A test may open or close while any month (or the chooser) is visible.
-      let boundary=Infinity;
-      for(const test of all){
+      let boundary=nextMonthStart(current);
+      // With no tests the RPC has no timestamp. Wait for the next permissions
+      // refresh if its Bangkok date has not yet crossed midnight.
+      if(!all.length && boundary<=now())boundary=now()+60000;
+      for(const test of previous)boundary=Math.min(boundary,reportUntil(closeAt(test),session.seven_end));
+      for(const test of tests){
         if(test.status==='locked')boundary=Math.min(boundary,Date.parse(test.opens));
         else if(['resume','next','open'].includes(test.status))boundary=Math.min(boundary,closeAt(test));
       }
@@ -237,8 +311,9 @@ export function createSeven(db, openExam){
     field.maxLength=72;
     return field;
   }
-  function controls(parent,exam,schedule,reload,available,current){
+  function controls(parent,exam,schedule,reload,available,current,visibility){
     const id=exam.id;
+    if(schedule&&visibility)visibility(node(parent,'p','','seven-visibility-hint'),id,schedule.opens);
     const panel=node(parent,'details','');
     node(panel,'summary',schedule?'แก้ไขการผูกชุดและตั้งรหัสใหม่ · '+sevenWindow(schedule):'ผูกชุด Module 2 และตั้งรหัสผ่าน');
     const choices=available.filter(e=>e.id!==id);
@@ -258,6 +333,11 @@ export function createSeven(db, openExam){
     field.type='date';
     field.required=true;
     if(schedule)field.value=new Date(Date.parse(schedule.opens)+7*3600000).toISOString().slice(0,10);
+    if(visibility){
+      const hint=node(panel,'p','','seven-visibility-hint');
+      hint.setAttribute('role','status');
+      field.addEventListener('input',()=>visibility(hint,id,field.value?field.value+'T17:00:00+07:00':null));
+    }
     const one=password(config,1),two=password(config,2);
     button(config,schedule?'บันทึกและเปลี่ยนรหัสทั้งคู่':'ผูกชุดและเผยแพร่',async()=>{
       if(![select,field,one,two].every(f=>f.reportValidity()))return;
